@@ -328,6 +328,25 @@ try {
     panelFormRemoved: !${shadow}.getElementById('etms-server') && !${shadow}.getElementById('etms-port')
       && !${shadow}.getElementById('etms-account') && !${shadow}.getElementById('etms-password')
   }))()`);
+  // 长说明默认只占一行；点击后展开完整说明，并随面板语言切换
+  const etmsHelpCollapsed = await evaluate(`(() => {
+    const help = ${shadow}.getElementById('etms-help');
+    const summary = help.querySelector('summary');
+    return { open: help.open, summary: summary.textContent, compact: help.getBoundingClientRect().height <= summary.getBoundingClientRect().height + 2 };
+  })()`);
+  await evaluate(`${shadow}.querySelector('#etms-help summary').click()`);
+  const etmsHelpExpanded = await evaluate(`(() => {
+    const help = ${shadow}.getElementById('etms-help');
+    return { open: help.open, expanded: help.getBoundingClientRect().height > help.querySelector('summary').getBoundingClientRect().height + 20, text: help.querySelector('.notice').textContent };
+  })()`);
+  await evaluate(`${shadow}.getElementById('lang-en').click()`);
+  const etmsHelpEnglish = await evaluate(`(() => {
+    const help = ${shadow}.getElementById('etms-help');
+    return { summary: help.querySelector('summary').textContent, text: help.querySelector('.notice').textContent };
+  })()`);
+  await evaluate(`${shadow}.getElementById('lang-zh').click()`);
+  await evaluate(`${shadow}.querySelector('#etms-help summary').click()`);
+  const etmsHelpReclosed = await evaluate(`${shadow}.getElementById('etms-help').open`);
   // 设备页面异步刷新 ETMS 状态（readErmStatus），工作区应自动同步显示，无需重新附加
   await evaluate(`document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument.getElementById('ID_TdErmStatus').textContent = 'OK'`);
   await waitFor(`${shadow}.getElementById('etms-current').textContent.includes('状态 OK')`);
@@ -339,7 +358,7 @@ try {
     result: ${shadow}.getElementById('result').textContent,
     previewHidden: ${shadow}.getElementById('etms-preview').hidden
   }))()`);
-  // 用户直接在右侧真实表单填写密码，扩展只检查非空、不读取内容
+  // 用户直接在左侧真实表单填写密码，扩展只检查非空、不读取内容
   await evaluate(`(() => {
     const right = document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument;
     right.getElementById('ID_ermc_password').value = 'secret';
@@ -374,7 +393,9 @@ try {
   const eimsAttached = await evaluate(`(() => ({
     workspaceVisible: !${shadow}.getElementById('eims-workspace').hidden,
     current: ${shadow}.getElementById('eims-current').textContent,
-    panelFormRemoved: !${shadow}.getElementById('eims-server') && !${shadow}.getElementById('eims-password')
+    panelFormRemoved: !${shadow}.getElementById('eims-server') && !${shadow}.getElementById('eims-password'),
+    helpOpen: ${shadow}.getElementById('eims-help').open,
+    helpCompact: ${shadow}.getElementById('eims-help').getBoundingClientRect().height <= ${shadow}.querySelector('#eims-help summary').getBoundingClientRect().height + 2
   }))()`);
   // 真实表单服务器类型仍为 NONE 时，预览必须失败并提示选择 EIMS
   await evaluate(`${shadow}.getElementById('eims-preview-button').click()`);
@@ -383,7 +404,7 @@ try {
     result: ${shadow}.getElementById('result').textContent,
     previewHidden: ${shadow}.getElementById('eims-preview').hidden
   }))()`);
-  // 用户直接在右侧真实表单选择 EIMS 并填写；密码框为空时预览必须失败
+  // 用户直接在左侧真实表单选择 EIMS 并填写；密码框为空时预览必须失败
   await evaluate(`(() => {
     const right = document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument;
     right.getElementById('ID_esn_server_type').value = '1';
@@ -527,6 +548,13 @@ try {
   assert.equal(etmsAttached.workspaceVisible, true, 'ETMS 页面应进入独立工作区');
   assert.match(etmsAttached.current, /ETMS · remote\.tyhtsf\.com:50000 · testeSIM/);
   assert.equal(etmsAttached.panelFormRemoved, true, '面板不再提供服务/密码等表单字段，全部直接在真实表单填写');
+  assert.deepEqual(etmsHelpCollapsed, { open: false, summary: '填写说明与隐私', compact: true }, '长说明默认收起，只占一行摘要');
+  assert.equal(etmsHelpExpanded.open, true, '点击摘要后应展开说明');
+  assert.equal(etmsHelpExpanded.expanded, true, '展开后完整说明应增加可见内容高度');
+  assert.match(etmsHelpExpanded.text, /左侧真实表单/, '中文说明必须指向助手左侧的真实表单');
+  assert.equal(etmsHelpEnglish.summary, 'Form guidance & privacy');
+  assert.match(etmsHelpEnglish.text, /real form on the left/, '英文说明必须指向真实表单的正确方向');
+  assert.equal(etmsHelpReclosed, false, '再次点击摘要应收起说明');
   assert.match(etmsAsyncStatus, /状态 OK/, '页面异步刷新 ETMS 状态后，工作区应自动同步显示，无需重新附加');
   assert.match(etmsEmptyPassword.result, /请先在真实表单中填写 ETMS 密码/);
   assert.equal(etmsEmptyPassword.previewHidden, true, '真实密码框为空时不得生成预览');
@@ -543,6 +571,8 @@ try {
   assert.equal(eimsAttached.workspaceVisible, true, 'EIMS 页面应进入独立工作区');
   assert.match(eimsAttached.current, /NONE/, '工作区应如实显示真实表单的当前服务器类型');
   assert.equal(eimsAttached.panelFormRemoved, true, '面板不再提供 EIMS 表单字段，全部直接在真实表单填写');
+  assert.equal(eimsAttached.helpOpen, false, 'EIMS 长说明默认收起');
+  assert.equal(eimsAttached.helpCompact, true, 'EIMS 收起时只占一行摘要');
   assert.match(eimsWrongType.result, /EIMS/);
   assert.equal(eimsWrongType.previewHidden, true, '服务器类型不是 EIMS 时不得生成预览');
   assert.match(eimsEmptyPassword.result, /请先在真实表单中填写 EIMS 密码/);
@@ -572,8 +602,8 @@ try {
   assert.deepEqual(autoGuideRestored, { wsVisible: true, imeiVisible: true, saved: true }, '重新开启后，被动进入功能页应恢复自动展开');
   assert.equal(enBadge, 'Step 1 · Confirm "Specified IMEI prefix" mode', '切英文后页面步骤徽标应立即显示英文');
   assert.match(zhBadge, /^第 1 步 · 确认/, '切回中文后页面步骤徽标应立即恢复中文');
-  console.log(JSON.stringify({ initial, automaticVoice, softwareFallback, unknownFallback, manualVoice, manualSms, restoredAuto, imeiAttached, guarded, attemptedNavigation, etmsNavigation, etmsAttached, etmsAsyncStatus, etmsEmptyPassword, etmsPreview, etmsResult, eimsNavigation, eimsAttached, eimsWrongType, eimsEmptyPassword, eimsPreview, eimsAwaitingReboot, eimsRebootGuide, eimsResult, reboot, autoGuideOff, explicitOpen, autoGuideRestored, enBadge, zhBadge, screenshot: screenshotPath }, null, 2));
-  console.log('PASS: 设备识别与手动切换、ETMS/EIMS 真实表单直填注册指导/确认后代操作、EIMS 保存重启等待与回读、全局操作、预览保护、保存重启仅定位、自动弹出指导开关和页面徽标双语均符合预期。');
+  console.log(JSON.stringify({ initial, automaticVoice, softwareFallback, unknownFallback, manualVoice, manualSms, restoredAuto, imeiAttached, guarded, attemptedNavigation, etmsNavigation, etmsAttached, etmsHelpCollapsed, etmsHelpExpanded, etmsHelpEnglish, etmsHelpReclosed, etmsAsyncStatus, etmsEmptyPassword, etmsPreview, etmsResult, eimsNavigation, eimsAttached, eimsWrongType, eimsEmptyPassword, eimsPreview, eimsAwaitingReboot, eimsRebootGuide, eimsResult, reboot, autoGuideOff, explicitOpen, autoGuideRestored, enBadge, zhBadge, screenshot: screenshotPath }, null, 2));
+  console.log('PASS: 设备识别与手动切换、ETMS/EIMS 真实表单直填注册指导/确认后代操作、EIMS 保存重启等待与回读、全局操作、预览保护、保存重启仅定位、自动弹出指导开关、页面徽标双语和表单说明按需展开均符合预期。');
 } finally {
   socket.close();
   await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`);

@@ -152,6 +152,10 @@ try {
   await waitFor(`${shadow}.getElementById('eims-workspace').hidden === false`);
   await new Promise((resolve) => setTimeout(resolve, 600));
   await shot('ui-shot-eims.png');
+  await evaluate(`${shadow}.querySelector('#eims-help summary').click()`);
+  await shot('ui-shot-eims-help-open.png');
+  await evaluate(`${shadow}.getElementById('lang-en').click()`);
+  await shot('ui-shot-eims-help-en.png');
 } finally {
   socket.close();
   server.close();

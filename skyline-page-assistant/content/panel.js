@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  /* 界面偏好：固定扇形项 + 语言，走 background 固定键代理，只存这两项。 */
+  /* 界面偏好：固定扇形项 + 语言 + 自动指导开关，走 background 固定键代理，只存这三项。 */
   const UI_PREFS_KEY = 'skyline.ui.preferences';
   const DEFAULT_PINNED = ['imei', 'etms-registration', 'eims-settings', 'save-reboot'];
   const FAN_MAX = 4;
@@ -117,6 +117,7 @@
       homeNote: '仅 IMEI / ETMS / EIMS 在确认后代操作；行尾 ＋ 把功能固定到扇形。',
       autoGuideLabel: '自动弹出指导',
       autoGuideDesc: '进入功能页时自动展开指导面板；关闭后点右下角圆形手动打开。',
+      helpSummary: '填写说明与隐私',
       tagAct: '代操作',
       tagNav: '仅导航',
       tagLoc: '仅定位',
@@ -156,7 +157,7 @@
       etmsSteps: [
         ['确认 ETMS 区块', '只在“用户及设备管理”的设备网管区块操作。'],
         ['选择 ETMS', '在真实表单把网管类型选为 ETMS；NONE/ERMS 不是本流程。'],
-        ['填写注册信息', '直接在右侧真实表单填写服务器、端口、账号和密码。'],
+        ['填写注册信息', '直接在左侧真实表单填写服务器、端口、账号和密码。'],
         ['预览并提交', '核对真实表单的非密码字段后，再确认真实 Submit。'],
         ['回读状态', '等待真实状态变为 OK；不打开外部注册链接。']
       ],
@@ -164,7 +165,7 @@
       eimsSteps: [
         ['确认 EIMS 区块', '只在“基本设置”的 EIMS 注册区块操作。'],
         ['选择 EIMS', '在真实表单把服务器类型选为 EIMS；NONE/EMDA 不是本流程。'],
-        ['填写注册信息', '直接在右侧真实表单填写服务器地址、UDP/TCP（如有）、用户名和密码。'],
+        ['填写注册信息', '直接在左侧真实表单填写服务器地址、UDP/TCP（如有）、用户名和密码。'],
         ['预览并提交', '核对真实表单的非密码字段后，再确认真实 Submit。'],
         ['保存并重启', 'EIMS 注册状态必须保存并重启设备后才会显示；助手只定位真实菜单，不自动重启。'],
         ['回读注册状态', '设备重启完成并回到本页后，等待真实注册状态显示 OK。']
@@ -222,18 +223,18 @@
       resultAttemptedImei: '真实 Submit 已经尝试过，取消预览不能撤销设备修改。请等待回读或人工核对真实页面。',
       resultAttemptedReg: '真实 Submit 已经尝试过，取消预览不能撤销设备修改。请等待状态回读或人工核对真实页面。',
       etmsFormTitle: 'ETMS 注册',
-      etmsNotice: '请直接在右侧真实表单中选择 ETMS 类型，并填写服务器、端口、账号和密码；助手只读取非密码字段，密码只检查是否已填写。没有 ETMS 账号？请先在服务商处注册；助手不会打开外部注册链接。',
+      etmsNotice: '请直接在左侧真实表单中选择 ETMS 类型，并填写服务器、端口、账号和密码；助手只读取非密码字段，密码只检查是否已填写。没有 ETMS 账号？请先在服务商处注册；助手不会打开外部注册链接。',
       readPreview: '读取真实表单并预览',
       etmsPreviewTitle: '核对 ETMS 注册',
-      etmsAutoNote: '将按右侧真实表单的当前值提交；密码只确认已填写，不读取、不显示、不保存。',
+      etmsAutoNote: '将按左侧真实表单的当前值提交；密码只确认已填写，不读取、不显示、不保存。',
       execEtms: '确认并提交 ETMS 注册',
       resultEtmsPreview: 'ETMS 预览尚未提交。',
       etmsNoForm: '当前：未读取到 ETMS 设备网管表单',
       currentEtms: (type, server, port, account, status) => `当前：${type} · ${server}:${port} · ${account} · 状态 ${status}`,
       eimsFormTitle: 'EIMS 注册',
-      eimsNotice: '请直接在右侧真实表单中选择 EIMS 服务器类型，并填写服务器地址、UDP/TCP（如有）、用户名和密码；助手只读取非密码字段，密码只检查是否已填写。注册状态必须保存并重启设备后才会显示。',
+      eimsNotice: '请直接在左侧真实表单中选择 EIMS 服务器类型，并填写服务器地址、UDP/TCP（如有）、用户名和密码；助手只读取非密码字段，密码只检查是否已填写。注册状态必须保存并重启设备后才会显示。',
       eimsPreviewTitle: '核对 EIMS 注册',
-      eimsAutoNote: '将按右侧真实表单的当前值提交；密码只确认已填写，不读取、不显示、不保存。提交后必须保存并重启设备，注册状态才会显示。',
+      eimsAutoNote: '将按左侧真实表单的当前值提交；密码只确认已填写，不读取、不显示、不保存。提交后必须保存并重启设备，注册状态才会显示。',
       execEims: '确认并提交 EIMS 注册',
       resultEimsPreview: 'EIMS 预览尚未提交。',
       eimsNoForm: '当前：未读取到 EIMS 注册表单',
@@ -289,6 +290,7 @@
       homeNote: 'Only IMEI / ETMS / EIMS act after confirmation; ＋ pins a row to the fan.',
       autoGuideLabel: 'Auto-open guidance',
       autoGuideDesc: 'Open the guide panel when entering a function page; when off, open it from the round button.',
+      helpSummary: 'Form guidance & privacy',
       tagAct: 'Assisted',
       tagNav: 'Navigate',
       tagLoc: 'Locate',
@@ -328,7 +330,7 @@
       etmsSteps: [
         ['Confirm ETMS block', 'Work only in the device-management block under User & Device.'],
         ['Select ETMS', 'Set the management type to ETMS in the real form; NONE/ERMS is not this flow.'],
-        ['Fill registration', 'Fill server, port, account and password in the real form on the right.'],
+        ['Fill registration', 'Fill server, port, account and password in the real form on the left.'],
         ['Preview & submit', 'Check the non-password fields, then confirm the real Submit.'],
         ['Read back status', 'Wait for the real status to become OK; no external registration links.']
       ],
@@ -394,18 +396,18 @@
       resultAttemptedImei: 'Real Submit was already attempted; canceling the preview cannot undo device changes. Wait for readback or verify on the real page.',
       resultAttemptedReg: 'Real Submit was already attempted; canceling the preview cannot undo device changes. Wait for the status readback or verify on the real page.',
       etmsFormTitle: 'ETMS Registration',
-      etmsNotice: 'Select the ETMS type in the real form on the right and fill in server, port, account and password; the assistant reads only non-password fields and only checks that the password is filled. No ETMS account? Register with your provider first; the assistant never opens external registration links.',
+      etmsNotice: 'Select the ETMS type in the real form on the left and fill in server, port, account and password; the assistant reads only non-password fields and only checks that the password is filled. No ETMS account? Register with your provider first; the assistant never opens external registration links.',
       readPreview: 'Read real form & preview',
       etmsPreviewTitle: 'Review ETMS registration',
-      etmsAutoNote: 'Submits the current values of the real form on the right; the password is only checked as filled — never read, shown or stored.',
+      etmsAutoNote: 'Submits the current values of the real form on the left; the password is only checked as filled — never read, shown or stored.',
       execEtms: 'Confirm & submit ETMS registration',
       resultEtmsPreview: 'ETMS preview not submitted yet.',
       etmsNoForm: 'Current: the ETMS form was not found',
       currentEtms: (type, server, port, account, status) => `Current: ${type} · ${server}:${port} · ${account} · Status ${status}`,
       eimsFormTitle: 'EIMS Registration',
-      eimsNotice: 'Select the EIMS server type in the real form on the right and fill in server address, UDP/TCP (if present), username and password; the assistant reads only non-password fields and only checks that the password is filled. The registration status appears only after saving and rebooting the device.',
+      eimsNotice: 'Select the EIMS server type in the real form on the left and fill in server address, UDP/TCP (if present), username and password; the assistant reads only non-password fields and only checks that the password is filled. The registration status appears only after saving and rebooting the device.',
       eimsPreviewTitle: 'Review EIMS registration',
-      eimsAutoNote: 'Submits the current values of the real form on the right; the password is only checked as filled — never read, shown or stored. Save and reboot the device for the status to appear.',
+      eimsAutoNote: 'Submits the current values of the real form on the left; the password is only checked as filled — never read, shown or stored. Save and reboot the device for the status to appear.',
       execEims: 'Confirm & submit EIMS registration',
       resultEimsPreview: 'EIMS preview not submitted yet.',
       eimsNoForm: 'Current: the EIMS registration form was not found',
@@ -560,6 +562,14 @@
           .target-summary { margin: 2px 0 8px; padding: 5px 8px; border: 1px solid #d5e0ee; background: #fff; color: #265271; font-size: 12px; font-weight: 600; }
           .current { margin: 2px 0 8px; padding: 5px 8px; border: 1px solid #5480c3; background: #fff; color: #333; font-size: 12px; overflow-wrap: anywhere; }
           .notice { margin: 6px 0 8px; color: blue; font-size: 11.5px; line-height: 1.5; }
+          .form-help { margin: 4px 0 8px; border: 1px solid #d5e0ee; background: #fff; }
+          .form-help summary { display: flex; align-items: center; gap: 6px; min-height: 24px; padding: 3px 8px; color: #2b579a; font-size: 11.5px; cursor: pointer; list-style: none; user-select: none; }
+          .form-help summary::-webkit-details-marker { display: none; }
+          .form-help summary::before { content: '▸'; width: 10px; font-size: 10px; }
+          .form-help[open] summary::before { content: '▾'; }
+          .form-help summary:hover { background: #eef4fb; }
+          .form-help summary:focus-visible { outline: 1px solid #2b579a; outline-offset: -2px; }
+          .form-help .notice { margin: 0; padding: 6px 8px 8px; border-top: 1px solid #e3ecf6; }
           .primary { width: 100%; min-height: 26px; padding: 4px 10px; border: 1px solid #274f8d; border-radius: 2px; background: linear-gradient(#3a6cba,#2b57a0); color: #fff; font-size: 12px; font-weight: 600; }
           .secondary { width: 100%; min-height: 24px; margin-top: 6px; padding: 3px 10px; border: 1px solid #9aa5b1; border-radius: 2px; background: linear-gradient(#fdfdfd,#dfe3e8); color: #222; font-size: 12px; }
           .preview { margin-top: 8px; padding: 8px 10px; border: 1px solid #5480c3; background: #fff; }
@@ -690,7 +700,10 @@
             <form id="etms-form">
               <h3 class="form-title" data-i18n="etmsFormTitle">ETMS 注册</h3>
               <div class="current" id="etms-current">当前：正在读取…</div>
-              <div class="notice" data-i18n="etmsNotice">请直接在右侧真实表单中选择 ETMS 类型，并填写服务器、端口、账号和密码；助手只读取非密码字段，密码只检查是否已填写。没有 ETMS 账号？请先在服务商处注册；助手不会打开外部注册链接。</div>
+              <details class="form-help" id="etms-help">
+                <summary data-i18n="helpSummary">填写说明与隐私</summary>
+                <div class="notice" data-i18n="etmsNotice">请直接在左侧真实表单中选择 ETMS 类型，并填写服务器、端口、账号和密码；助手只读取非密码字段，密码只检查是否已填写。没有 ETMS 账号？请先在服务商处注册；助手不会打开外部注册链接。</div>
+              </details>
               <button class="primary" id="etms-preview-button" data-etms-operation type="submit" data-i18n="readPreview">读取真实表单并预览</button>
             </form>
             <section class="preview" id="etms-preview" hidden>
@@ -716,7 +729,10 @@
             <form id="eims-form">
               <h3 class="form-title" data-i18n="eimsFormTitle">EIMS 注册</h3>
               <div class="current" id="eims-current">当前：正在读取…</div>
-              <div class="notice" data-i18n="eimsNotice">请直接在右侧真实表单中选择 EIMS 服务器类型，并填写服务器地址、UDP/TCP（如有）、用户名和密码；助手只读取非密码字段，密码只检查是否已填写。注册状态必须保存并重启设备后才会显示。</div>
+              <details class="form-help" id="eims-help">
+                <summary data-i18n="helpSummary">填写说明与隐私</summary>
+                <div class="notice" data-i18n="eimsNotice">请直接在左侧真实表单中选择 EIMS 服务器类型，并填写服务器地址、UDP/TCP（如有）、用户名和密码；助手只读取非密码字段，密码只检查是否已填写。注册状态必须保存并重启设备后才会显示。</div>
+              </details>
               <button class="primary" id="eims-preview-button" data-eims-operation type="submit" data-i18n="readPreview">读取真实表单并预览</button>
             </form>
             <section class="preview" id="eims-preview" hidden>

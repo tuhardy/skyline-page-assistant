@@ -455,7 +455,7 @@
       // 导航确实已由助手发起：放行接下来那一次页面附加，即使自动弹出指导已关闭。
       panel.markExplicitOpen();
       if (module.id !== 'imei') panel.showModules(module.id, module);
-      panel.setResult('info', `已点击真实“${module.name}”菜单，等待右侧页面返回。`);
+      panel.setResult('info', `已点击真实“${module.name}”菜单，等待功能页面返回。`);
     } catch (_) {
       panel.setResult('unconfirmed', `未在真实左侧菜单找到可用的“${module.name}”，未执行导航。`);
     }
@@ -1091,7 +1091,7 @@
       if (!canLeaveCurrentPage()) return;
       clearHighlight();
       panel.showModules(activeModule && activeModule.id, activeModule);
-      panel.setResult('info', '已返回功能列表，右侧真实页面保持不变。');
+      panel.setResult('info', '已返回功能列表，真实功能页面保持不变。');
     },
     onRebootGuide: locateReboot
   });
