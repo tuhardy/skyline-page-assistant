@@ -111,9 +111,19 @@ try {
   await evaluate(await readFile(`${project}\\content\\panel.js`, 'utf8'));
   await evaluate(`
     globalThis.__profilePreference = 'auto';
+    globalThis.__rebootReminders = [];
     globalThis.chrome = { runtime: {
       lastError: null,
-      sendMessage(message, callback) { callback({ ok: true, value: null }); },
+      sendMessage(message, callback) {
+        if (message.type === 'skyline.reboot.get') callback({ ok: true, value: [...globalThis.__rebootReminders] });
+        else if (message.type === 'skyline.reboot.add') {
+          if (!globalThis.__rebootReminders.includes(message.value)) globalThis.__rebootReminders.push(message.value);
+          callback({ ok: true, value: [...globalThis.__rebootReminders] });
+        } else if (message.type === 'skyline.reboot.clear') {
+          globalThis.__rebootReminders = [];
+          callback({ ok: true, value: [] });
+        } else callback({ ok: true, value: null });
+      },
       onMessage: { addListener() {} }
     }};
     document.querySelectorAll('#skyline-page-assistant-host').forEach((host) => host.remove());
@@ -156,6 +166,33 @@ try {
   await shot('ui-shot-eims-help-open.png');
   await evaluate(`${shadow}.getElementById('lang-en').click()`);
   await shot('ui-shot-eims-help-en.png');
+
+  // 6. 真实 dummy Submit 后的完成卡、稍后处理后的提醒中心及英文提醒中心
+  await evaluate(`${shadow}.getElementById('lang-zh').click()`);
+  await evaluate(`(() => {
+    const right = document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument;
+    right.getElementById('ID_esn_server_type').value = '1';
+    right.querySelector('[name="esn_server"]').value = 'eims.example.com';
+    right.querySelector('[name="esn_username"]').value = 'eimsUser';
+    right.querySelector('[name="esn_password"]').value = 'secret';
+    ${shadow}.getElementById('eims-preview-button').click();
+  })()`);
+  await waitFor(`${shadow}.getElementById('eims-preview').hidden === false`);
+  await evaluate(`${shadow}.getElementById('eims-execute-button').click()`);
+  await waitFor(`${shadow}.getElementById('reboot-card').hidden === false`);
+  await evaluate(`${shadow}.getElementById('reboot-card').scrollIntoView({ block: 'nearest' })`);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  await shot('ui-shot-reboot-card.png');
+  await evaluate(`${shadow}.getElementById('reboot-card-later').click()`);
+  await evaluate(`${shadow}.getElementById('eims-back-modules').click()`);
+  await evaluate(`document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentWindow.location.href = 'initial_config_cn.html'`);
+  await waitFor(`${shadow}.getElementById('reboot-center').hidden === false`);
+  await evaluate(`${shadow}.getElementById('assistant-body').scrollTop = 0`);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  await shot('ui-shot-reboot-center.png');
+  await evaluate(`${shadow}.getElementById('lang-en').click()`);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  await shot('ui-shot-reboot-center-en.png');
 } finally {
   socket.close();
   server.close();

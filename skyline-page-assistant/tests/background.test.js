@@ -104,6 +104,7 @@ test('background broker stores EIMS readback facts under their own session key',
 test('background broker rejects other storage keys and unrelated messages', async () => {
   const background = createBackground();
   assert.equal(background.dispatchIgnored({ type: 'skyline.pending.get', key: 'other.key' }), undefined);
+  assert.equal(background.dispatchIgnored({ type: 'skyline.reboot.get', key: 'skyline.imei.pending' }), undefined);
   assert.equal(background.dispatchIgnored({ type: 'other.message', key: 'skyline.imei.pending' }), undefined);
   assert.equal(background.dispatchIgnored(null), undefined);
 });
@@ -143,6 +144,33 @@ test('device profile preference is isolated by real sender origin and limited to
   const invalid = await background.dispatch({ type: 'skyline.profile.set', key, value: 'other' }, firstOrigin);
   assert.equal(invalid.ok, false);
   assert.deepEqual(JSON.parse(JSON.stringify(background.data[key])), { 'http://192.0.2.1': 'sms' });
+});
+
+test('reboot reminders are origin-isolated, deduplicated and limited to assisted configuration modules', async () => {
+  const background = createBackground();
+  const key = 'skyline.reboot.reminders';
+  const firstOrigin = { url: 'http://192.0.2.1/main_en.html' };
+  const secondOrigin = { url: 'http://192.0.2.2:8080/main_cn.html' };
+  await background.dispatch({ type: 'skyline.reboot.add', key, value: 'imei' }, firstOrigin);
+  const saved = await background.dispatch({ type: 'skyline.reboot.add', key, value: 'imei', password: 'never stored' }, firstOrigin);
+  assert.deepEqual(JSON.parse(JSON.stringify(saved.value)), ['imei']);
+  await background.dispatch({ type: 'skyline.reboot.add', key, value: 'etms-registration' }, firstOrigin);
+  await background.dispatch({ type: 'skyline.reboot.add', key, value: 'eims-settings' }, secondOrigin);
+  const first = await background.dispatch({ type: 'skyline.reboot.get', key }, firstOrigin);
+  const second = await background.dispatch({ type: 'skyline.reboot.get', key }, secondOrigin);
+  assert.deepEqual(JSON.parse(JSON.stringify(first.value)), ['imei', 'etms-registration']);
+  assert.deepEqual(JSON.parse(JSON.stringify(second.value)), ['eims-settings']);
+  const invalid = await background.dispatch({ type: 'skyline.reboot.add', key, value: 'sms-control' }, firstOrigin);
+  assert.equal(invalid.ok, false);
+  assert.deepEqual(JSON.parse(JSON.stringify(background.data[key])), {
+    'http://192.0.2.1': ['imei', 'etms-registration'],
+    'http://192.0.2.2:8080': ['eims-settings']
+  });
+  const cleared = await background.dispatch({ type: 'skyline.reboot.clear', key }, firstOrigin);
+  assert.deepEqual(JSON.parse(JSON.stringify(cleared.value)), []);
+  const secondAfterClear = await background.dispatch({ type: 'skyline.reboot.get', key }, secondOrigin);
+  assert.deepEqual(JSON.parse(JSON.stringify(secondAfterClear.value)), ['eims-settings']);
+  assert.equal(Object.hasOwn(background.data[key], 'http://192.0.2.1'), false);
 });
 
 test('UI preferences keep at most four sanitized fan pins, a known language and the auto-guide toggle, isolated by origin', async () => {

@@ -3,6 +3,8 @@
 
   /* 界面偏好：固定扇形项 + 语言 + 自动指导开关，走 background 固定键代理，只存这三项。 */
   const UI_PREFS_KEY = 'skyline.ui.preferences';
+  const REBOOT_REMINDER_KEY = 'skyline.reboot.reminders';
+  const REBOOT_REMINDER_MODULES = ['imei', 'etms-registration', 'eims-settings'];
   const DEFAULT_PINNED = ['imei', 'etms-registration', 'eims-settings', 'save-reboot'];
   const FAN_MAX = 4;
   const FAN_RADIUS = 138;
@@ -251,6 +253,17 @@
       pvUsername: '用户名',
       pvPassword: '密码',
       passwordFilled: '已填写（不读取、不显示）',
+      rebootCardTitle: '建议保存并重启',
+      rebootCardText: (name) => `已调用“${name}”的真实 Submit。请手动保存并重启设备；是否生效仍以真实页面和状态回读为准。`,
+      rebootCardEims: 'EIMS 注册状态必须保存并重启后才会显示。',
+      rebootLocate: '定位保存 / 重启菜单',
+      rebootLater: '稍后处理',
+      rebootDone: '我已手动保存重启',
+      rebootDoneTitle: '只清除当前设备的提醒，不执行保存或重启',
+      rebootCenterTitle: (count) => `待保存重启 · ${count} 项`,
+      rebootCenterDesc: '以下模块已调用真实 Submit；仅在你确认已手动保存重启后清除。',
+      rebootStorageNote: '后台提醒存储不可用；当前仅保留在本页面，刷新后可能丢失。',
+      fabRebootAria: (count) => `，${count} 项待保存重启`,
       privacy: '仅本机处理',
       rebootGuide: '保存 / 重启'
     },
@@ -424,6 +437,17 @@
       pvUsername: 'Username',
       pvPassword: 'Password',
       passwordFilled: 'Filled (never read or shown)',
+      rebootCardTitle: 'Save & reboot recommended',
+      rebootCardText: (name) => `The real Submit for ${name} was called. Save and reboot the device manually; read back the real page or status to confirm the result.`,
+      rebootCardEims: 'The EIMS registration status appears only after saving and rebooting.',
+      rebootLocate: 'Locate Save / Reboot menu',
+      rebootLater: 'Later',
+      rebootDone: 'I saved and rebooted manually',
+      rebootDoneTitle: 'Clears reminders for this device only; does not save or reboot',
+      rebootCenterTitle: (count) => `Pending save & reboot · ${count}`,
+      rebootCenterDesc: 'The real Submit was called for these modules. Clear only after confirming that you saved and rebooted manually.',
+      rebootStorageNote: 'Reminder storage is unavailable; these reminders are kept on this page only and may be lost on refresh.',
+      fabRebootAria: (count) => `, ${count} pending save and reboot`,
       privacy: 'Processed locally only',
       rebootGuide: 'Save / Reboot'
     }
@@ -454,6 +478,11 @@
       this.lastProfile = null;
       this.uiPrefs = { pinned: [...DEFAULT_PINNED], lang: 'auto', autoGuide: true };
       this.lang = this.detectPageLang();
+      this.rebootReminderModules = [];
+      this.dismissedRebootCards = new Set();
+      this.rebootRevision = 0;
+      this.rebootQueue = Promise.resolve();
+      this.rebootStorageFailed = false;
 
       this.host = document.createElement('div');
       this.host.id = 'skyline-page-assistant-host';
@@ -585,6 +614,18 @@
           .result.success { color: #14663b; border-color: #9cc7ab; background: #eaf7ef; }
           .result.failure { color: #9c2727; border-color: #e3b1b1; background: #fff0f0; }
           .result.unconfirmed { color: #795510; border-color: #dcc288; background: #fff6df; }
+          .reboot-box { padding: 8px 10px; border: 1px solid #c99b45; background: #fff8e8; color: #62430d; }
+          #reboot-center { margin-bottom: 6px; }
+          #reboot-card { margin-top: 8px; }
+          .reboot-title { display: flex; align-items: center; gap: 6px; color: #795510; font-size: 12.5px; font-weight: 700; }
+          .reboot-title::before { content: '!'; display: inline-flex; flex: none; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; background: #a95b0b; color: #fff; font-size: 10px; }
+          .reboot-text { margin: 4px 0 0; font-size: 11.5px; line-height: 1.5; overflow-wrap: anywhere; }
+          #reboot-card-eims { color: #795510; font-weight: 600; }
+          #reboot-center-names { color: #1f3f6e; font-weight: 600; }
+          .reboot-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+          .reboot-actions .primary { flex: 1 0 100%; }
+          .reboot-actions .secondary { flex: 1 1 118px; margin-top: 0; }
+          .reboot-storage-note { margin: 6px 0 0; color: #9c2727; font-size: 10.5px; }
           .footer { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 8px; }
           .privacy { margin: 0; color: #718096; font-size: 10px; }
 
@@ -594,6 +635,8 @@
           .fab:hover { transform: scale(1.06); }
           .fab .active-dot { position: absolute; top: -2px; right: -2px; display: none; width: 11px; height: 11px; border: 2px solid #fff; border-radius: 50%; background: #2f9e63; }
           .fab-zone.has-active .fab .active-dot { display: block; }
+          .fab .reboot-mark { position: absolute; top: -6px; left: -7px; display: none; align-items: center; justify-content: center; min-width: 17px; height: 17px; padding: 0 4px; border: 2px solid #fff; border-radius: 9px; background: #a95b0b; color: #fff; font-size: 9.5px; font-style: normal; font-weight: 700; line-height: 1; letter-spacing: 0; }
+          .fab-zone.has-reboot .fab .reboot-mark { display: flex; }
           .fan-item { position: absolute; left: 6px; top: 6px; z-index: 1; width: 40px; height: 40px; border: 1.5px solid #2b579a; border-radius: 50%; background: #fff; color: #2b579a; font-size: 11px; font-weight: 600; opacity: 0; transform: translate(0,0) scale(.3); transition: transform .22s cubic-bezier(.2,.9,.3,1.2), opacity .18s ease, box-shadow .15s ease; pointer-events: none; }
           .fab-zone.en .fan-item { font-size: 9.5px; }
           .fan-item:hover { box-shadow: 0 3px 10px rgba(20,50,90,.3); }
@@ -627,6 +670,16 @@
             <section id="module-home">
               <div class="d-type"><span class="lb" data-i18n="typeLabel">设备类型</span><select id="profile-preference" aria-label="设备类型"><option value="auto" data-i18n="optAuto">自动</option><option value="sms" data-i18n="optSms">短信</option><option value="voice" data-i18n="optVoice">语音</option></select><span class="auto" id="profile-status" data-i18n="profileDetecting">自动：识别中</span></div>
               <div class="page-state"><span class="live" data-i18n="liveHome">已连接设备主页面</span><span id="module-page-value">请选择功能</span></div>
+              <section class="reboot-box" id="reboot-center" aria-live="polite" hidden>
+                <div class="reboot-title" id="reboot-center-title"></div>
+                <p class="reboot-text" id="reboot-center-names"></p>
+                <p class="reboot-text" data-i18n="rebootCenterDesc">以下模块已调用真实 Submit；仅在你确认已手动保存重启后清除。</p>
+                <div class="reboot-actions">
+                  <button class="primary" id="reboot-center-locate" type="button" data-i18n="rebootLocate">定位保存 / 重启菜单</button>
+                  <button class="secondary" id="reboot-center-done" type="button" data-i18n="rebootDone" data-i18n-title="rebootDoneTitle">我已手动保存重启</button>
+                </div>
+                <p class="reboot-storage-note" id="reboot-center-storage-note" data-i18n="rebootStorageNote" hidden></p>
+              </section>
               <div class="d-search"><input id="module-search" type="search" data-i18n-ph="searchPh" placeholder="搜索功能…"></div>
               <div class="d-notice" id="fan-notice" hidden></div>
               <div class="module-list" id="module-list"></div>
@@ -747,6 +800,17 @@
               <button class="secondary" id="eims-cancel-preview" type="button" data-i18n="cancelPreview">取消预览</button>
             </section>
             </section>
+            <section class="reboot-box" id="reboot-card" aria-live="polite" hidden>
+              <div class="reboot-title" data-i18n="rebootCardTitle">建议保存并重启</div>
+              <p class="reboot-text" id="reboot-card-text"></p>
+              <p class="reboot-text" id="reboot-card-eims" data-i18n="rebootCardEims" hidden></p>
+              <div class="reboot-actions">
+                <button class="primary" id="reboot-card-locate" type="button" data-i18n="rebootLocate">定位保存 / 重启菜单</button>
+                <button class="secondary" id="reboot-card-later" type="button" data-i18n="rebootLater">稍后处理</button>
+                <button class="secondary" id="reboot-card-done" type="button" data-i18n="rebootDone" data-i18n-title="rebootDoneTitle">我已手动保存重启</button>
+              </div>
+              <p class="reboot-storage-note" id="reboot-card-storage-note" data-i18n="rebootStorageNote" hidden></p>
+            </section>
             <div class="result" id="result" role="status" aria-live="polite" hidden></div>
             <div class="footer"><p class="privacy" data-i18n="privacy">仅本机处理</p><button class="link-button" id="reboot-guide" type="button" data-i18n="rebootGuide">保存 / 重启</button></div>
           </div>
@@ -756,7 +820,7 @@
           <div class="fc-body"><p class="fc-desc" id="fc-desc"></p><span class="fc-cap" id="fc-cap"></span></div>
         </div>
         <div class="fab-zone" id="fab-zone">
-          <button class="fab" id="fab" type="button" aria-label="打开助手功能扇形"><span id="fab-label">SKYLINE</span><span class="active-dot"></span></button>
+          <button class="fab" id="fab" type="button" aria-label="打开助手功能扇形"><span id="fab-label">SKYLINE</span><span class="active-dot"></span><span class="reboot-mark" id="reboot-mark" aria-hidden="true"></span></button>
         </div>`;
 
       (document.body || document.documentElement).appendChild(this.host);
@@ -806,6 +870,17 @@
       this.shadow.getElementById('locate').addEventListener('click', () => this.emit('onStep', this.step));
       this.shadow.getElementById('next-step').addEventListener('click', () => this.emit('onStep', Math.min(this.T().workflows[this.workflow].length, this.step + 1)));
       this.shadow.getElementById('reboot-guide').addEventListener('click', () => this.emit('onRebootGuide'));
+      this.shadow.getElementById('reboot-card-locate').addEventListener('click', () => {
+        if (this.viewName === 'eims-settings') this.emit('onEimsStep', 5);
+        else this.emit('onRebootGuide');
+      });
+      this.shadow.getElementById('reboot-center-locate').addEventListener('click', () => this.emit('onRebootGuide'));
+      this.shadow.getElementById('reboot-card-later').addEventListener('click', () => {
+        if (REBOOT_REMINDER_MODULES.includes(this.viewName)) this.dismissedRebootCards.add(this.viewName);
+        this.renderRebootReminders();
+      });
+      this.shadow.getElementById('reboot-card-done').addEventListener('click', () => this.clearRebootReminders());
+      this.shadow.getElementById('reboot-center-done').addEventListener('click', () => this.clearRebootReminders());
       this.shadow.getElementById('back-modules').addEventListener('click', () => this.emit('onBackModules'));
       this.shadow.getElementById('etms-back-modules').addEventListener('click', () => this.emit('onBackModules'));
       this.shadow.getElementById('etms-locate').addEventListener('click', () => this.emit('onEtmsStep', this.etmsStep));
@@ -916,6 +991,7 @@
       this.setWorkflow('single');
       this.setShell(false);
       this.loadUiPrefs();
+      this.loadRebootReminders();
     }
 
     emit(name, value) {
@@ -973,6 +1049,104 @@
           else resolve(response.value);
         });
       });
+    }
+
+    /* 待保存重启提醒：只保存当前设备来源下的白名单模块 id。
+       “稍后处理”只影响本页卡片；只有明确的“我已手动保存重启”才调用 clear。
+       初始化读取若晚于用户操作返回，修订号会阻止旧响应覆盖新状态。 */
+    sanitizeRebootReminders(value) {
+      if (!Array.isArray(value)) return [];
+      return [...new Set(value.filter((id) => REBOOT_REMINDER_MODULES.includes(id)))];
+    }
+
+    rebootStorage(action, value) {
+      if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.sendMessage) {
+        return Promise.reject(new Error('保存重启提醒代理不可用。'));
+      }
+      return new Promise((resolve, reject) => {
+        chrome.runtime.sendMessage({ type: `skyline.reboot.${action}`, key: REBOOT_REMINDER_KEY, value }, (response) => {
+          const error = chrome.runtime.lastError;
+          if (error) reject(new Error(error.message));
+          else if (!response || !response.ok) reject(new Error((response && response.error) || '保存重启提醒读写失败。'));
+          else resolve(response.value);
+        });
+      });
+    }
+
+    queueRebootStorage(action, value) {
+      const operation = this.rebootQueue.then(() => this.rebootStorage(action, value));
+      this.rebootQueue = operation.catch(() => {});
+      return operation;
+    }
+
+    loadRebootReminders() {
+      const revision = this.rebootRevision;
+      return this.rebootStorage('get').then((value) => {
+        if (revision !== this.rebootRevision) return;
+        this.rebootReminderModules = this.sanitizeRebootReminders(value);
+        this.rebootStorageFailed = false;
+        this.renderRebootReminders();
+      }).catch(() => {});
+    }
+
+    markSubmittedForReboot(moduleId) {
+      if (!REBOOT_REMINDER_MODULES.includes(moduleId)) return Promise.resolve();
+      const revision = ++this.rebootRevision;
+      this.dismissedRebootCards.delete(moduleId);
+      this.rebootReminderModules = this.sanitizeRebootReminders([...this.rebootReminderModules, moduleId]);
+      this.rebootStorageFailed = false;
+      this.renderRebootReminders();
+      return this.queueRebootStorage('add', moduleId).then((value) => {
+        if (revision !== this.rebootRevision) return;
+        this.rebootReminderModules = this.sanitizeRebootReminders(value);
+        this.rebootStorageFailed = false;
+        this.renderRebootReminders();
+      }).catch(() => {
+        if (revision !== this.rebootRevision) return;
+        // 保留当前页面的内存提醒，但不暗示已经写入后台；不影响提交或回读。
+        this.rebootStorageFailed = true;
+        this.renderRebootReminders();
+      });
+    }
+
+    clearRebootReminders() {
+      const revision = ++this.rebootRevision;
+      return this.queueRebootStorage('clear').then((value) => {
+        if (revision !== this.rebootRevision) return;
+        this.rebootReminderModules = this.sanitizeRebootReminders(value);
+        this.dismissedRebootCards.clear();
+        this.rebootStorageFailed = false;
+        this.renderRebootReminders();
+      }).catch(() => {
+        if (revision !== this.rebootRevision) return;
+        // 清除未获后台确认时保留提醒，避免刷新后重新出现造成误导。
+        this.rebootStorageFailed = true;
+        this.renderRebootReminders();
+      });
+    }
+
+    renderRebootReminders() {
+      const T = this.T();
+      const modules = this.sanitizeRebootReminders(this.rebootReminderModules);
+      this.rebootReminderModules = modules;
+      const count = modules.length;
+      const currentId = REBOOT_REMINDER_MODULES.includes(this.viewName) ? this.viewName : null;
+      const showCard = Boolean(currentId && modules.includes(currentId) && !this.dismissedRebootCards.has(currentId));
+
+      const card = this.shadow.getElementById('reboot-card');
+      card.hidden = !showCard;
+      this.shadow.getElementById('reboot-card-text').textContent = currentId ? T.rebootCardText(this.moduleNameById(currentId)) : '';
+      this.shadow.getElementById('reboot-card-eims').hidden = currentId !== 'eims-settings';
+      this.shadow.getElementById('reboot-card-storage-note').hidden = !showCard || !this.rebootStorageFailed;
+
+      this.shadow.getElementById('reboot-center').hidden = count === 0;
+      this.shadow.getElementById('reboot-center-title').textContent = T.rebootCenterTitle(count);
+      this.shadow.getElementById('reboot-center-names').textContent = modules.map((id) => this.moduleNameById(id)).join(this.lang === 'zh' ? '、' : ', ');
+      this.shadow.getElementById('reboot-center-storage-note').hidden = count === 0 || !this.rebootStorageFailed;
+
+      this.fabZone.classList.toggle('has-reboot', count > 0);
+      this.shadow.getElementById('reboot-mark').textContent = count ? String(count) : '';
+      this.fab.setAttribute('aria-label', `${T.fabAria}${count ? T.fabRebootAria(count) : ''}`);
     }
 
     setLangPref(lang) {
@@ -1034,6 +1208,7 @@
       }
       if (this.etmsPlan) this.fillEtmsPreview(this.etmsPlan);
       if (this.eimsPlan) this.fillEimsPreview(this.eimsPlan);
+      this.renderRebootReminders();
       // 真实页面上的步骤徽标由 controller 持有，语言变化时通知其重绘。
       this.emit('onLangChange');
     }
@@ -1343,6 +1518,7 @@
       this.clearEtmsPreview();
       this.clearEimsPreview();
       this.clearPreview();
+      this.renderRebootReminders();
     }
 
     renderPageValue() {
@@ -1362,6 +1538,7 @@
       this.eimsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
+      this.renderRebootReminders();
       this.autoShowWorkspace();
     }
 
@@ -1375,6 +1552,7 @@
       this.eimsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
+      this.renderRebootReminders();
       this.autoShowWorkspace();
     }
 
@@ -1388,6 +1566,7 @@
       this.eimsWorkspace.hidden = false;
       this.renderViewTitle();
       this.renderSubtitle();
+      this.renderRebootReminders();
       this.autoShowWorkspace();
     }
 

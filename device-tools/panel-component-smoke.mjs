@@ -1,4 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
 
 const port = process.argv[2] || '9334';
 const project = 'C:\\Users\\EDY\\Desktop\\sk基本操作\\skyline-page-assistant';
@@ -120,7 +121,63 @@ try {
       };
     })()
   `);
-  console.log(JSON.stringify({ languageIndependentButtons, initial, cancellation, screenshot: screenshotPath }, null, 2));
+  const reminderRestore = await evaluate(`
+    (async () => {
+      globalThis.__componentRebootReminders = ['imei', 'eims-settings'];
+      globalThis.chrome = { runtime: {
+        lastError: null,
+        sendMessage(message, callback) {
+          if (message.type === 'skyline.reboot.get') {
+            setTimeout(() => callback({ ok: true, value: [...globalThis.__componentRebootReminders] }), 0);
+          } else if (message.type === 'skyline.reboot.clear') {
+            globalThis.__componentRebootReminders = [];
+            callback({ ok: true, value: [] });
+          } else callback({ ok: true, value: null });
+        }
+      }};
+      smokePanel.host.remove();
+      const restored = new globalThis.SkylinePanel();
+      globalThis.restoredPanel = restored;
+      restored.setShell(true);
+      restored.setWsVisible(true);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      const home = {
+        centerVisible: !restored.shadow.getElementById('reboot-center').hidden,
+        title: restored.shadow.getElementById('reboot-center-title').textContent,
+        names: restored.shadow.getElementById('reboot-center-names').textContent,
+        mark: restored.shadow.getElementById('reboot-mark').textContent,
+        saved: [...globalThis.__componentRebootReminders]
+      };
+      restored.showEims();
+      const card = {
+        visible: !restored.shadow.getElementById('reboot-card').hidden,
+        text: restored.shadow.getElementById('reboot-card-text').textContent,
+        eimsVisible: !restored.shadow.getElementById('reboot-card-eims').hidden
+      };
+      restored.shadow.getElementById('reboot-card-done').click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return {
+        home,
+        card,
+        cleared: restored.shadow.getElementById('reboot-center').hidden
+          && restored.shadow.getElementById('reboot-card').hidden
+          && !restored.shadow.getElementById('fab-zone').classList.contains('has-reboot')
+          && globalThis.__componentRebootReminders.length === 0
+      };
+    })()
+  `);
+  assert.deepEqual(reminderRestore.home, {
+    centerVisible: true,
+    title: '待保存重启 · 2 项',
+    names: 'IMEI 修改、EIMS 注册',
+    mark: '2',
+    saved: ['imei', 'eims-settings']
+  }, '重新创建顶层面板后应从 session 代理恢复提醒中心和启动器标记');
+  assert.equal(reminderRestore.card.visible, true);
+  assert.match(reminderRestore.card.text, /EIMS 注册/);
+  assert.equal(reminderRestore.card.eimsVisible, true);
+  assert.equal(reminderRestore.cleared, true, '重建后的面板仍应只在明确手动确认后清除提醒');
+  console.log(JSON.stringify({ languageIndependentButtons, initial, cancellation, reminderRestore, screenshot: screenshotPath }, null, 2));
 } finally {
   socket.close();
   await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`);

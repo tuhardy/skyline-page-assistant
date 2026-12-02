@@ -5,6 +5,8 @@ const PROFILE_KEY = 'skyline.device-profile.preferences';
 const PROFILE_PREFERENCES = ['auto', 'sms', 'voice'];
 const UI_PREFS_KEY = 'skyline.ui.preferences';
 const UI_LANGS = ['auto', 'zh', 'en'];
+const REBOOT_REMINDER_KEY = 'skyline.reboot.reminders';
+const REBOOT_REMINDER_MODULES = ['imei', 'etms-registration', 'eims-settings'];
 
 chrome.action.onClicked.addListener((tab) => {
   if (!tab.id) return;
@@ -29,6 +31,13 @@ function sanitizeUiPrefs(value) {
   const lang = UI_LANGS.includes(value.lang) ? value.lang : 'auto';
   const autoGuide = typeof value.autoGuide === 'boolean' ? value.autoGuide : true;
   return { pinned, lang, autoGuide };
+}
+
+// 保存重启提醒只记录由真实 Submit 触发过的模块 id；来源取自真实 sender，
+// 不包含表单值、账号、密码或任何设备配置。
+function sanitizeRebootReminders(value) {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((id) => REBOOT_REMINDER_MODULES.includes(id)))];
 }
 
 function profileOrigin(sender) {
@@ -71,6 +80,27 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (!prefs) throw new Error('无效的界面偏好。');
         all[origin] = prefs;
         return chrome.storage.local.set({ [UI_PREFS_KEY]: all }).then(() => prefs);
+      });
+    } catch (error) {
+      operation = Promise.reject(error);
+    }
+  } else if (message.key === REBOOT_REMINDER_KEY && ['skyline.reboot.get', 'skyline.reboot.add', 'skyline.reboot.clear'].includes(message.type)) {
+    try {
+      const origin = profileOrigin(sender);
+      operation = chrome.storage.session.get(REBOOT_REMINDER_KEY).then((items) => {
+        const saved = items[REBOOT_REMINDER_KEY];
+        const all = saved && typeof saved === 'object' && !Array.isArray(saved) ? { ...saved } : {};
+        const current = sanitizeRebootReminders(all[origin]);
+        if (message.type === 'skyline.reboot.get') return current;
+        if (message.type === 'skyline.reboot.clear') {
+          if (!Object.hasOwn(all, origin)) return [];
+          delete all[origin];
+          return chrome.storage.session.set({ [REBOOT_REMINDER_KEY]: all }).then(() => []);
+        }
+        if (!REBOOT_REMINDER_MODULES.includes(message.value)) throw new Error('无效的保存重启提醒模块。');
+        const next = sanitizeRebootReminders([...current, message.value]);
+        all[origin] = next;
+        return chrome.storage.session.set({ [REBOOT_REMINDER_KEY]: all }).then(() => next);
       });
     } catch (error) {
       operation = Promise.reject(error);

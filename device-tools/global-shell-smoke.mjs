@@ -150,6 +150,8 @@ try {
     globalThis.__profilePreference = 'auto';
     globalThis.__pending = {};
     globalThis.__uiPrefs = null;
+    globalThis.__rebootReminders = [];
+    globalThis.__rebootAddCalls = 0;
     globalThis.chrome = { runtime: {
       lastError: null,
       sendMessage(message, callback) {
@@ -168,6 +170,17 @@ try {
         else if (message.type === 'skyline.ui.set') {
           globalThis.__uiPrefs = message.value;
           callback({ ok: true, value: message.value });
+        } else if (message.type === 'skyline.reboot.get') callback({ ok: true, value: [...globalThis.__rebootReminders] });
+        else if (message.type === 'skyline.reboot.add') {
+          globalThis.__rebootAddCalls += 1;
+          if (!['imei', 'etms-registration', 'eims-settings'].includes(message.value)) callback({ ok: false, error: 'invalid module' });
+          else {
+            if (!globalThis.__rebootReminders.includes(message.value)) globalThis.__rebootReminders.push(message.value);
+            callback({ ok: true, value: [...globalThis.__rebootReminders] });
+          }
+        } else if (message.type === 'skyline.reboot.clear') {
+          globalThis.__rebootReminders = [];
+          callback({ ok: true, value: [] });
         } else callback({ ok: true, value: null });
       },
       onMessage: { addListener() {} }
@@ -299,7 +312,8 @@ try {
   const guarded = await evaluate(`(() => ({
     workspaceVisible: !${shadow}.getElementById('imei-workspace').hidden,
     previewVisible: !${shadow}.getElementById('preview').hidden,
-    message: ${shadow}.getElementById('result').textContent
+    message: ${shadow}.getElementById('result').textContent,
+    reminderCount: globalThis.__rebootReminders.length
   }))()`);
   await evaluate(`${shadow}.getElementById('cancel-preview').click()`);
   await evaluate(`
@@ -307,11 +321,33 @@ try {
     ${shadow}.getElementById('execute-button').click();
   `);
   await waitFor(`${shadow}.getElementById('result').textContent.includes('正在点击真实 Submit')`);
+  await waitFor(`globalThis.__rebootReminders.includes('imei') && !${shadow}.getElementById('reboot-card').hidden`);
+  const imeiRebootCard = await evaluate(`(() => ({
+    title: ${shadow}.getElementById('reboot-card-title')?.textContent || ${shadow}.querySelector('#reboot-card .reboot-title').textContent,
+    text: ${shadow}.getElementById('reboot-card-text').textContent,
+    result: ${shadow}.getElementById('result').textContent,
+    saved: [...globalThis.__rebootReminders],
+    mark: ${shadow}.getElementById('reboot-mark').textContent
+  }))()`);
+  await evaluate(`${shadow}.getElementById('reboot-card-later').click()`);
+  const imeiRebootLater = await evaluate(`(() => ({
+    cardHidden: ${shadow}.getElementById('reboot-card').hidden,
+    result: ${shadow}.getElementById('result').textContent,
+    saved: [...globalThis.__rebootReminders],
+    markVisible: ${shadow}.getElementById('fab-zone').classList.contains('has-reboot'),
+    mark: ${shadow}.getElementById('reboot-mark').textContent
+  }))()`);
   await evaluate(`${shadow}.getElementById('back-modules').click()`);
   await waitFor(`!${shadow}.getElementById('module-home').hidden`);
   const attemptedNavigation = await evaluate(`(() => ({
     path: ${rightPath},
     homeVisible: !${shadow}.getElementById('module-home').hidden
+  }))()`);
+  const imeiReminderCenter = await evaluate(`(() => ({
+    visible: !${shadow}.getElementById('reboot-center').hidden,
+    title: ${shadow}.getElementById('reboot-center-title').textContent,
+    names: ${shadow}.getElementById('reboot-center-names').textContent,
+    cardHidden: ${shadow}.getElementById('reboot-card').hidden
   }))()`);
 
   await evaluate(`${shadow}.querySelector('[data-module-id="etms-registration"]').click()`);
@@ -377,9 +413,20 @@ try {
       result: ${shadow}.getElementById('result').textContent,
       pending: globalThis.__pending['skyline.etms.pending'] || null,
       realPasswordKept: right.getElementById('ID_ermc_password').value,
-      status: right.getElementById('ID_TdErmStatus').textContent
+      status: right.getElementById('ID_TdErmStatus').textContent,
+      reminders: [...globalThis.__rebootReminders],
+      rebootCardVisible: !${shadow}.getElementById('reboot-card').hidden
     };
   })()`);
+  await evaluate(`${shadow}.getElementById('etms-preview-button').click()`);
+  await waitFor(`${shadow}.getElementById('etms-preview').hidden === false`);
+  await evaluate(`${shadow}.getElementById('etms-execute-button').click()`);
+  await waitFor(`globalThis.__rebootAddCalls === 3 && globalThis.__rebootReminders.length === 2`);
+  const etmsReminderDedup = await evaluate(`(() => ({
+    saved: [...globalThis.__rebootReminders],
+    addCalls: globalThis.__rebootAddCalls,
+    cardVisible: !${shadow}.getElementById('reboot-card').hidden
+  }))()`);
 
   // —— EIMS 注册指导：真实表单直填，提交后必须保存重启才能看到注册状态 ——
   await evaluate(`${shadow}.querySelector('[data-module-id="eims-settings"]').click()`);
@@ -434,12 +481,15 @@ try {
   const eimsAwaitingReboot = await evaluate(`(() => ({
     result: ${shadow}.getElementById('result').textContent,
     pending: globalThis.__pending['skyline.eims.pending'] || null,
-    step: ${shadow}.getElementById('eims-step-title').textContent
+    step: ${shadow}.getElementById('eims-step-title').textContent,
+    cardVisible: !${shadow}.getElementById('reboot-card').hidden,
+    cardEims: ${shadow}.getElementById('reboot-card-eims').textContent,
+    reminders: [...globalThis.__rebootReminders]
   }))()`);
   // 模拟设备完成保存重启：状态行出现 OK，低频重读应确认成功并清除记录
   await evaluate(`document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument.getElementById('ID_TdEsnStatus').textContent = 'OK'`);
-  // 第 5 步只定位真实保存重启菜单，不自动重启
-  await evaluate(`${shadow}.getElementById('eims-locate').click()`);
+  // 新完成卡的定位入口复用 EIMS 第 5 步，只定位真实保存重启菜单，不自动重启
+  await evaluate(`${shadow}.getElementById('reboot-card-locate').click()`);
   const eimsRebootGuide = await evaluate(`(() => {
     const left = document.querySelector('iframe').contentDocument.querySelector('frame[name="left"]').contentDocument;
     const link = left.querySelector('a[href="save_reboot_cn.html"]');
@@ -455,9 +505,42 @@ try {
       result: ${shadow}.getElementById('result').textContent,
       pending: globalThis.__pending['skyline.eims.pending'] || null,
       realPasswordKept: right.querySelector('[name="esn_password"]').value,
-      status: right.getElementById('ID_TdEsnStatus').textContent
+      status: right.getElementById('ID_TdEsnStatus').textContent,
+      reminders: [...globalThis.__rebootReminders],
+      cardVisible: !${shadow}.getElementById('reboot-card').hidden
     };
   })()`);
+
+  // 回到功能列表：三个模块跨页面累计，中英文同步；只有明确确认才清除。
+  await evaluate(`${shadow}.getElementById('eims-back-modules').click()`);
+  await waitFor(`!${shadow}.getElementById('module-home').hidden && !${shadow}.getElementById('reboot-center').hidden`);
+  const rebootCenterZh = await evaluate(`(() => ({
+    title: ${shadow}.getElementById('reboot-center-title').textContent,
+    names: ${shadow}.getElementById('reboot-center-names').textContent,
+    mark: ${shadow}.getElementById('reboot-mark').textContent,
+    saved: [...globalThis.__rebootReminders]
+  }))()`);
+  await evaluate(`${shadow}.getElementById('lang-en').click()`);
+  const rebootCenterEn = await evaluate(`(() => ({
+    title: ${shadow}.getElementById('reboot-center-title').textContent,
+    names: ${shadow}.getElementById('reboot-center-names').textContent,
+    fabAria: ${shadow}.getElementById('fab').getAttribute('aria-label')
+  }))()`);
+  await evaluate(`${shadow}.getElementById('lang-zh').click()`);
+  await evaluate(`(() => {
+    globalThis.__saveRebootClicks = 0;
+    const left = document.querySelector('iframe').contentDocument.querySelector('frame[name="left"]').contentDocument;
+    left.querySelector('a[href="save_reboot_cn.html"]').addEventListener('click', () => { globalThis.__saveRebootClicks += 1; });
+    ${shadow}.getElementById('reboot-center-done').click();
+  })()`);
+  await waitFor(`globalThis.__rebootReminders.length === 0 && ${shadow}.getElementById('reboot-center').hidden`);
+  const rebootCleared = await evaluate(`(() => ({
+    centerHidden: ${shadow}.getElementById('reboot-center').hidden,
+    cardHidden: ${shadow}.getElementById('reboot-card').hidden,
+    markVisible: ${shadow}.getElementById('fab-zone').classList.contains('has-reboot'),
+    path: ${rightPath},
+    saveRebootClicks: globalThis.__saveRebootClicks
+  }))()`);
 
   await evaluate(`${shadow}.querySelector('[data-module-id="save-reboot"]').click()`);
   const reboot = await evaluate(`(() => {
@@ -508,7 +591,9 @@ try {
   const autoGuideRestored = await evaluate(`(() => ({
     wsVisible: !${shadow}.getElementById('ws').hidden,
     imeiVisible: !${shadow}.getElementById('imei-workspace').hidden,
-    saved: globalThis.__uiPrefs.autoGuide
+    saved: globalThis.__uiPrefs.autoGuide,
+    rebootCardHidden: ${shadow}.getElementById('reboot-card').hidden,
+    reminderCount: globalThis.__rebootReminders.length
   }))()`);
 
   // —— 真实页面步骤徽标跟随面板语言，切换语言时当前徽标立即重绘 ——
@@ -543,7 +628,18 @@ try {
   assert.equal(guarded.workspaceVisible, true, '未提交预览时不得离开工作区');
   assert.equal(guarded.previewVisible, true, '被阻止切换时预览必须保留');
   assert.match(guarded.message, /尚未完成/);
+  assert.equal(guarded.reminderCount, 0, '预览或预览保护不得生成保存重启提醒');
+  assert.equal(imeiRebootCard.title, '建议保存并重启');
+  assert.match(imeiRebootCard.text, /IMEI 修改/);
+  assert.deepEqual(imeiRebootCard.saved, ['imei']);
+  assert.equal(imeiRebootCard.mark, '1');
+  assert.equal(imeiRebootLater.cardHidden, true, '稍后处理只收起当前工作区卡片');
+  assert.equal(imeiRebootLater.result, imeiRebootCard.result, '稍后处理不得覆盖提交或回读结果');
+  assert.deepEqual(imeiRebootLater.saved, ['imei'], '稍后处理不得清除后台提醒');
+  assert.equal(imeiRebootLater.markVisible, true);
+  assert.equal(imeiRebootLater.mark, '1');
   assert.deepEqual(attemptedNavigation, { path: '/goip_imei_cn.html', homeVisible: true }, '已尝试 Submit 后应允许保留待回读记录并切换页面');
+  assert.deepEqual(imeiReminderCenter, { visible: true, title: '待保存重启 · 1 项', names: 'IMEI 修改', cardHidden: true });
   assert.deepEqual(etmsNavigation, { path: '/user_management_cn.html', active: true, moduleName: 'ETMS 注册' });
   assert.equal(etmsAttached.workspaceVisible, true, 'ETMS 页面应进入独立工作区');
   assert.match(etmsAttached.current, /ETMS · remote\.tyhtsf\.com:50000 · testeSIM/);
@@ -567,6 +663,9 @@ try {
   assert.equal(etmsResult.pending, null, 'ETMS 成功回读后应清除待回读记录');
   assert.equal(etmsResult.realPasswordKept, 'secret', '真实表单保持用户填写的内容，扩展不清除密码框');
   assert.match(etmsResult.result, /密码未保存/);
+  assert.deepEqual(etmsResult.reminders, ['imei', 'etms-registration'], 'ETMS 状态 OK 不得擅自清除保存重启提醒');
+  assert.equal(etmsResult.rebootCardVisible, true);
+  assert.deepEqual(etmsReminderDedup, { saved: ['imei', 'etms-registration'], addCalls: 3, cardVisible: true }, '重复 Submit 可以记录再次调用，但同一模块提醒不得重复计数');
   assert.deepEqual(eimsNavigation, { path: '/eims_settings_cn.html', active: true, moduleName: 'EIMS 注册' });
   assert.equal(eimsAttached.workspaceVisible, true, 'EIMS 页面应进入独立工作区');
   assert.match(eimsAttached.current, /NONE/, '工作区应如实显示真实表单的当前服务器类型');
@@ -587,23 +686,31 @@ try {
   assert.notEqual(eimsAwaitingReboot.pending, null, '等待保存重启期间必须保留待回读记录');
   assert.equal(eimsAwaitingReboot.pending.attempts, 1, '首次空状态回读后应已记录一次重读尝试');
   assert.equal(eimsAwaitingReboot.step, '保存并重启');
-  assert.equal(eimsRebootGuide.submenuVisible, true, '第 5 步应展开真实保存重启菜单');
+  assert.equal(eimsAwaitingReboot.cardVisible, true);
+  assert.equal(eimsAwaitingReboot.cardEims, 'EIMS 注册状态必须保存并重启后才会显示。');
+  assert.deepEqual(eimsAwaitingReboot.reminders, ['imei', 'etms-registration', 'eims-settings']);
+  assert.equal(eimsRebootGuide.submenuVisible, true, '完成卡定位入口应复用 EIMS 第 5 步并展开真实保存重启菜单');
   assert.match(eimsRebootGuide.message, /手动完成保存重启/);
   assert.equal(eimsResult.status, 'OK');
   assert.equal(eimsResult.pending, null, 'EIMS 成功回读后应清除待回读记录');
   assert.equal(eimsResult.realPasswordKept, 'secret', '真实表单保持用户填写的内容，扩展不清除密码框');
   assert.match(eimsResult.result, /不读取、不显示、不保存|密码未保存/);
+  assert.deepEqual(eimsResult.reminders, ['imei', 'etms-registration', 'eims-settings'], 'EIMS 状态 OK 不得擅自清除保存重启提醒');
+  assert.equal(eimsResult.cardVisible, true);
+  assert.deepEqual(rebootCenterZh, { title: '待保存重启 · 3 项', names: 'IMEI 修改、ETMS 注册、EIMS 注册', mark: '3', saved: ['imei', 'etms-registration', 'eims-settings'] });
+  assert.deepEqual(rebootCenterEn, { title: 'Pending save & reboot · 3', names: 'IMEI Change, ETMS Registration, EIMS Registration', fabAria: 'Open the assistant fan, 3 pending save and reboot' });
+  assert.deepEqual(rebootCleared, { centerHidden: true, cardHidden: true, markVisible: false, path: '/eims_settings_cn.html', saveRebootClicks: 0 }, '手动确认只清除当前设备提醒，不导航、不点击真实 Save/Reboot');
   assert.equal(reboot.path, '/eims_settings_cn.html', 'Save/Reboot 指导不得自动导航或重启');
   assert.equal(reboot.submenuVisible, true, '应展开真实保存重启菜单');
   assert.match(reboot.badge, /^第 1 步 · .*Save and Reboot/);
   assert.match(reboot.message, /不会自动点击或自动重启/);
   assert.deepEqual(autoGuideOff, { wsHidden: true, hostVisible: true, etmsReady: true, pageBadge: false, saved: false }, '关闭自动弹出后，被动进入功能页不得展开工作区或绘制页面指导标记，但状态应照常就绪');
   assert.deepEqual(explicitOpen, { wsVisible: true, etmsVisible: true, pageBadge: true }, '扇形主动打开必须绕过自动弹出开关，并恢复页面步骤徽标');
-  assert.deepEqual(autoGuideRestored, { wsVisible: true, imeiVisible: true, saved: true }, '重新开启后，被动进入功能页应恢复自动展开');
+  assert.deepEqual(autoGuideRestored, { wsVisible: true, imeiVisible: true, saved: true, rebootCardHidden: true, reminderCount: 0 }, '重新开启后被动进入功能页应恢复自动展开；仅打开页面不得重新生成已清除提醒');
   assert.equal(enBadge, 'Step 1 · Confirm "Specified IMEI prefix" mode', '切英文后页面步骤徽标应立即显示英文');
   assert.match(zhBadge, /^第 1 步 · 确认/, '切回中文后页面步骤徽标应立即恢复中文');
-  console.log(JSON.stringify({ initial, automaticVoice, softwareFallback, unknownFallback, manualVoice, manualSms, restoredAuto, imeiAttached, guarded, attemptedNavigation, etmsNavigation, etmsAttached, etmsHelpCollapsed, etmsHelpExpanded, etmsHelpEnglish, etmsHelpReclosed, etmsAsyncStatus, etmsEmptyPassword, etmsPreview, etmsResult, eimsNavigation, eimsAttached, eimsWrongType, eimsEmptyPassword, eimsPreview, eimsAwaitingReboot, eimsRebootGuide, eimsResult, reboot, autoGuideOff, explicitOpen, autoGuideRestored, enBadge, zhBadge, screenshot: screenshotPath }, null, 2));
-  console.log('PASS: 设备识别与手动切换、ETMS/EIMS 真实表单直填注册指导/确认后代操作、EIMS 保存重启等待与回读、全局操作、预览保护、保存重启仅定位、自动弹出指导开关、页面徽标双语和表单说明按需展开均符合预期。');
+  console.log(JSON.stringify({ initial, automaticVoice, softwareFallback, unknownFallback, manualVoice, manualSms, restoredAuto, imeiAttached, guarded, attemptedNavigation, imeiRebootCard, imeiRebootLater, imeiReminderCenter, etmsNavigation, etmsAttached, etmsHelpCollapsed, etmsHelpExpanded, etmsHelpEnglish, etmsHelpReclosed, etmsAsyncStatus, etmsEmptyPassword, etmsPreview, etmsResult, etmsReminderDedup, eimsNavigation, eimsAttached, eimsWrongType, eimsEmptyPassword, eimsPreview, eimsAwaitingReboot, eimsRebootGuide, eimsResult, rebootCenterZh, rebootCenterEn, rebootCleared, reboot, autoGuideOff, explicitOpen, autoGuideRestored, enBadge, zhBadge, screenshot: screenshotPath }, null, 2));
+  console.log('PASS: 设备识别与手动切换、ETMS/EIMS 真实表单直填注册指导/确认后代操作、EIMS 保存重启等待与回读、全局操作、预览保护、保存重启仅定位、提交后统一完成卡、全局待保存重启提醒中心、稍后处理、模块去重、双语、手动确认清除、自动弹出指导开关、页面徽标双语和表单说明按需展开均符合预期。');
 } finally {
   socket.close();
   await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`);

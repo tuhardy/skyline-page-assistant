@@ -625,6 +625,7 @@
     panel.setResult('info', '正在点击真实表单原有的 Submit。结果必须等待状态回读为 OK。');
     highlight(current.elements.submit, 4, '已调用真实 Submit，等待状态 OK', false);
     current.elements.submit.click();
+    panel.markSubmittedForReboot('etms-registration');
     scheduleEtmsVerification(submittedDocument, 1000);
   }
 
@@ -792,6 +793,7 @@
     panel.setResult('info', '正在点击真实表单原有的 Submit。提交后必须保存并重启设备，注册状态才会显示。');
     highlight(current.elements.submit, 4, '已调用真实 Submit', false);
     current.elements.submit.click();
+    panel.markSubmittedForReboot('eims-settings');
     scheduleEimsVerification(submittedDocument, 1000);
   }
 
@@ -1125,6 +1127,7 @@
     panel.setResult('info', `已准备 ${changes.length} 项变更，正在点击真实 Submit。结果必须等待页面回读。`);
     highlight(submitButton, kind === 'batch' ? 5 : 3, '已调用真实 Submit，等待设备返回', false);
     submitButton.click();
+    panel.markSubmittedForReboot('imei');
     setTimeout(() => {
       if (!submitting || pageDocument !== submittedDocument) return;
       submitting = false;
