@@ -216,8 +216,90 @@ try {
     modules: ${shadow}.querySelectorAll('[data-module-id]').length,
     smsEntries: ${shadow}.querySelectorAll('[data-module-id="etms-registration"], [data-module-id="eims-settings"], [data-module-id="sms-control"]').length,
     voiceEntries: ${shadow}.querySelectorAll('[data-module-id="call-duration"], [data-module-id="call-count"], [data-module-id="talk-numbers"], [data-module-id="call-control"]').length,
+    voiceNames: Array.from(${shadow}.querySelectorAll('[data-module-id="call-duration"], [data-module-id="call-count"], [data-module-id="talk-numbers"], [data-module-id="call-control"]'), (row) => row.querySelector('strong').textContent),
     status: ${shadow}.getElementById('profile-status').textContent
   }))()`);
+
+  // 呼叫/通话次数：默认只有一句结论，说明书规则按需展开；展开不得触发真实导航。
+  await evaluate(`${shadow}.getElementById('fab').click()`);
+  await evaluate(`${shadow}.querySelector('.fan-item.utility').click()`);
+  await waitFor(`${shadow}.getElementById('ws').hidden === false && ${shadow}.getElementById('module-home').hidden === false`);
+  const voiceHelpCollapsed = await evaluate(`(() => {
+    const call = ${shadow}.querySelector('[data-module-id="call-count"]');
+    const talk = ${shadow}.querySelector('[data-module-id="talk-numbers"]');
+    return {
+      callDesc: call.querySelector('.d-desc').textContent,
+      talkDesc: talk.querySelector('.d-desc').textContent,
+      callOpen: call.querySelector('.module-help').open,
+      talkOpen: talk.querySelector('.module-help').open,
+      summary: call.querySelector('.module-help summary').textContent,
+      rules: call.querySelectorAll('.module-help li').length,
+      path: ${rightPath}
+    };
+  })()`);
+  await evaluate(`${shadow}.querySelector('[data-module-id="call-count"] .module-help summary').click()`);
+  await waitFor(`${shadow}.querySelector('[data-module-id="call-count"] .module-help').open === true`);
+  const callHelpExpanded = await evaluate(`(() => ({
+    open: ${shadow}.querySelector('[data-module-id="call-count"] .module-help').open,
+    text: ${shadow}.querySelector('[data-module-id="call-count"] .module-help .notice').textContent,
+    path: ${rightPath}
+  }))()`);
+  await evaluate(`${shadow}.querySelector('[data-module-id="talk-numbers"] .module-help summary').click()`);
+  await waitFor(`${shadow}.querySelector('[data-module-id="talk-numbers"] .module-help').open === true`);
+  const talkHelpExpanded = await evaluate(`(() => ({
+    open: ${shadow}.querySelector('[data-module-id="talk-numbers"] .module-help').open,
+    text: ${shadow}.querySelector('[data-module-id="talk-numbers"] .module-help .notice').textContent,
+    path: ${rightPath}
+  }))()`);
+  const voiceHelpScreenshot = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+  const voiceHelpScreenshotPath = 'C:\\Users\\EDY\\Desktop\\sk基本操作\\device-tools\\voice-limit-help.png';
+  await writeFile(voiceHelpScreenshotPath, Buffer.from(voiceHelpScreenshot.data, 'base64'));
+  await evaluate(`${shadow}.getElementById('lang-en').click()`);
+  await waitFor(`${shadow}.querySelector('[data-module-id="call-count"] .module-help summary').textContent === 'More details'`);
+  const voiceHelpEnglish = await evaluate(`(() => {
+    const call = ${shadow}.querySelector('[data-module-id="call-count"]');
+    const talk = ${shadow}.querySelector('[data-module-id="talk-numbers"]');
+    return {
+      callDesc: call.querySelector('.d-desc').textContent,
+      talkDesc: talk.querySelector('.d-desc').textContent,
+      summary: call.querySelector('.module-help summary').textContent,
+      callText: call.querySelector('.module-help .notice').textContent,
+      talkText: talk.querySelector('.module-help .notice').textContent
+    };
+  })()`);
+  await evaluate(`${shadow}.getElementById('lang-zh').click()`);
+  await waitFor(`${shadow}.querySelector('[data-module-id="call-count"] .module-help summary').textContent === '展开说明'`);
+
+  await evaluate(`${shadow}.querySelector('[data-module-id="talk-numbers"]').click()`);
+  await waitFor(`${rightPath} === '/goip_talks_ctl_cn.html'`);
+  const talkNumberNavigation = await evaluate(`(() => ({
+    path: ${rightPath},
+    body: document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument.body.textContent,
+    result: ${shadow}.getElementById('result').textContent
+  }))()`);
+  await evaluate(`${shadow}.querySelector('[data-module-id="call-count"]').click()`);
+  await waitFor(`${rightPath} === '/goip_calls_ctl_cn.html'`);
+  const callCountNavigation = await evaluate(`(() => ({
+    path: ${rightPath},
+    body: document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument.body.textContent,
+    result: ${shadow}.getElementById('result').textContent
+  }))()`);
+  await evaluate(`${shadow}.querySelector('[data-module-id="call-duration"]').click()`);
+  await waitFor(`${rightPath} === '/call_dur_ctl_cn.html'`);
+  const callDurationNavigation = await evaluate(`(() => ({
+    path: ${rightPath},
+    body: document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument.body.textContent,
+    result: ${shadow}.getElementById('result').textContent
+  }))()`);
+  await evaluate(`${shadow}.querySelector('[data-module-id="call-control"]').click()`);
+  await waitFor(`${rightPath} === '/call_ctrl_setting_cn.html'`);
+  const callControlNavigation = await evaluate(`(() => ({
+    path: ${rightPath},
+    body: document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument.body.textContent,
+    result: ${shadow}.getElementById('result').textContent
+  }))()`);
+  await evaluate(`document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentWindow.location.href = 'initial_config_cn.html'`);
+  await waitFor(`${rightPath} === '/initial_config_cn.html'`);
 
   softwareVersion = '516-609-924-941-100-000';
   await evaluate(`(() => {
@@ -612,7 +694,41 @@ try {
   assert.equal(initial.modules, 5);
   assert.equal(initial.profile, '自动：短信设备（MP）', '右上角 MP 型号应优先识别为短信设备');
   assert.equal(initial.preference, 'auto');
-  assert.deepEqual(automaticVoice, { modules: 9, smsEntries: 3, voiceEntries: 4, status: '自动：语音设备（GoIP）' });
+  assert.deepEqual(automaticVoice, { modules: 9, smsEntries: 3, voiceEntries: 4, voiceNames: ['呼叫时长限制', '呼叫次数限制', '通话次数限制', '呼叫流量限制'], status: '自动：语音设备（GoIP）' });
+  assert.deepEqual(voiceHelpCollapsed, {
+    callDesc: '未接通也计数；达到限额会锁卡。',
+    talkDesc: '仅接通后计数；达到限额会锁卡。',
+    callOpen: false,
+    talkOpen: false,
+    summary: '展开说明',
+    rules: 5,
+    path: '/initial_config_cn.html'
+  }, '两个语音模块默认只显示短结论，完整规则收起');
+  assert.equal(callHelpExpanded.open, true);
+  assert.equal(talkHelpExpanded.open, true);
+  assert.equal(callHelpExpanded.path, voiceHelpCollapsed.path, '展开呼叫次数说明不得触发真实菜单');
+  assert.equal(talkHelpExpanded.path, voiceHelpCollapsed.path, '展开通话次数说明不得触发真实菜单');
+  for (const help of [callHelpExpanded, talkHelpExpanded]) {
+    assert.match(help.text, /按每张 SIM 卡分别统计/);
+    assert.match(help.text, /累计：达到限额锁卡，需手动复位/);
+    assert.match(help.text, /当日：达到限额锁卡，次日清零/);
+    assert.match(help.text, /当月：达到限额锁卡，次月清零；“计时开始日”即月度清零日/);
+    assert.match(help.text, /拨出 5 次、接通 2 次，呼叫计 5 次，通话计 2 次/);
+  }
+  assert.equal(voiceHelpEnglish.callDesc, 'Unanswered calls also count; reaching a limit locks the SIM.');
+  assert.equal(voiceHelpEnglish.talkDesc, 'Only connected calls count; reaching a limit locks the SIM.');
+  assert.equal(voiceHelpEnglish.summary, 'More details');
+  for (const text of [voiceHelpEnglish.callText, voiceHelpEnglish.talkText]) {
+    assert.match(text, /Counted separately for each SIM/);
+    assert.match(text, /reset manually/);
+    assert.match(text, /resets the next day/);
+    assert.match(text, /resets the next month/);
+    assert.match(text, /5 dials, 2 connected → Call \+5, Talk \+2/);
+  }
+  assert.deepEqual(talkNumberNavigation, { path: '/goip_talks_ctl_cn.html', body: 'goip_talks_ctl', result: '已点击真实“通话次数限制”菜单，等待功能页面返回。' }, '通话次数限制必须使用真实 Talk Number Settings 页面映射');
+  assert.deepEqual(callCountNavigation, { path: '/goip_calls_ctl_cn.html', body: 'goip_calls_ctl', result: '已点击真实“呼叫次数限制”菜单，等待功能页面返回。' }, '呼叫次数限制必须打开 Call Num Control');
+  assert.deepEqual(callDurationNavigation, { path: '/call_dur_ctl_cn.html', body: 'call_dur_ctl', result: '已点击真实“呼叫时长限制”菜单，等待功能页面返回。' }, '呼叫时长限制必须保持 Call Duration Limit 页面映射');
+  assert.deepEqual(callControlNavigation, { path: '/call_ctrl_setting_cn.html', body: 'call_ctrl_setting', result: '已点击真实“呼叫流量限制”菜单，等待功能页面返回。' }, '呼叫流量限制必须保持 Call Ctrl Settings 页面映射');
   assert.deepEqual(softwareFallback, { modules: 9, status: '自动：语音设备（516）' });
   assert.deepEqual(unknownFallback, {
     // 功能表按设备真实菜单位置分组（移动/短信/语音/系统设置），DOM 顺序为分组后的顺序
@@ -709,8 +825,8 @@ try {
   assert.deepEqual(autoGuideRestored, { wsVisible: true, imeiVisible: true, saved: true, rebootCardHidden: true, reminderCount: 0 }, '重新开启后被动进入功能页应恢复自动展开；仅打开页面不得重新生成已清除提醒');
   assert.equal(enBadge, 'Step 1 · Confirm "Specified IMEI prefix" mode', '切英文后页面步骤徽标应立即显示英文');
   assert.match(zhBadge, /^第 1 步 · 确认/, '切回中文后页面步骤徽标应立即恢复中文');
-  console.log(JSON.stringify({ initial, automaticVoice, softwareFallback, unknownFallback, manualVoice, manualSms, restoredAuto, imeiAttached, guarded, attemptedNavigation, imeiRebootCard, imeiRebootLater, imeiReminderCenter, etmsNavigation, etmsAttached, etmsHelpCollapsed, etmsHelpExpanded, etmsHelpEnglish, etmsHelpReclosed, etmsAsyncStatus, etmsEmptyPassword, etmsPreview, etmsResult, etmsReminderDedup, eimsNavigation, eimsAttached, eimsWrongType, eimsEmptyPassword, eimsPreview, eimsAwaitingReboot, eimsRebootGuide, eimsResult, rebootCenterZh, rebootCenterEn, rebootCleared, reboot, autoGuideOff, explicitOpen, autoGuideRestored, enBadge, zhBadge, screenshot: screenshotPath }, null, 2));
-  console.log('PASS: 设备识别与手动切换、ETMS/EIMS 真实表单直填注册指导/确认后代操作、EIMS 保存重启等待与回读、全局操作、预览保护、保存重启仅定位、提交后统一完成卡、全局待保存重启提醒中心、稍后处理、模块去重、双语、手动确认清除、自动弹出指导开关、页面徽标双语和表单说明按需展开均符合预期。');
+  console.log(JSON.stringify({ initial, automaticVoice, softwareFallback, unknownFallback, manualVoice, manualSms, restoredAuto, imeiAttached, guarded, attemptedNavigation, imeiRebootCard, imeiRebootLater, imeiReminderCenter, etmsNavigation, etmsAttached, etmsHelpCollapsed, etmsHelpExpanded, etmsHelpEnglish, etmsHelpReclosed, etmsAsyncStatus, etmsEmptyPassword, etmsPreview, etmsResult, etmsReminderDedup, eimsNavigation, eimsAttached, eimsWrongType, eimsEmptyPassword, eimsPreview, eimsAwaitingReboot, eimsRebootGuide, eimsResult, rebootCenterZh, rebootCenterEn, rebootCleared, reboot, autoGuideOff, explicitOpen, autoGuideRestored, enBadge, zhBadge, screenshot: screenshotPath, voiceHelpScreenshot: voiceHelpScreenshotPath }, null, 2));
+  console.log('PASS: 设备识别与手动切换、语音次数限制短句与手册规则按需展开、ETMS/EIMS 真实表单直填注册指导/确认后代操作、EIMS 保存重启等待与回读、全局操作、预览保护、保存重启仅定位、提交后统一完成卡、全局待保存重启提醒中心、稍后处理、模块去重、双语、手动确认清除、自动弹出指导开关、页面徽标双语和表单说明按需展开均符合预期。');
 } finally {
   socket.close();
   await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`);

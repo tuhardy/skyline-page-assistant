@@ -36,28 +36,29 @@
     },
     {
       id: 'call-duration',
-      name: '通话时长限制',
+      name: '呼叫时长限制',
       capability: 'navigation',
       family: 'voice',
       pages: ['call_dur_ctl_en.html', 'call_dur_ctl_cn.html']
     },
     {
       id: 'call-count',
-      name: '呼叫次数控制',
+      name: '呼叫次数限制',
       capability: 'navigation',
       family: 'voice',
       pages: ['goip_calls_ctl_en.html', 'goip_calls_ctl_cn.html']
     },
     {
+      // 保留旧 ID 以兼容已保存的固定项；真实中文菜单为“通话次数限制”。
       id: 'talk-numbers',
-      name: '通话号码控制',
+      name: '通话次数限制',
       capability: 'navigation',
       family: 'voice',
       pages: ['goip_talks_ctl_en.html', 'goip_talks_ctl_cn.html']
     },
     {
       id: 'call-control',
-      name: '呼叫控制设置',
+      name: '呼叫流量限制',
       capability: 'navigation',
       family: 'voice',
       pages: ['call_ctrl_setting_en.html', 'call_ctrl_setting_cn.html']

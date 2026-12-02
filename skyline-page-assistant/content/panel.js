@@ -9,6 +9,25 @@
   const FAN_MAX = 4;
   const FAN_RADIUS = 138;
 
+  /* SK 系列语音网关说明书 3.3.17–3.3.18：两个模块共用锁卡与复位规则，
+     默认行只显示计数差异，完整规则按需展开，避免在功能表堆叠长段文字。 */
+  const CALL_LIMIT_HELP = {
+    zh: [
+      '按每张 SIM 卡分别统计。',
+      '累计：达到限额锁卡，需手动复位。',
+      '当日：达到限额锁卡，次日清零。',
+      '当月：达到限额锁卡，次月清零；“计时开始日”即月度清零日。',
+      '示例：拨出 5 次、接通 2 次，呼叫计 5 次，通话计 2 次。'
+    ],
+    en: [
+      'Counted separately for each SIM.',
+      'Total: reaching the limit locks the SIM; reset manually.',
+      'Daily: reaching the limit locks the SIM; resets the next day.',
+      'Monthly: reaching the limit locks the SIM; resets the next month. Start Day sets the monthly reset date.',
+      'Example: 5 dials, 2 connected → Call +5, Talk +2.'
+    ]
+  };
+
   /* 视图层展示元数据：模块在设备真实菜单里的位置、扇形短标签和一句话说明。
      只影响显示，不参与导航、识别或可用性判断（那些仍由 core/modules.js、
      controller 与真实菜单决定）。分组按设备真实菜单位置（甲方案）：
@@ -38,28 +57,31 @@
     'call-duration': {
       group: 'voice',
       label: { zh: '时长', en: 'Time' },
-      name: { zh: '通话时长限制', en: 'Call Duration Limit' },
+      name: { zh: '呼叫时长限制', en: 'Call Duration Limit' },
       path: { zh: '语音设置 → Call Duration Limit', en: 'Voice Settings → Call Duration Limit' },
       desc: { zh: '按时长限制呼叫。', en: 'Limit calls by duration.' }
     },
     'call-count': {
       group: 'voice',
-      label: { zh: '次数', en: 'Count' },
-      name: { zh: '呼叫次数控制', en: 'Call Num Control' },
+      label: { zh: '呼叫', en: 'Count' },
+      name: { zh: '呼叫次数限制', en: 'Call Num Control' },
       path: { zh: '语音设置 → Call Num Control', en: 'Voice Settings → Call Num Control' },
-      desc: { zh: '按次数限制呼叫。', en: 'Limit calls by count.' }
+      desc: { zh: '未接通也计数；达到限额会锁卡。', en: 'Unanswered calls also count; reaching a limit locks the SIM.' },
+      help: CALL_LIMIT_HELP
     },
+    // ID 沿用早期版本，避免已保存的扇形固定项失效；真实中文名为通话次数限制。
     'talk-numbers': {
       group: 'voice',
-      label: { zh: '号码', en: 'Number' },
-      name: { zh: '通话号码控制', en: 'Talk Number Settings' },
+      label: { zh: '通话', en: 'Talk' },
+      name: { zh: '通话次数限制', en: 'Talk Number Settings' },
       path: { zh: '语音设置 → Talk Number Settings', en: 'Voice Settings → Talk Number Settings' },
-      desc: { zh: '号码名单。', en: 'Number lists.' }
+      desc: { zh: '仅接通后计数；达到限额会锁卡。', en: 'Only connected calls count; reaching a limit locks the SIM.' },
+      help: CALL_LIMIT_HELP
     },
     'call-control': {
       group: 'voice',
       label: { zh: '呼叫', en: 'Call' },
-      name: { zh: '呼叫控制设置', en: 'Call Ctrl Settings' },
+      name: { zh: '呼叫流量限制', en: 'Call Ctrl Settings' },
       path: { zh: '语音设置 → Call Ctrl Settings', en: 'Voice Settings → Call Ctrl Settings' },
       desc: { zh: '呼叫行为控制。', en: 'Call behavior control.' }
     },
@@ -120,6 +142,7 @@
       autoGuideLabel: '自动弹出指导',
       autoGuideDesc: '进入功能页时自动展开指导面板；关闭后点右下角圆形手动打开。',
       helpSummary: '填写说明与隐私',
+      moduleHelpSummary: '展开说明',
       tagAct: '代操作',
       tagNav: '仅导航',
       tagLoc: '仅定位',
@@ -304,6 +327,7 @@
       autoGuideLabel: 'Auto-open guidance',
       autoGuideDesc: 'Open the guide panel when entering a function page; when off, open it from the round button.',
       helpSummary: 'Form guidance & privacy',
+      moduleHelpSummary: 'More details',
       tagAct: 'Assisted',
       tagNav: 'Navigate',
       tagLoc: 'Locate',
@@ -547,6 +571,9 @@
           .d-row strong { display: block; color: #1f3f6e; font-size: 12.5px; font-weight: 600; }
           .d-row .ds { display: block; margin-top: 1px; overflow: hidden; color: #6b7a89; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
           .d-row .path { color: #2b579a; }
+          .d-row .d-desc { display: block; margin-top: 2px; color: #444; font-size: 11px; line-height: 1.45; }
+          .d-row.has-help { align-items: flex-start; }
+          .d-row.has-help > .d-tag, .d-row.has-help > .d-add { margin-top: 2px; }
           .d-tag { flex: none; padding: 1px 6px; border: 1px solid; border-radius: 2px; font-size: 10.5px; }
           .d-tag.act { color: #1c5c34; border-color: #9cc7ab; background: #e9f5ec; }
           .d-tag.nav { color: #5d6b7a; border-color: #c3ccd5; background: #f2f5f8; }
@@ -599,6 +626,11 @@
           .form-help summary:hover { background: #eef4fb; }
           .form-help summary:focus-visible { outline: 1px solid #2b579a; outline-offset: -2px; }
           .form-help .notice { margin: 0; padding: 6px 8px 8px; border-top: 1px solid #e3ecf6; }
+          .d-row .module-help { margin: 3px 0 0; }
+          .d-row .module-help summary { min-height: 20px; padding: 1px 6px; }
+          .d-row .module-help .notice { color: #444; }
+          .module-help ul { margin: 0; padding-left: 17px; }
+          .module-help li + li { margin-top: 3px; }
           .primary { width: 100%; min-height: 26px; padding: 4px 10px; border: 1px solid #274f8d; border-radius: 2px; background: linear-gradient(#3a6cba,#2b57a0); color: #fff; font-size: 12px; font-weight: 600; }
           .secondary { width: 100%; min-height: 24px; margin-top: 6px; padding: 3px 10px; border: 1px solid #9aa5b1; border-radius: 2px; background: linear-gradient(#fdfdfd,#dfe3e8); color: #222; font-size: 12px; }
           .preview { margin-top: 8px; padding: 8px 10px; border: 1px solid #5480c3; background: #fff; }
@@ -891,6 +923,8 @@
       this.profilePreference.addEventListener('change', () => this.emit('onProfileChange', this.profilePreference.value));
       this.autoGuideToggle.addEventListener('change', () => this.setAutoGuidePref(this.autoGuideToggle.checked));
       this.moduleList.addEventListener('click', (event) => {
+        // 说明区是行内独立控件：展开、收起或选择文字都不能触发真实菜单导航。
+        if (event.target.closest('.module-help')) return;
         const pin = event.target.closest('[data-pin]');
         if (pin) {
           event.stopPropagation();
@@ -1477,7 +1511,7 @@
       row.dataset.moduleId = module.id;
       row.dataset.k = `${module.name} ${(meta && meta.name.en) || ''} ${(meta && meta.path.zh) || ''} ${(meta && meta.path.en) || ''} ${(meta && meta.label.zh) || ''} ${(meta && meta.label.en) || ''}`.toLowerCase();
       row.classList.toggle('active', module.id === this.activeModuleId);
-      const tx = document.createElement('span');
+      const tx = document.createElement('div');
       tx.className = 'tx';
       const strong = document.createElement('strong');
       strong.textContent = name;
@@ -1488,6 +1522,27 @@
       pathSpan.textContent = path;
       ds.appendChild(pathSpan);
       tx.append(strong, ds);
+      if (meta && meta.help) {
+        row.classList.add('has-help');
+        const desc = document.createElement('span');
+        desc.className = 'd-desc';
+        desc.textContent = meta.desc[this.lang] || meta.desc.zh;
+        const details = document.createElement('details');
+        details.className = 'form-help module-help';
+        const summary = document.createElement('summary');
+        summary.textContent = T.moduleHelpSummary;
+        const content = document.createElement('div');
+        content.className = 'notice';
+        const list = document.createElement('ul');
+        (meta.help[this.lang] || meta.help.zh).forEach((text) => {
+          const item = document.createElement('li');
+          item.textContent = text;
+          list.appendChild(item);
+        });
+        content.appendChild(list);
+        details.append(summary, content);
+        tx.append(desc, details);
+      }
       const tagSpan = document.createElement('span');
       tagSpan.className = `d-tag ${tag.className}`;
       tagSpan.textContent = T[tag.labelKey];

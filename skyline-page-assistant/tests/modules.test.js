@@ -10,6 +10,14 @@ test('registers unique bundled modules with only IMEI, ETMS and EIMS allowed to 
   assert.equal(modules.getModule('save-reboot').capability, 'guide');
   assert.equal(modules.getModule('missing'), null);
   assert.equal(modules.getModule('etms-registration').pages[0], 'user_management_en.html');
+  assert.equal(modules.getModule('call-duration').name, '呼叫时长限制');
+  assert.equal(modules.getModule('talk-numbers').name, '通话次数限制');
+  assert.equal(modules.getModule('call-count').name, '呼叫次数限制');
+  assert.equal(modules.getModule('call-control').name, '呼叫流量限制');
+  assert.deepEqual(modules.getModule('call-duration').pages, ['call_dur_ctl_en.html', 'call_dur_ctl_cn.html'], 'Call Duration Limit label correction must not change its real menu mapping');
+  assert.deepEqual(modules.getModule('talk-numbers').pages, ['goip_talks_ctl_en.html', 'goip_talks_ctl_cn.html'], 'correcting the Chinese label must not change the real menu mapping');
+  assert.deepEqual(modules.getModule('call-count').pages, ['goip_calls_ctl_en.html', 'goip_calls_ctl_cn.html'], 'Call Num Control must remain a separate module');
+  assert.deepEqual(modules.getModule('call-control').pages, ['call_ctrl_setting_en.html', 'call_ctrl_setting_cn.html'], 'Call Ctrl Settings label correction must not change its real menu mapping');
   assert.notEqual(modules.getModule('etms-registration').id, modules.getModule('eims-settings').id, 'ETMS registration must remain separate from EIMS registration');
 });
 

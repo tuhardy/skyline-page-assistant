@@ -66,10 +66,10 @@
     '打开ETMS 注册': 'Open ETMS Registration',
     '打开EIMS 注册': 'Open EIMS Registration',
     '打开SMS 控制': 'Open SMS Control',
-    '打开通话时长限制': 'Open Call Duration Limit',
-    '打开呼叫次数控制': 'Open Call Num Control',
-    '打开通话号码控制': 'Open Talk Number Settings',
-    '打开呼叫控制设置': 'Open Call Ctrl Settings'
+    '打开呼叫时长限制': 'Open Call Duration Limit',
+    '打开呼叫次数限制': 'Open Call Num Control',
+    '打开通话次数限制': 'Open Talk Number Settings',
+    '打开呼叫流量限制': 'Open Call Ctrl Settings'
   };
   let submitting = false;
   let verificationTimer = null;
