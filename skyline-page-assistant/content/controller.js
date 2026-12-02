@@ -23,6 +23,54 @@
   let highlightedWindow = null;
   let badge = null;
   let badgeTarget = null;
+  let badgeStep = null;
+  let badgeLabel = null;
+
+  /* 真实页面上的步骤徽标跟随面板语言；面板结果消息保持中文原文不变。
+     键为各 highlight 调用点的中文原文（含模块名拼接出的「打开…」），
+     未收录的标签回退中文原文。 */
+  const BADGE_EN = {
+    '确认“指定 IMEI 前缀”模式': 'Confirm "Specified IMEI prefix" mode',
+    '在这个真实输入框填写 IMEI': 'Enter the IMEI in this real input',
+    '核对预览后点击真实 Submit': 'Review the preview, then click the real Submit',
+    '范围起点：在这里填入前 8 位': 'Range start: enter the first 8 digits here',
+    '真实 Copy：填充其他空白框': 'Real Copy: fill the other empty inputs',
+    '真实 Auto Complete：随机补齐并计算校验位': 'Real Auto Complete: complete randomly with check digit',
+    '核对全部变更后点击真实 Submit': 'Review all changes, then click the real Submit',
+    '清空所选范围': 'Clear the selected range',
+    '复制到所选范围': 'Copy to the selected range',
+    '自动补全所选范围': 'Auto-complete the selected range',
+    '已恢复快照，可重新填写前 8 位': 'Snapshot restored; re-enter the first 8 digits',
+    '已调用真实 Submit，等待设备返回': 'Real Submit invoked; waiting for the device',
+    '提交后的真实回读位置': 'Real readback position after submit',
+    '确认设备网管区块': 'Confirm the EMS management section',
+    '选择 ETMS 网管类型': 'Select the ETMS management type',
+    '在真实表单填写服务器、端口、账号、密码': 'Fill server, port, account and password in the real form',
+    '等待状态回读为 OK': 'Wait for the status readback to be OK',
+    'ETMS 状态 OK': 'ETMS status OK',
+    'ETMS 回读不一致': 'ETMS readback mismatch',
+    '等待 ETMS 状态 OK': 'Waiting for ETMS status OK',
+    '已调用真实 Submit，等待状态 OK': 'Real Submit invoked; waiting for status OK',
+    'ETMS 注册': 'ETMS Registration',
+    '确认基本设置区块': 'Confirm the basic settings section',
+    '选择 EIMS 服务器类型': 'Select the EIMS server type',
+    '在真实表单填写服务器、协议、用户名、密码': 'Fill server, protocol, username and password in the real form',
+    '重启后等待注册状态回读为 OK': 'After reboot, wait for the registration status readback to be OK',
+    'EIMS 注册状态 OK': 'EIMS registration status OK',
+    'EIMS 回读不一致': 'EIMS readback mismatch',
+    '等待 EIMS 注册状态': 'Waiting for EIMS registration status',
+    '已调用真实 Submit': 'Real Submit invoked',
+    'EIMS 注册': 'EIMS Registration',
+    '点击 Save and Reboot；进入后仍需单独确认': 'Click Save and Reboot; a separate confirmation is still required',
+    '打开IMEI 修改': 'Open IMEI Change',
+    '打开ETMS 注册': 'Open ETMS Registration',
+    '打开EIMS 注册': 'Open EIMS Registration',
+    '打开SMS 控制': 'Open SMS Control',
+    '打开通话时长限制': 'Open Call Duration Limit',
+    '打开呼叫次数控制': 'Open Call Num Control',
+    '打开通话号码控制': 'Open Talk Number Settings',
+    '打开呼叫控制设置': 'Open Call Ctrl Settings'
+  };
   let submitting = false;
   let verificationTimer = null;
   let verificationSequence = 0;
@@ -236,11 +284,15 @@
     highlighted = element;
     highlightedWindow = targetWindow;
     badgeTarget = element;
+    badgeStep = step;
+    badgeLabel = label;
     element.classList.add(HIGHLIGHT_CLASS);
     badge = targetDocument.createElement('div');
     badge.className = BADGE_CLASS;
     badge.style.cssText = 'all: initial; display: block; position: fixed; z-index: 2147483646; box-sizing: border-box; width: max-content; max-width: 310px; padding: 5px 9px; border-radius: 5px; color: #fff; background: #d66b00; box-shadow: 0 3px 10px rgba(0,0,0,.25); font: 600 12px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; pointer-events: none;';
-    badge.textContent = `第 ${step} 步 · ${label}`;
+    badge.textContent = panel.lang === 'en'
+      ? `Step ${step} · ${BADGE_EN[label] || label}`
+      : `第 ${step} 步 · ${label}`;
     (targetDocument.body || targetDocument.documentElement).appendChild(badge);
     targetWindow.addEventListener('scroll', positionBadge, true);
     targetWindow.addEventListener('resize', positionBadge);
@@ -251,6 +303,12 @@
 
   function highlight(element, step, label, scroll = true) {
     if (pageDocument && pageWindow) highlightIn(pageDocument, pageWindow, element, step, label, scroll);
+  }
+
+  /* 被动指导标记（页面附加、待回读重读）：只有工作区实际可见时才画到真实页面上；
+     用户手动定位、步进、预览、提交等显式操作仍直接调用 highlight*。 */
+  function highlightAuto(element, step, label, scroll = false) {
+    if (panel.isWorkspaceVisible()) highlight(element, step, label, scroll);
   }
 
   function selectedControl() {
@@ -394,6 +452,8 @@
       highlightIn(leftDocument, leftWindow, link, 1, `打开${module.name}`, true);
       activeModule = module;
       link.click();
+      // 导航确实已由助手发起：放行接下来那一次页面附加，即使自动弹出指导已关闭。
+      panel.markExplicitOpen();
       if (module.id !== 'imei') panel.showModules(module.id, module);
       panel.setResult('info', `已点击真实“${module.name}”菜单，等待右侧页面返回。`);
     } catch (_) {
@@ -501,14 +561,14 @@
       panel.clearEtmsPreview();
       panel.setEtmsStep(5);
       panel.setResult('success', result.message);
-      highlight(current && current.elements.status, 5, 'ETMS 状态 OK', false);
+      highlightAuto(current && current.elements.status, 5, 'ETMS 状态 OK');
       await pendingStorage('remove', null, ETMS_STORAGE_KEY);
       return;
     }
     if (result.status === 'failure') {
       panel.clearEtmsPreview();
       panel.setResult('failure', result.message);
-      highlight(current && current.elements.status, 5, 'ETMS 回读不一致', false);
+      highlightAuto(current && current.elements.status, 5, 'ETMS 回读不一致');
       await pendingStorage('remove', null, ETMS_STORAGE_KEY);
       return;
     }
@@ -516,7 +576,7 @@
       pending.attempts += 1;
       await pendingStorage('set', pending, ETMS_STORAGE_KEY);
       panel.setResult('unconfirmed', `${result.message} ${(pending.attempts * 2.5).toFixed(1)} 秒后重读（第 ${pending.attempts}/12 次）。`);
-      highlight(current && current.elements.status, 5, '等待 ETMS 状态 OK', false);
+      highlightAuto(current && current.elements.status, 5, '等待 ETMS 状态 OK');
       scheduleEtmsVerification(targetDocument, 2500);
       return;
     }
@@ -653,14 +713,14 @@
       panel.clearEimsPreview();
       panel.setEimsStep(6);
       panel.setResult('success', result.message);
-      highlight(current && current.elements.status, 6, 'EIMS 注册状态 OK', false);
+      highlightAuto(current && current.elements.status, 6, 'EIMS 注册状态 OK');
       await pendingStorage('remove', null, EIMS_STORAGE_KEY);
       return;
     }
     if (result.status === 'failure') {
       panel.clearEimsPreview();
       panel.setResult('failure', result.message);
-      highlight(current && current.elements.status, 6, 'EIMS 回读不一致', false);
+      highlightAuto(current && current.elements.status, 6, 'EIMS 回读不一致');
       await pendingStorage('remove', null, EIMS_STORAGE_KEY);
       return;
     }
@@ -683,7 +743,7 @@
       pending.attempts += 1;
       await pendingStorage('set', pending, EIMS_STORAGE_KEY);
       panel.setResult('unconfirmed', `${result.message} ${(pending.attempts * 2.5).toFixed(1)} 秒后重读（第 ${pending.attempts}/12 次）。`);
-      highlight(current && current.elements.status, 6, '等待 EIMS 注册状态', false);
+      highlightAuto(current && current.elements.status, 6, '等待 EIMS 注册状态');
       scheduleEimsVerification(targetDocument, 2500);
       return;
     }
@@ -1018,6 +1078,15 @@
       }
     },
     onModuleOpen: openModule,
+    onGuidanceHidden() {
+      clearHighlight();
+    },
+    onLangChange() {
+      // 语言切换后，真实页面上现有的步骤徽标按新语言立即重绘，不滚动页面。
+      if (badge && badgeTarget && badgeTarget.isConnected && highlightedWindow) {
+        highlightIn(badgeTarget.ownerDocument, highlightedWindow, badgeTarget, badgeStep, badgeLabel, false);
+      }
+    },
     onBackModules() {
       if (!canLeaveCurrentPage()) return;
       clearHighlight();
@@ -1124,7 +1193,7 @@
       await pendingStorage('remove');
     }
     const first = controls.find((control) => control.name === pending.changes[0].inputName);
-    highlight(first && first.element, pending.kind === 'batch' ? 5 : 3, '提交后的真实回读位置', false);
+    highlightAuto(first && first.element, pending.kind === 'batch' ? 5 : 3, '提交后的真实回读位置');
   }
 
   function attachPage(targetDocument, targetWindow) {
@@ -1140,7 +1209,7 @@
     installAssistantStyles(pageDocument);
     readPage();
     panel.toggle(true);
-    highlight(modeRadio(), 1, '确认“指定 IMEI 前缀”模式', false);
+    if (panel.isWorkspaceVisible()) highlight(modeRadio(), 1, '确认“指定 IMEI 前缀”模式', false);
     verifyPendingOperation(targetDocument).catch((error) => {
       submitting = false;
       panel.setBusy(false);
@@ -1163,7 +1232,7 @@
     installAssistantStyles(pageDocument);
     readEtmsPage();
     panel.toggle(true);
-    highlightEtmsStep(1, false);
+    if (panel.isWorkspaceVisible()) highlightEtmsStep(1, false);
     verifyEtmsPending(targetDocument).catch((error) => {
       etmsSubmitting = false;
       panel.setBusy(false);
@@ -1186,7 +1255,7 @@
     installAssistantStyles(pageDocument);
     readEimsPage();
     panel.toggle(true);
-    highlightEimsStep(1, false);
+    if (panel.isWorkspaceVisible()) highlightEimsStep(1, false);
     verifyEimsPending(targetDocument).catch((error) => {
       eimsSubmitting = false;
       panel.setBusy(false);

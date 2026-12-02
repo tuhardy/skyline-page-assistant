@@ -149,6 +149,7 @@ try {
   await evaluate(`
     globalThis.__profilePreference = 'auto';
     globalThis.__pending = {};
+    globalThis.__uiPrefs = null;
     globalThis.chrome = { runtime: {
       lastError: null,
       sendMessage(message, callback) {
@@ -163,6 +164,10 @@ try {
         } else if (message.type === 'skyline.pending.remove') {
           delete globalThis.__pending[message.key];
           callback({ ok: true, value: null });
+        } else if (message.type === 'skyline.ui.get') callback({ ok: true, value: globalThis.__uiPrefs });
+        else if (message.type === 'skyline.ui.set') {
+          globalThis.__uiPrefs = message.value;
+          callback({ ok: true, value: message.value });
         } else callback({ ok: true, value: null });
       },
       onMessage: { addListener() {} }
@@ -445,6 +450,56 @@ try {
     };
   })()`);
 
+  // —— 自动弹出指导开关：关闭后被动进入功能页不展开工作区（内容照常就绪），扇形主动打开不受影响 ——
+  await evaluate(`${shadow}.getElementById('minimize').click()`);
+  await evaluate(`${shadow}.getElementById('auto-guide').click()`);
+  await waitFor(`globalThis.__uiPrefs && globalThis.__uiPrefs.autoGuide === false`);
+  // 先到中性页证明已离开 EIMS 工作区视图，再模拟用户直接点设备菜单被动进入 ETMS 页
+  await evaluate(`document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentWindow.location.href = 'initial_config_cn.html'`);
+  await waitFor(`${shadow}.getElementById('module-home').hidden === false`);
+  await evaluate(`document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentWindow.location.href = 'user_management_cn.html'`);
+  // 视图已切换到 ETMS 工作区（说明附加完成）但外层工作区必须保持收起
+  await waitFor(`${shadow}.getElementById('etms-workspace').hidden === false`);
+  const autoGuideOff = await evaluate(`(() => ({
+    wsHidden: ${shadow}.getElementById('ws').hidden,
+    hostVisible: !document.querySelector('#skyline-page-assistant-host').hidden,
+    etmsReady: ${shadow}.getElementById('etms-current').textContent.includes('remote.tyhtsf.com:50000'),
+    pageBadge: Boolean(document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument.querySelector('.skyline-page-assistant-step-badge')),
+    saved: globalThis.__uiPrefs.autoGuide
+  }))()`);
+  // 扇形固定项主动打开：必须绕过开关直接展开，页面步骤徽标也随之恢复
+  await evaluate(`${shadow}.getElementById('fab').click()`);
+  await evaluate(`${shadow}.querySelectorAll('.fan-item')[1].click()`);
+  await waitFor(`${shadow}.getElementById('ws').hidden === false && ${shadow}.getElementById('etms-workspace').hidden === false`);
+  const explicitOpen = await evaluate(`(() => ({
+    wsVisible: !${shadow}.getElementById('ws').hidden,
+    etmsVisible: !${shadow}.getElementById('etms-workspace').hidden,
+    pageBadge: Boolean(document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument.querySelector('.skyline-page-assistant-step-badge'))
+  }))()`);
+  // 重新开启后，被动进入 IMEI 页应恢复自动展开
+  await evaluate(`${shadow}.getElementById('auto-guide').click()`);
+  await waitFor(`globalThis.__uiPrefs && globalThis.__uiPrefs.autoGuide === true`);
+  await evaluate(`${shadow}.getElementById('minimize').click()`);
+  // 清掉早先 IMEI 提交留下的待回读记录，避免重读计时器在语言切换断言期间改写徽标
+  await evaluate(`delete globalThis.__pending['skyline.imei.pending']`);
+  await evaluate(`document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentWindow.location.href = 'goip_imei_cn.html'`);
+  await waitFor(`${shadow}.getElementById('ws').hidden === false && ${shadow}.getElementById('imei-workspace').hidden === false`);
+  const autoGuideRestored = await evaluate(`(() => ({
+    wsVisible: !${shadow}.getElementById('ws').hidden,
+    imeiVisible: !${shadow}.getElementById('imei-workspace').hidden,
+    saved: globalThis.__uiPrefs.autoGuide
+  }))()`);
+
+  // —— 真实页面步骤徽标跟随面板语言，切换语言时当前徽标立即重绘 ——
+  const rightBadge = `document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument.querySelector('.skyline-page-assistant-step-badge')`;
+  await waitFor(`${rightBadge} && ${rightBadge}.textContent.startsWith('第 1 步')`);
+  await evaluate(`${shadow}.getElementById('lang-en').click()`);
+  await waitFor(`${rightBadge} && ${rightBadge}.textContent === 'Step 1 · Confirm "Specified IMEI prefix" mode'`);
+  const enBadge = await evaluate(`${rightBadge}.textContent`);
+  await evaluate(`${shadow}.getElementById('lang-zh').click()`);
+  await waitFor(`${rightBadge} && ${rightBadge}.textContent.startsWith('第 1 步')`);
+  const zhBadge = await evaluate(`${rightBadge}.textContent`);
+
   assert.equal(initial.hosts, 1);
   assert.equal(initial.homeVisible, true);
   assert.equal(initial.imeiHidden, true);
@@ -512,8 +567,13 @@ try {
   assert.equal(reboot.submenuVisible, true, '应展开真实保存重启菜单');
   assert.match(reboot.badge, /^第 1 步 · .*Save and Reboot/);
   assert.match(reboot.message, /不会自动点击或自动重启/);
-  console.log(JSON.stringify({ initial, automaticVoice, softwareFallback, unknownFallback, manualVoice, manualSms, restoredAuto, imeiAttached, guarded, attemptedNavigation, etmsNavigation, etmsAttached, etmsAsyncStatus, etmsEmptyPassword, etmsPreview, etmsResult, eimsNavigation, eimsAttached, eimsWrongType, eimsEmptyPassword, eimsPreview, eimsAwaitingReboot, eimsRebootGuide, eimsResult, reboot, screenshot: screenshotPath }, null, 2));
-  console.log('PASS: 设备识别与手动切换、ETMS/EIMS 真实表单直填注册指导/确认后代操作、EIMS 保存重启等待与回读、全局操作、预览保护和保存重启仅定位均符合预期。');
+  assert.deepEqual(autoGuideOff, { wsHidden: true, hostVisible: true, etmsReady: true, pageBadge: false, saved: false }, '关闭自动弹出后，被动进入功能页不得展开工作区或绘制页面指导标记，但状态应照常就绪');
+  assert.deepEqual(explicitOpen, { wsVisible: true, etmsVisible: true, pageBadge: true }, '扇形主动打开必须绕过自动弹出开关，并恢复页面步骤徽标');
+  assert.deepEqual(autoGuideRestored, { wsVisible: true, imeiVisible: true, saved: true }, '重新开启后，被动进入功能页应恢复自动展开');
+  assert.equal(enBadge, 'Step 1 · Confirm "Specified IMEI prefix" mode', '切英文后页面步骤徽标应立即显示英文');
+  assert.match(zhBadge, /^第 1 步 · 确认/, '切回中文后页面步骤徽标应立即恢复中文');
+  console.log(JSON.stringify({ initial, automaticVoice, softwareFallback, unknownFallback, manualVoice, manualSms, restoredAuto, imeiAttached, guarded, attemptedNavigation, etmsNavigation, etmsAttached, etmsAsyncStatus, etmsEmptyPassword, etmsPreview, etmsResult, eimsNavigation, eimsAttached, eimsWrongType, eimsEmptyPassword, eimsPreview, eimsAwaitingReboot, eimsRebootGuide, eimsResult, reboot, autoGuideOff, explicitOpen, autoGuideRestored, enBadge, zhBadge, screenshot: screenshotPath }, null, 2));
+  console.log('PASS: 设备识别与手动切换、ETMS/EIMS 真实表单直填注册指导/确认后代操作、EIMS 保存重启等待与回读、全局操作、预览保护、保存重启仅定位、自动弹出指导开关和页面徽标双语均符合预期。');
 } finally {
   socket.close();
   await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`);

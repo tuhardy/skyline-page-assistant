@@ -115,6 +115,8 @@
       searchPh: '搜索功能…',
       noMatch: '没有匹配的功能',
       homeNote: '仅 IMEI / ETMS / EIMS 在确认后代操作；行尾 ＋ 把功能固定到扇形。',
+      autoGuideLabel: '自动弹出指导',
+      autoGuideDesc: '进入功能页时自动展开指导面板；关闭后点右下角圆形手动打开。',
       tagAct: '代操作',
       tagNav: '仅导航',
       tagLoc: '仅定位',
@@ -285,6 +287,8 @@
       searchPh: 'Search modules…',
       noMatch: 'No matching modules',
       homeNote: 'Only IMEI / ETMS / EIMS act after confirmation; ＋ pins a row to the fan.',
+      autoGuideLabel: 'Auto-open guidance',
+      autoGuideDesc: 'Open the guide panel when entering a function page; when off, open it from the round button.',
       tagAct: 'Assisted',
       tagNav: 'Navigate',
       tagLoc: 'Locate',
@@ -446,7 +450,7 @@
       this.viewName = 'home';
       this.pageModule = null;
       this.lastProfile = null;
-      this.uiPrefs = { pinned: [...DEFAULT_PINNED], lang: 'auto' };
+      this.uiPrefs = { pinned: [...DEFAULT_PINNED], lang: 'auto', autoGuide: true };
       this.lang = this.detectPageLang();
 
       this.host = document.createElement('div');
@@ -520,6 +524,17 @@
           .d-add:hover { transform: scale(1.12); }
           .d-add.pinned { background: #2b579a; color: #fff; }
           .module-note { margin: 2px 0 0; color: blue; font-size: 11px; }
+          .d-set { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 8px; border: 1px solid #b9cbe4; background: #fff; }
+          .d-set .tx { flex: 1; min-width: 0; }
+          .d-set strong { display: block; color: #1f3f6e; font-size: 12px; font-weight: 600; }
+          .d-set small { display: block; margin-top: 1px; color: #6b7a89; font-size: 11px; }
+          .d-switch { position: relative; flex: none; width: 30px; height: 17px; }
+          .d-switch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+          .d-switch .sl { position: absolute; inset: 0; border: 1px solid #9aa5b1; border-radius: 9px; background: #dfe3e8; pointer-events: none; transition: background .15s; }
+          .d-switch .sl::after { content: ''; position: absolute; top: 1px; left: 1px; width: 13px; height: 13px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .15s; }
+          .d-switch input:checked + .sl { border-color: #2b579a; background: #2b579a; }
+          .d-switch input:checked + .sl::after { left: 14px; }
+          .d-switch input:focus-visible + .sl { outline: 2px solid #2b579a; outline-offset: 1px; }
 
           /* 工作区内部（步骤 / 表单 / 预览） */
           .back-button { margin-bottom: 6px; }
@@ -607,6 +622,7 @@
               <div class="module-list" id="module-list"></div>
               <div class="d-nomatch" id="module-nomatch" data-i18n="noMatch" hidden>没有匹配的功能</div>
               <p class="module-note" data-i18n="homeNote">仅 IMEI / ETMS / EIMS 在确认后代操作；行尾 ＋ 把功能固定到扇形。</p>
+              <div class="d-set"><label class="d-switch"><input id="auto-guide" type="checkbox" checked><span class="sl"></span></label><span class="tx"><strong data-i18n="autoGuideLabel">自动弹出指导</strong><small data-i18n="autoGuideDesc">进入功能页时自动展开指导面板；关闭后点右下角圆形手动打开。</small></span></div>
             </section>
             <section class="workspace" id="imei-workspace" hidden>
             <button class="link-button back-button" id="back-modules" type="button" data-i18n="backModules">← 功能列表</button>
@@ -760,6 +776,7 @@
       this.moduleList = this.shadow.getElementById('module-list');
       this.moduleSearch = this.shadow.getElementById('module-search');
       this.profilePreference = this.shadow.getElementById('profile-preference');
+      this.autoGuideToggle = this.shadow.getElementById('auto-guide');
 
       this.shadow.getElementById('minimize').addEventListener('click', () => this.setWsVisible(false));
       this.shadow.getElementById('hide').addEventListener('click', () => this.toggle(false));
@@ -781,6 +798,7 @@
       this.shadow.getElementById('eims-locate').addEventListener('click', () => this.emit('onEimsStep', this.eimsStep));
       this.shadow.getElementById('eims-next-step').addEventListener('click', () => this.emit('onEimsStep', Math.min(this.T().eimsSteps.length, this.eimsStep + 1)));
       this.profilePreference.addEventListener('change', () => this.emit('onProfileChange', this.profilePreference.value));
+      this.autoGuideToggle.addEventListener('change', () => this.setAutoGuidePref(this.autoGuideToggle.checked));
       this.moduleList.addEventListener('click', (event) => {
         const pin = event.target.closest('[data-pin]');
         if (pin) {
@@ -911,6 +929,8 @@
         if (value.lang === 'auto' || value.lang === 'zh' || value.lang === 'en') {
           this.uiPrefs.lang = value.lang;
         }
+        if (typeof value.autoGuide === 'boolean') this.uiPrefs.autoGuide = value.autoGuide;
+        this.autoGuideToggle.checked = this.uiPrefs.autoGuide !== false;
         const nextLang = this.uiPrefs.lang === 'auto' ? this.detectPageLang() : this.uiPrefs.lang;
         if (nextLang !== this.lang) {
           this.lang = nextLang;
@@ -922,7 +942,7 @@
     }
 
     saveUiPrefs() {
-      this.uiStorage('set', { pinned: [...this.uiPrefs.pinned], lang: this.uiPrefs.lang }).catch(() => {});
+      this.uiStorage('set', { pinned: [...this.uiPrefs.pinned], lang: this.uiPrefs.lang, autoGuide: this.uiPrefs.autoGuide !== false }).catch(() => {});
     }
 
     uiStorage(action, value) {
@@ -948,6 +968,11 @@
         this.lang = nextLang;
         this.applyLang();
       }
+    }
+
+    setAutoGuidePref(on) {
+      this.uiPrefs.autoGuide = Boolean(on);
+      this.saveUiPrefs();
     }
 
     /* 语言切换只重渲染面板自有文案；controller 产生的业务消息保持原样。 */
@@ -993,6 +1018,8 @@
       }
       if (this.etmsPlan) this.fillEtmsPreview(this.etmsPlan);
       if (this.eimsPlan) this.fillEimsPreview(this.eimsPlan);
+      // 真实页面上的步骤徽标由 controller 持有，语言变化时通知其重绘。
+      this.emit('onLangChange');
     }
 
     renderViewTitle() {
@@ -1036,7 +1063,37 @@
     setWsVisible(visible) {
       this.wsElement.hidden = !visible;
       this.fabZone.classList.toggle('has-active', Boolean(visible));
-      if (!visible) this.closeFan();
+      if (!visible) {
+        this.closeFan();
+        // 工作区收起时，真实页面上的自动指导标记（高亮框/步骤徽标）一并清除。
+        this.emit('onGuidanceHidden');
+      }
+    }
+
+    isWorkspaceVisible() {
+      return !this.host.hidden && !this.wsElement.hidden;
+    }
+
+    /* 自动弹出指导开关：关闭后被动页面识别不再展开工作区（右下角圆形启动器仍在，
+       工作区内容照常静默就绪）；助手主动导航（controller 在真实菜单点击后调用
+       markExplicitOpen）或工作区本就已展开时不受影响。 */
+    autoShowWorkspace() {
+      const explicit = this.explicitOpenActive();
+      if (this.uiPrefs.autoGuide !== false || !this.wsElement.hidden || explicit) {
+        this.setWsVisible(true);
+      }
+    }
+
+    /* 由 controller 在助手真实点击菜单链接、导航确实发生后调用；一次性生效，
+       只放行接下来那一次页面附加，不影响其后的被动识别。 */
+    markExplicitOpen() {
+      this._explicitOpenUntil = Date.now() + 12000;
+    }
+
+    explicitOpenActive() {
+      const active = Date.now() < (this._explicitOpenUntil || 0);
+      if (active) this._explicitOpenUntil = 0;
+      return active;
     }
 
     openFan() {
@@ -1289,7 +1346,7 @@
       this.eimsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
-      this.setWsVisible(true);
+      this.autoShowWorkspace();
     }
 
     showEtms() {
@@ -1302,7 +1359,7 @@
       this.eimsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
-      this.setWsVisible(true);
+      this.autoShowWorkspace();
     }
 
     showEims() {
@@ -1315,7 +1372,7 @@
       this.eimsWorkspace.hidden = false;
       this.renderViewTitle();
       this.renderSubtitle();
-      this.setWsVisible(true);
+      this.autoShowWorkspace();
     }
 
     setPage(mode, controls) {
@@ -1746,7 +1803,10 @@
     toggle(show) {
       const shouldShow = typeof show === 'boolean' ? show : this.host.hidden;
       this.host.hidden = !shouldShow;
-      if (!shouldShow) this.closeFan();
+      if (!shouldShow) {
+        this.closeFan();
+        this.emit('onGuidanceHidden');
+      }
     }
   }
 

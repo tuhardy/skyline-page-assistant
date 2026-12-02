@@ -19,14 +19,16 @@ chrome.action.onClicked.addListener((tab) => {
 // Pending records never include ETMS/EIMS passwords; only non-secret readback facts are stored.
 // Keep preferences behind a fixed-key broker. The only accepted values are
 // auto/sms/voice; device credentials, menus and configuration are never stored.
-// UI preferences are equally narrow: fan pin ids and a language choice only.
+// UI preferences are equally narrow: fan pin ids, a language choice and the
+// auto-open-guidance toggle only.
 function sanitizeUiPrefs(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const pinned = Array.isArray(value.pinned)
     ? [...new Set(value.pinned.filter((id) => typeof id === 'string' && /^[a-z0-9-]{1,40}$/i.test(id)))].slice(0, 4)
     : [];
   const lang = UI_LANGS.includes(value.lang) ? value.lang : 'auto';
-  return { pinned, lang };
+  const autoGuide = typeof value.autoGuide === 'boolean' ? value.autoGuide : true;
+  return { pinned, lang, autoGuide };
 }
 
 function profileOrigin(sender) {
