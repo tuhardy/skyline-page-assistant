@@ -50,6 +50,16 @@ test('collects and sorts only real IMEI controls', () => {
   assert.equal(imei.findControl(controls, 1, 2).name, 'goip_imei(1.02)');
 });
 
+test('checks for real IMEI controls without building a sorted snapshot', () => {
+  const valid = [
+    { name: 'goip_imei_start' },
+    { name: 'goip_imei(1.01)' }
+  ];
+  assert.equal(imei.hasImeiControls({ querySelectorAll: () => valid }), true);
+  assert.equal(imei.hasImeiControls({ querySelectorAll: () => [{ name: 'goip_imei_start' }] }), false);
+  assert.equal(imei.hasImeiControls({ querySelectorAll: () => [] }), false);
+});
+
 test('finds batch buttons by real handlers instead of translated labels', () => {
   const copy = { value: '复制', onclick: "return copyImei('ID_TabImeiList');" };
   const clear = { value: '清空', onclick: "return clearImei('ID_TabImeiList');" };

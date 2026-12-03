@@ -9,6 +9,23 @@
   const FAN_MAX = 4;
   const FAN_RADIUS = 138;
 
+  // 被动同步可能重复写入相同状态。避免无意义的 text/attribute DOM mutation，
+  // 同时保留各调用方原有的视图切换与业务状态更新。
+  function writeText(element, value) {
+    const text = String(value ?? '');
+    if (element.textContent !== text) element.textContent = text;
+  }
+
+  function writeHidden(element, hidden) {
+    const next = Boolean(hidden);
+    if (element.hidden !== next) element.hidden = next;
+  }
+
+  function writeAttribute(element, name, value) {
+    const text = String(value ?? '');
+    if (element.getAttribute(name) !== text) element.setAttribute(name, text);
+  }
+
   /* 模块手册摘要已迁移到 core/docs.js（MODULE_SUMMARIES，含文档中心章节引用）；
      功能表行的“展开说明”与“查看完整章节”统一从 SkylineDocs 读取。 */
   const DOC_CENTER_ID = 'docs-center';
@@ -1242,19 +1259,19 @@
       const showCard = Boolean(currentId && modules.includes(currentId) && !this.dismissedRebootCards.has(currentId));
 
       const card = this.shadow.getElementById('reboot-card');
-      card.hidden = !showCard;
-      this.shadow.getElementById('reboot-card-text').textContent = currentId ? T.rebootCardText(this.moduleNameById(currentId)) : '';
-      this.shadow.getElementById('reboot-card-eims').hidden = currentId !== 'eims-settings';
-      this.shadow.getElementById('reboot-card-storage-note').hidden = !showCard || !this.rebootStorageFailed;
+      writeHidden(card, !showCard);
+      writeText(this.shadow.getElementById('reboot-card-text'), currentId ? T.rebootCardText(this.moduleNameById(currentId)) : '');
+      writeHidden(this.shadow.getElementById('reboot-card-eims'), currentId !== 'eims-settings');
+      writeHidden(this.shadow.getElementById('reboot-card-storage-note'), !showCard || !this.rebootStorageFailed);
 
-      this.shadow.getElementById('reboot-center').hidden = count === 0;
-      this.shadow.getElementById('reboot-center-title').textContent = T.rebootCenterTitle(count);
-      this.shadow.getElementById('reboot-center-names').textContent = modules.map((id) => this.moduleNameById(id)).join(this.lang === 'zh' ? '、' : ', ');
-      this.shadow.getElementById('reboot-center-storage-note').hidden = count === 0 || !this.rebootStorageFailed;
+      writeHidden(this.shadow.getElementById('reboot-center'), count === 0);
+      writeText(this.shadow.getElementById('reboot-center-title'), T.rebootCenterTitle(count));
+      writeText(this.shadow.getElementById('reboot-center-names'), modules.map((id) => this.moduleNameById(id)).join(this.lang === 'zh' ? '、' : ', '));
+      writeHidden(this.shadow.getElementById('reboot-center-storage-note'), count === 0 || !this.rebootStorageFailed);
 
       this.fabZone.classList.toggle('has-reboot', count > 0);
-      this.shadow.getElementById('reboot-mark').textContent = count ? String(count) : '';
-      this.fab.setAttribute('aria-label', `${T.fabAria}${count ? T.fabRebootAria(count) : ''}`);
+      writeText(this.shadow.getElementById('reboot-mark'), count ? String(count) : '');
+      writeAttribute(this.fab, 'aria-label', `${T.fabAria}${count ? T.fabRebootAria(count) : ''}`);
     }
 
     setLangPref(lang) {
@@ -1537,10 +1554,11 @@
       const labels = { sms: T.profileSms, voice: T.profileVoice, unknown: T.profileUnknown };
       const suffix = detail ? T.profileSuffix(detail) : '';
       this.profilePreference.value = preference;
-      this.shadow.getElementById('profile-status').textContent = preference === 'auto'
+      const status = preference === 'auto'
         ? T.profileAuto(labels[detected] || labels.unknown, suffix)
         : T.profileManual(labels[effective] || labels.unknown);
-      this.shadow.getElementById('profile-status').dataset.profile = effective;
+      writeText(this.shadow.getElementById('profile-status'), status);
+      writeAttribute(this.shadow.getElementById('profile-status'), 'data-profile', effective);
     }
 
     setModules(modules) {
@@ -1651,8 +1669,13 @@
     }
 
     showModules(activeId = null, pageModule = null) {
+      const nextPageModule = pageModule || null;
+      const unchangedHome = this.viewName === 'home'
+        && this.activeModuleId === activeId
+        && (this.pageModule ? this.pageModule.id : null) === (nextPageModule ? nextPageModule.id : null)
+        && !this.moduleHome.hidden;
       this.activeModuleId = activeId;
-      this.pageModule = pageModule || null;
+      this.pageModule = nextPageModule;
       this.etmsActive = false;
       this.eimsActive = false;
       // 被动同步（syncPage / syncProfile / detachPage）只更新状态，不打断文档阅读。
@@ -1660,6 +1683,11 @@
         this.moduleList.querySelectorAll('[data-module-id]').forEach((row) => {
           row.classList.toggle('active', row.dataset.moduleId === activeId);
         });
+        this.renderRebootReminders();
+        return;
+      }
+      // 首页和当前真实页面都未变化时，不再重复切 hidden、清预览或更新成组文本。
+      if (unchangedHome) {
         this.renderRebootReminders();
         return;
       }
@@ -1918,10 +1946,10 @@
       const current = this.etmsCurrent;
       const type = current && current.type !== null ? (labels[current.type] || T.typeUnknown(current.type)) : T.typeUnrecognized;
       const status = current && current.status ? current.status : T.statusEmpty;
-      this.shadow.getElementById('etms-current-value').textContent = T.regValue(type, status);
-      this.shadow.getElementById('etms-current').textContent = current
+      writeText(this.shadow.getElementById('etms-current-value'), T.regValue(type, status));
+      writeText(this.shadow.getElementById('etms-current'), current
         ? T.currentEtms(type, current.server || '—', current.port || '—', current.account || '—', status)
-        : T.etmsNoForm;
+        : T.etmsNoForm);
     }
 
     // 页面自身会异步刷新 ETMS 状态（readErmStatus），工作区只同步显示，
@@ -2018,10 +2046,10 @@
       const protocol = current && current.protocol !== null && current.protocol !== undefined
         ? (protocolLabels[current.protocol] || current.protocol)
         : null;
-      this.shadow.getElementById('eims-current-value').textContent = T.regValue(type, status);
-      this.shadow.getElementById('eims-current').textContent = current
+      writeText(this.shadow.getElementById('eims-current-value'), T.regValue(type, status));
+      writeText(this.shadow.getElementById('eims-current'), current
         ? T.currentEims(type, current.server || '—', protocol, current.username || '—', status)
-        : T.eimsNoForm;
+        : T.eimsNoForm);
     }
 
     // 与 ETMS 相同：页面状态可能在重启后回到本页时才就绪，工作区只同步显示，

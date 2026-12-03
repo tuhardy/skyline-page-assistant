@@ -92,6 +92,10 @@
   let profileDetectionStartedAt = Date.now();
   let moduleSignature = '';
   let profileChangeSequence = 0;
+  let pageSyncTimer = null;
+  const observedFrames = new WeakSet();
+  let topScriptsDocument = null;
+  let topScriptsText = '';
 
   function profileStorage(action, value) {
     return new Promise((resolve, reject) => {
@@ -123,11 +127,35 @@
     });
   }
 
+  // 框架导航通过 load 事件立即同步；低频定时器只作旧固件和动态 DOM 的兜底。
+  // 隐藏标签页进一步降频，恢复可见时立即核对，提交后的独立回读定时器不受影响。
+  function schedulePageSync(delay) {
+    if (!isMainPage) return;
+    if (pageSyncTimer) clearTimeout(pageSyncTimer);
+    const wait = Number.isFinite(delay) ? delay : (document.hidden ? 3000 : 1000);
+    pageSyncTimer = setTimeout(() => {
+      pageSyncTimer = null;
+      syncPage();
+      schedulePageSync();
+    }, wait);
+  }
+
+  function requestPageSync() {
+    schedulePageSync(0);
+  }
+
+  function observeFrame(frame) {
+    if (!frame || observedFrames.has(frame)) return;
+    observedFrames.add(frame);
+    frame.addEventListener('load', requestPageSync);
+  }
+
   function findMainIndexDocument() {
     const outer = Array.from(document.querySelectorAll('iframe')).find((frame) => (
       /mainindex_(?:en|cn)\.html$/.test(frame.src)
     )) || document.querySelector('iframe');
     if (!outer) return null;
+    observeFrame(outer);
     try {
       return outer.contentDocument;
     } catch (_) {
@@ -137,17 +165,21 @@
 
   function findFrame(name) {
     const mainIndexDocument = findMainIndexDocument();
-    return mainIndexDocument && mainIndexDocument.querySelector(`frame[name="${name}"]`);
+    const frame = mainIndexDocument && mainIndexDocument.querySelector(`frame[name="${name}"]`);
+    observeFrame(frame);
+    return frame;
   }
 
   function findTopFrame() {
     const mainIndexDocument = findMainIndexDocument();
     if (!mainIndexDocument) return null;
-    return mainIndexDocument.querySelector('frame[name="top"]')
-      || Array.from(mainIndexDocument.querySelectorAll('frame')).find((frame) => (
-        /main_top_(?:en|cn)\.html(?:[?#]|$)/.test(frame.src)
+    const frame = mainIndexDocument.querySelector('frame[name="top"]')
+      || Array.from(mainIndexDocument.querySelectorAll('frame')).find((candidate) => (
+        /main_top_(?:en|cn)\.html(?:[?#]|$)/.test(candidate.src)
       ))
       || null;
+    observeFrame(frame);
+    return frame;
   }
 
   function readTopModelText() {
@@ -157,8 +189,12 @@
       const topDocument = topFrame.contentDocument;
       const link = topDocument.querySelector('.top_info_link');
       const rendered = (link && link.textContent) || '';
-      const scripts = Array.from(topDocument.scripts).map((script) => script.textContent).join('\n');
-      const match = /short_version\s*=\s*"([^"]+)"/.exec(scripts);
+      // 顶部脚本在同一文档中通常不变；型号显示文字仍每次读取，保留动态更新能力。
+      if (topScriptsDocument !== topDocument) {
+        topScriptsDocument = topDocument;
+        topScriptsText = Array.from(topDocument.scripts).map((script) => script.textContent).join('\n');
+      }
+      const match = /short_version\s*=\s*"([^"]+)"/.exec(topScriptsText);
       const modelText = [rendered, match && match[1]].filter(Boolean).join(' ').trim();
       if (modelText) return modelText;
       return (topDocument.body && topDocument.body.innerText) || '';
@@ -382,7 +418,10 @@
     if (!isMainPage) return;
     let detection = { profile: 'unknown', source: 'none', detail: '' };
     const modelText = readTopModelText();
-    const leftFrame = findFrame('left');
+    // 型号或软件版本已经可判定时，不再重复扫描整个左侧菜单。
+    const needsMenuEvidence = deviceProfile.classifyModelText(modelText).profile === 'unknown'
+      && deviceProfile.classifySoftwareVersion(softwareVersion).profile === 'unknown';
+    const leftFrame = needsMenuEvidence ? findFrame('left') : null;
     try {
       detection = deviceProfile.detect(
         leftFrame ? leftFrame.contentDocument : null,
@@ -1302,7 +1341,7 @@
   function syncPage() {
     syncProfile();
     if (isDirectImeiPage) {
-      if (pageDocument !== document && imei.isSupportedPage(location, document) && imei.collectImeiControls(document).length) {
+      if (pageDocument !== document && imei.isSupportedPage(location, document) && imei.hasImeiControls(document)) {
         attachPage(document, window);
       }
       return;
@@ -1312,7 +1351,7 @@
     try {
       const targetWindow = rightFrame.contentWindow;
       const targetDocument = rightFrame.contentDocument;
-      const isImei = imei.isSupportedPage(targetWindow.location, targetDocument) && imei.collectImeiControls(targetDocument).length;
+      const isImei = imei.isSupportedPage(targetWindow.location, targetDocument) && imei.hasImeiControls(targetDocument);
       const isEtms = !isImei && etms.isSupportedPage(targetWindow.location, targetDocument);
       const isEims = !isImei && !isEtms && eims.isSupportedPage(targetWindow.location, targetDocument);
       const nextModuleId = isImei ? 'imei' : (isEtms ? 'etms-registration' : (isEims ? 'eims-settings' : null));
@@ -1350,6 +1389,10 @@
   syncPage();
   if (isMainPage) {
     loadProfilePreference();
-    setInterval(syncPage, 500);
+    schedulePageSync();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) schedulePageSync(3000);
+      else requestPageSync();
+    });
   }
 })();

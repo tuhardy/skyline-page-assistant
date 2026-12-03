@@ -45,6 +45,16 @@
       .sort((a, b) => a.port - b.port || a.slot - b.slot);
   }
 
+  // 轮询只判断页面是否仍有真实目标，避免每轮创建、读取并排序整份控件数组。
+  // 真正附加页面时仍由 collectImeiControls() 建立完整快照。
+  function hasImeiControls(doc) {
+    const elements = doc.querySelectorAll('input[name^="goip_imei("]');
+    for (const element of elements) {
+      if (parseImeiInputName(element.name)) return true;
+    }
+    return false;
+  }
+
   function findControl(controls, port, slot) {
     return controls.find((control) => (
       control.port === Number(port) && control.slot === Number(slot)
@@ -239,6 +249,7 @@
     findBatchButton,
     findControl,
     getMode,
+    hasImeiControls,
     imeiCheckDigit,
     isSupportedPage,
     normalizeBatchPrefix,
