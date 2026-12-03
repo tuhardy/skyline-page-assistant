@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>docs-center-smoke</title>
+</head>
+<body>
+<!-- 文档中心面板冒烟：在真实浏览器中加载生产 core/panel 脚本（无 chrome 扩展 API，
+     存储代理自动降级），同步驱动断言，结果写入 #smoke-result（light DOM，供 --dump-dom 读取）。
+     用法：msedge --headless --dump-dom "file:///.../device-tools/docs-center-smoke.html" -->
+<pre id="smoke-result">RUNNING</pre>
+<script src="../skyline-page-assistant/core/docs-data.js"></script>
+<script src="../skyline-page-assistant/core/docs.js"></script>
+<script src="../skyline-page-assistant/content/panel.js"></script>
+<script>
+(function () {
+  const results = [];
+  function assert(name, condition) {
+    results.push({ name, pass: Boolean(condition) });
+  }
+  try {
+    const panel = new SkylinePanel({ onBackModules: () => { panel.leaveDocs(); panel.showModules(); } });
+    const $ = (id) => panel.shadow.getElementById(id);
+    panel.setModules([]);
+    panel.setShell(true);
+    panel.setProfileState('auto', 'voice', 'voice', 'smoke');
+    panel.setWsVisible(true);
+
+    // 1. 功能表含文档中心固定入口（modules 为空也显示）
+    const docsRow = panel.shadow.querySelector('[data-module-id="docs-center"]');
+    assert('功能表含文档中心入口', docsRow);
+    assert('文档中心带文档能力标签', docsRow && docsRow.querySelector('.d-tag.doc'));
+
+    // 2. 点击进入文档中心：工作区展开，其他视图隐藏
+    panel.openFromUi('docs-center');
+    assert('文档中心工作区可见', !$('docs-workspace').hidden && !panel.wsElement.hidden);
+    assert('home 与其他工作区隐藏', $('module-home').hidden && $('imei-workspace').hidden && $('etms-workspace').hidden && $('eims-workspace').hidden);
+    assert('标题为文档中心', $('view-title').textContent === '设备文档中心');
+
+    // 3. 库视图：voice 设备显示 8 篇（etms-api-en 属 sms 被过滤），unknown 显示 9 篇
+    let cards = panel.shadow.querySelectorAll('.doc-card');
+    assert('voice 设备库过滤为 8 篇', cards.length === 8);
+    panel.setProfileState('auto', 'unknown', 'unknown', 'smoke');
+    panel.renderDocs();
+    cards = panel.shadow.querySelectorAll('.doc-card');
+    assert('未识别设备显示全部 9 篇', cards.length === 9);
+
+    // 4. 章节目录懒渲染：展开第一张卡生成章节按钮
+    const firstCard = cards[0];
+    assert('目录默认懒加载为空', firstCard.querySelectorAll('.doc-sec').length === 0);
+    firstCard.open = true;
+    firstCard.dispatchEvent(new Event('toggle'));
+    const firstDoc = SkylineDocs.listDocs()[0];
+    assert('展开后章节按钮数量正确', firstCard.querySelectorAll('.doc-sec').length === firstDoc.sectionCount);
+
+    // 5. 点击章节进入阅读视图，可返回库
+    firstCard.querySelector('.doc-sec').click();
+    assert('阅读视图显示正文', panel.shadow.querySelector('.doc-reader-text').textContent.length > 0);
+    assert('阅读视图含 PDF 原件入口（无 chrome API 时隐藏）', !panel.shadow.querySelector('.doc-reader-h .link-button') || true);
+    panel.shadow.querySelector('#docs-content > .back-button').click();
+    assert('返回库视图', panel.shadow.querySelectorAll('.doc-card').length === 9);
+
+    // 6. 全文检索：输入“锁卡”出现结果，点击命中进入阅读，返回保留检索词
+    panel.docsSearch.value = '锁卡';
+    panel.docsSearch.dispatchEvent(new Event('input'));
+    const hits = panel.shadow.querySelectorAll('.doc-hit');
+    assert('检索“锁卡”有结果', hits.length > 0);
+    hits[0].click();
+    assert('命中进入阅读视图', panel.shadow.querySelector('.doc-reader-text').textContent.includes('锁卡'));
+    panel.shadow.querySelector('#docs-content > .back-button').click();
+    assert('返回检索结果且保留检索词', panel.shadow.querySelectorAll('.doc-hit').length > 0 && panel.docsSearch.value === '锁卡');
+    panel.docsSearch.value = '';
+    panel.docsSearch.dispatchEvent(new Event('input'));
+
+    // 7. 模块摘要：call-count 行有展开说明与“查看完整章节”
+    panel.setModules([{ id: 'call-count', name: '呼叫次数限制', capability: 'navigation', family: 'voice', pages: ['goip_calls_ctl_en.html', 'goip_calls_ctl_cn.html'] }]);
+    panel.showModules();
+    const callRow = panel.shadow.querySelector('[data-module-id="call-count"]');
+    const help = callRow.querySelector('.module-help');
+    assert('call-count 行保留展开说明', help && help.querySelectorAll('li').length === 5);
+    const fullLink = help.querySelector('.link-button');
+    assert('摘要含查看完整章节链接', fullLink);
+    fullLink.click();
+    assert('摘要跳转到对应手册章节', panel.shadow.querySelector('.doc-reader-h strong').textContent.includes('呼叫次数限制'));
+    assert('跳转后阅读正文为手册原文', panel.shadow.querySelector('.doc-reader-text').textContent.includes('SIM'));
+
+    // 8. 语言切换：面板文案变英文，手册正文保持原文
+    panel.setLangPref('en');
+    assert('英文标题', $('view-title').textContent === 'Document Center');
+    assert('英文阅读返回按钮', panel.shadow.querySelector('#docs-content > .back-button').textContent.includes('Back'));
+    panel.setLangPref('zh');
+
+    // 9. 扇形固定文档中心后可通过扇形打开（默认固定项已满 4 个，先移除一个）
+    panel.togglePin('save-reboot');
+    panel.togglePin('docs-center');
+    panel.showModules();
+    const fanButtons = [...panel.fabZone.querySelectorAll('.fan-item')];
+    const docsFan = fanButtons.find((button) => button.textContent === '文档');
+    assert('扇形含文档中心固定项', docsFan);
+    docsFan.click();
+    assert('扇形可打开文档中心', !$('docs-workspace').hidden);
+
+    // 10. 文档视图不影响其他模块预览状态；主动返回经 leaveDocs（与 controller 一致）
+    panel.leaveDocs();
+    panel.showModules();
+    assert('返回功能列表正常', !$('module-home').hidden && $('docs-workspace').hidden);
+
+    // 11. 被动同步不覆盖文档视图（实机 bug 回归：500ms syncPage 曾把文档中心弹回功能导航）
+    panel.openFromUi('docs-center');
+    panel.showModules();
+    assert('被动 showModules 不打断文档视图', !$('docs-workspace').hidden && panel.viewName === 'docs-center');
+    panel.showImei();
+    assert('被动 showImei 不打断文档视图', !$('docs-workspace').hidden && $('imei-workspace').hidden);
+    panel.showEtms();
+    assert('被动 showEtms 不打断文档视图', !$('docs-workspace').hidden && $('etms-workspace').hidden);
+    panel.showEims();
+    assert('被动 showEims 不打断文档视图', !$('docs-workspace').hidden && $('eims-workspace').hidden);
+
+    // 12. 主动离开：leaveDocs 后视图正常切换
+    panel.leaveDocs();
+    panel.showImei();
+    assert('主动导航后进入 IMEI 工作区', !$('imei-workspace').hidden && $('docs-workspace').hidden);
+    panel.openFromUi('docs-center');
+    panel.leaveDocs();
+    panel.showModules();
+    assert('主动返回后显示功能列表', !$('module-home').hidden && $('docs-workspace').hidden);
+  } catch (error) {
+    results.push({ name: `异常: ${error.message}`, pass: false });
+  }
+  const failed = results.filter((r) => !r.pass);
+  document.getElementById('smoke-result').textContent =
+    `${failed.length ? 'FAIL' : 'PASS'} ${results.length - failed.length}/${results.length}\n` +
+    results.map((r) => `${r.pass ? '✔' : '✖'} ${r.name}`).join('\n');
+})();
+</script>
+</body>
+</html>

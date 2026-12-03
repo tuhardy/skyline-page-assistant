@@ -9,24 +9,9 @@
   const FAN_MAX = 4;
   const FAN_RADIUS = 138;
 
-  /* SK 系列语音网关说明书 3.3.17–3.3.18：两个模块共用锁卡与复位规则，
-     默认行只显示计数差异，完整规则按需展开，避免在功能表堆叠长段文字。 */
-  const CALL_LIMIT_HELP = {
-    zh: [
-      '按每张 SIM 卡分别统计。',
-      '累计：达到限额锁卡，需手动复位。',
-      '当日：达到限额锁卡，次日清零。',
-      '当月：达到限额锁卡，次月清零；“计时开始日”即月度清零日。',
-      '示例：拨出 5 次、接通 2 次，呼叫计 5 次，通话计 2 次。'
-    ],
-    en: [
-      'Counted separately for each SIM.',
-      'Total: reaching the limit locks the SIM; reset manually.',
-      'Daily: reaching the limit locks the SIM; resets the next day.',
-      'Monthly: reaching the limit locks the SIM; resets the next month. Start Day sets the monthly reset date.',
-      'Example: 5 dials, 2 connected → Call +5, Talk +2.'
-    ]
-  };
+  /* 模块手册摘要已迁移到 core/docs.js（MODULE_SUMMARIES，含文档中心章节引用）；
+     功能表行的“展开说明”与“查看完整章节”统一从 SkylineDocs 读取。 */
+  const DOC_CENTER_ID = 'docs-center';
 
   /* 视图层展示元数据：模块在设备真实菜单里的位置、扇形短标签和一句话说明。
      只影响显示，不参与导航、识别或可用性判断（那些仍由 core/modules.js、
@@ -52,7 +37,7 @@
       label: { zh: 'SMS', en: 'SMS' },
       name: { zh: 'SMS 控制', en: 'SMS Control' },
       path: { zh: '短信设置 → SMS 控制', en: 'SMS Settings → SMS Control' },
-      desc: { zh: '短信开关与参数，打开真实页面操作。', en: 'SMS switches and parameters on the real page.' }
+      desc: { zh: '按卡限制短信发送数量；达到限额可换卡。', en: 'Limit SMS counts per SIM; can switch SIM at the limit.' }
     },
     'call-duration': {
       group: 'voice',
@@ -66,8 +51,7 @@
       label: { zh: '呼叫', en: 'Count' },
       name: { zh: '呼叫次数限制', en: 'Call Num Control' },
       path: { zh: '语音设置 → Call Num Control', en: 'Voice Settings → Call Num Control' },
-      desc: { zh: '未接通也计数；达到限额会锁卡。', en: 'Unanswered calls also count; reaching a limit locks the SIM.' },
-      help: CALL_LIMIT_HELP
+      desc: { zh: '未接通也计数；达到限额会锁卡。', en: 'Unanswered calls also count; reaching a limit locks the SIM.' }
     },
     // ID 沿用早期版本，避免已保存的扇形固定项失效；真实中文名为通话次数限制。
     'talk-numbers': {
@@ -75,8 +59,7 @@
       label: { zh: '通话', en: 'Talk' },
       name: { zh: '通话次数限制', en: 'Talk Number Settings' },
       path: { zh: '语音设置 → Talk Number Settings', en: 'Voice Settings → Talk Number Settings' },
-      desc: { zh: '仅接通后计数；达到限额会锁卡。', en: 'Only connected calls count; reaching a limit locks the SIM.' },
-      help: CALL_LIMIT_HELP
+      desc: { zh: '仅接通后计数；达到限额会锁卡。', en: 'Only connected calls count; reaching a limit locks the SIM.' }
     },
     'call-control': {
       group: 'voice',
@@ -98,9 +81,16 @@
       name: { zh: '保存 / 重启', en: 'Save / Reboot' },
       path: { zh: '系统设置 → Save and Reboot', en: 'System Settings → Save and Reboot' },
       desc: { zh: '只展开并定位真实菜单，绝不自动执行。', en: 'Expand and locate the real menu only, never auto-run.' }
+    },
+    [DOC_CENTER_ID]: {
+      group: 'docs',
+      label: { zh: '文档', en: 'Docs' },
+      name: { zh: '设备文档中心', en: 'Document Center' },
+      path: { zh: '面板内离线阅读，不打开设备页面', en: 'Offline reading in the panel; no device page' },
+      desc: { zh: '检索内置手册，按章节阅读。', en: 'Search bundled manuals and read by section.' }
     }
   };
-  const GROUP_ORDER = ['mobile', 'sms', 'voice', 'sys', 'other'];
+  const GROUP_ORDER = ['mobile', 'sms', 'voice', 'sys', 'docs', 'other'];
 
   /* 面板自有文案的双语字典。controller 产生的消息（结果、回读）保持中文原文，
      这里只翻译面板自己拥有的静态与动态展示文本。 */
@@ -288,7 +278,24 @@
       rebootStorageNote: '后台提醒存储不可用；当前仅保留在本页面，刷新后可能丢失。',
       fabRebootAria: (count) => `，${count} 项待保存重启`,
       privacy: '仅本机处理',
-      rebootGuide: '保存 / 重启'
+      rebootGuide: '保存 / 重启',
+      viewDocs: '设备文档中心',
+      subtitleDocs: '离线手册 · 面板内阅读',
+      groupDocs: '文档中心',
+      tagDoc: '文档',
+      docsSearchPh: '搜索手册全文（多关键词空格分隔）…',
+      docsNoResult: '没有匹配的章节',
+      docsEmpty: '文档库为空：请先运行 docs-tools 转换脚本生成手册数据。',
+      docsLibraryNote: '手册在构建期转换为离线数据，运行时无网络请求。',
+      docsSectionCount: (n) => `${n} 个章节`,
+      docsCharCount: (n) => `${Math.round(n / 1000)}k 字`,
+      docsPage: (page) => `手册第 ${page} 页`,
+      docsReadFull: '查看完整章节 →',
+      docsOpenOriginal: '查看原件 PDF ↗',
+      docsBackResults: '← 返回检索结果',
+      docsBackLibrary: '← 返回文档列表',
+      docsToc: '章节目录',
+      docsHitIn: (docTitle) => `出自《${docTitle}》`
     },
     en: {
       viewHome: 'Modules',
@@ -473,7 +480,24 @@
       rebootStorageNote: 'Reminder storage is unavailable; these reminders are kept on this page only and may be lost on refresh.',
       fabRebootAria: (count) => `, ${count} pending save and reboot`,
       privacy: 'Processed locally only',
-      rebootGuide: 'Save / Reboot'
+      rebootGuide: 'Save / Reboot',
+      viewDocs: 'Document Center',
+      subtitleDocs: 'Offline manuals · in-panel reading',
+      groupDocs: 'Documents',
+      tagDoc: 'Docs',
+      docsSearchPh: 'Search full text (space-separated terms)…',
+      docsNoResult: 'No matching sections',
+      docsEmpty: 'Library is empty: run the docs-tools converter to generate manual data first.',
+      docsLibraryNote: 'Manuals are converted to offline data at build time; no network requests at runtime.',
+      docsSectionCount: (n) => `${n} sections`,
+      docsCharCount: (n) => `${Math.round(n / 1000)}k chars`,
+      docsPage: (page) => `Manual page ${page}`,
+      docsReadFull: 'Read full section →',
+      docsOpenOriginal: 'Open original PDF ↗',
+      docsBackResults: '← Back to results',
+      docsBackLibrary: '← Back to library',
+      docsToc: 'Contents',
+      docsHitIn: (docTitle) => `From ${docTitle}`
     }
   };
 
@@ -658,6 +682,31 @@
           .reboot-actions .primary { flex: 1 0 100%; }
           .reboot-actions .secondary { flex: 1 1 118px; margin-top: 0; }
           .reboot-storage-note { margin: 6px 0 0; color: #9c2727; font-size: 10.5px; }
+          /* 文档中心：库 / 检索结果 / 阅读视图（全部离线数据，Shadow DOM 内渲染） */
+          .d-tag.doc { color: #265271; border-color: #b9cbe4; background: #edf5fa; }
+          .doc-card { margin-bottom: 6px; border: 1px solid #b9cbe4; background: #fff; }
+          .doc-card-h { display: block; width: 100%; padding: 5px 8px; border: 0; background: #fff; text-align: left; }
+          summary.doc-card-h { position: relative; padding-left: 22px; cursor: pointer; list-style: none; user-select: none; }
+          summary.doc-card-h::-webkit-details-marker { display: none; }
+          summary.doc-card-h::before { content: '▸'; position: absolute; left: 8px; top: 5px; color: #2b579a; font-size: 10px; }
+          .doc-card[open] summary.doc-card-h::before { content: '▾'; }
+          .doc-card-h:hover { background: #eef4fb; }
+          .doc-card-h strong { display: block; color: #1f3f6e; font-size: 12.5px; overflow-wrap: anywhere; }
+          .doc-card-h .doc-meta { display: block; margin-top: 1px; color: #6b7a89; font-size: 10.5px; }
+          .doc-toc { border-top: 1px solid #e3ecf6; }
+          .doc-toc .toc-title { padding: 3px 8px 0; color: #2b579a; font-size: 11px; font-weight: 600; }
+          .doc-sec { display: block; width: 100%; padding: 3px 8px 3px 14px; border: 0; border-top: 1px solid #f0f4f9; background: #fff; color: #333; font-size: 11.5px; text-align: left; overflow-wrap: anywhere; }
+          .doc-sec:hover { background: #eef4fb; color: #2b579a; }
+          .doc-hit { display: block; width: 100%; margin-bottom: 6px; padding: 5px 8px; border: 1px solid #d5e0ee; background: #fff; text-align: left; }
+          .doc-hit:hover { background: #eef4fb; }
+          .doc-hit strong { display: block; color: #1f3f6e; font-size: 12px; overflow-wrap: anywhere; }
+          .doc-hit .doc-from { display: block; margin-top: 1px; color: #2b579a; font-size: 10.5px; overflow-wrap: anywhere; }
+          .doc-hit .doc-snippet { display: block; margin-top: 3px; color: #444; font-size: 11.5px; line-height: 1.5; overflow-wrap: anywhere; }
+          .doc-reader-h { margin-bottom: 6px; padding: 6px 8px; border: 1px solid #5480c3; background: #fff; }
+          .doc-reader-h strong { display: block; color: #1f3f6e; font-size: 13px; overflow-wrap: anywhere; }
+          .doc-reader-h .doc-meta { display: block; margin-top: 2px; color: #6b7a89; font-size: 10.5px; }
+          .doc-reader-text { padding: 8px 10px; border: 1px solid #b9cbe4; background: #fff; color: #222; font-size: 12px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+          .doc-note { margin: 2px 0 8px; color: blue; font-size: 11px; }
           .footer { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 8px; }
           .privacy { margin: 0; color: #718096; font-size: 10px; }
 
@@ -832,6 +881,11 @@
               <button class="secondary" id="eims-cancel-preview" type="button" data-i18n="cancelPreview">取消预览</button>
             </section>
             </section>
+            <section class="workspace" id="docs-workspace" hidden>
+            <button class="link-button back-button" id="docs-back-modules" type="button" data-i18n="backModules">← 功能列表</button>
+            <div class="d-search"><input id="docs-search" type="search" data-i18n-ph="docsSearchPh" placeholder="搜索手册全文…"></div>
+            <div id="docs-content"></div>
+            </section>
             <section class="reboot-box" id="reboot-card" aria-live="polite" hidden>
               <div class="reboot-title" data-i18n="rebootCardTitle">建议保存并重启</div>
               <p class="reboot-text" id="reboot-card-text"></p>
@@ -882,6 +936,12 @@
       this.etmsPreviewSection = this.shadow.getElementById('etms-preview');
       this.etmsExecuteButton = this.shadow.getElementById('etms-execute-button');
       this.eimsWorkspace = this.shadow.getElementById('eims-workspace');
+      this.docsWorkspace = this.shadow.getElementById('docs-workspace');
+      this.docsSearch = this.shadow.getElementById('docs-search');
+      this.docsContent = this.shadow.getElementById('docs-content');
+      // 文档中心状态：null = 库/检索视图；{docId, sectionIndex, fromQuery} = 阅读视图。
+      this.docsReader = null;
+      this.docsQuery = '';
       this.eimsPreviewButton = this.shadow.getElementById('eims-preview-button');
       this.eimsPreviewSection = this.shadow.getElementById('eims-preview');
       this.eimsExecuteButton = this.shadow.getElementById('eims-execute-button');
@@ -918,6 +978,12 @@
       this.shadow.getElementById('etms-locate').addEventListener('click', () => this.emit('onEtmsStep', this.etmsStep));
       this.shadow.getElementById('etms-next-step').addEventListener('click', () => this.emit('onEtmsStep', Math.min(this.T().etmsSteps.length, this.etmsStep + 1)));
       this.shadow.getElementById('eims-back-modules').addEventListener('click', () => this.emit('onBackModules'));
+      this.shadow.getElementById('docs-back-modules').addEventListener('click', () => this.emit('onBackModules'));
+      this.docsSearch.addEventListener('input', () => {
+        this.docsQuery = this.docsSearch.value || '';
+        this.docsReader = null;
+        this.renderDocs();
+      });
       this.shadow.getElementById('eims-locate').addEventListener('click', () => this.emit('onEimsStep', this.eimsStep));
       this.shadow.getElementById('eims-next-step').addEventListener('click', () => this.emit('onEimsStep', Math.min(this.T().eimsSteps.length, this.eimsStep + 1)));
       this.profilePreference.addEventListener('change', () => this.emit('onProfileChange', this.profilePreference.value));
@@ -932,7 +998,7 @@
           return;
         }
         const row = event.target.closest('[data-module-id]');
-        if (row) this.emit('onModuleOpen', row.dataset.moduleId);
+        if (row) this.openFromUi(row.dataset.moduleId);
       });
       this.shadow.querySelectorAll('[data-workflow]').forEach((button) => {
         button.addEventListener('click', () => this.emit('onWorkflowChange', button.dataset.workflow));
@@ -1030,6 +1096,27 @@
 
     emit(name, value) {
       if (typeof this.callbacks[name] === 'function') this.callbacks[name](value);
+    }
+
+    docsApi() {
+      return typeof root.SkylineDocs === 'object' && root.SkylineDocs ? root.SkylineDocs : null;
+    }
+
+    /* 文档中心是面板私有视图：不经过 controller，不触碰真实菜单与导航，
+       也不清除任何模块的预览状态；其余入口仍走原有 onModuleOpen 通道。 */
+    openFromUi(id) {
+      if (id === DOC_CENTER_ID) {
+        this.showDocs();
+        return;
+      }
+      this.emit('onModuleOpen', id);
+    }
+
+    /* 主动离开文档视图（返回功能列表 / 主动模块导航）时由 controller 调用：
+       仅重置视图标记，后续 show* 按正常逻辑切换。被动页面同步不调用它——
+       show* 在 docs 视图下默认只更新状态、不切换视图，避免 500ms 同步打断阅读。 */
+    leaveDocs() {
+      if (this.viewName === DOC_CENTER_ID) this.viewName = 'home';
     }
 
     T() {
@@ -1242,6 +1329,7 @@
       }
       if (this.etmsPlan) this.fillEtmsPreview(this.etmsPlan);
       if (this.eimsPlan) this.fillEimsPreview(this.eimsPlan);
+      this.renderDocs();
       this.renderRebootReminders();
       // 真实页面上的步骤徽标由 controller 持有，语言变化时通知其重绘。
       this.emit('onLangChange');
@@ -1251,14 +1339,18 @@
       const T = this.T();
       this.shadow.getElementById('view-title').textContent = this.viewName === 'home'
         ? T.viewHome
-        : `${this.moduleNameById(this.viewName)}${T.guideSuffix}`;
+        : this.viewName === DOC_CENTER_ID
+          ? T.viewDocs
+          : `${this.moduleNameById(this.viewName)}${T.guideSuffix}`;
     }
 
     renderSubtitle() {
       const T = this.T();
       const key = this.viewName === 'home'
         ? 'subtitleHome'
-        : `subtitle${this.viewName === 'imei' ? 'Imei' : (this.viewName === 'etms-registration' ? 'Etms' : 'Eims')}${this.isMainPage ? 'Main' : 'Frame'}`;
+        : this.viewName === DOC_CENTER_ID
+          ? 'subtitleDocs'
+          : `subtitle${this.viewName === 'imei' ? 'Imei' : (this.viewName === 'etms-registration' ? 'Etms' : 'Eims')}${this.isMainPage ? 'Main' : 'Frame'}`;
       this.shadow.getElementById('shell-subtitle').textContent = T[key] || T.subtitleHome;
     }
 
@@ -1363,7 +1455,7 @@
             this.setWsVisible(true);
             if (this.moduleHome.hidden) this.emit('onBackModules');
           } else {
-            this.emit('onModuleOpen', id);
+            this.openFromUi(id);
           }
         });
         this.fabZone.appendChild(button);
@@ -1373,10 +1465,13 @@
     }
 
     moduleTag(id) {
+      // 文档中心是面板追加的固定入口，不在 controller 的模块列表里，能力标签单独给出。
+      if (id === DOC_CENTER_ID) return { className: 'doc', labelKey: 'tagDoc' };
       const module = this.modules.find((item) => item.id === id);
       const capability = module ? module.capability : 'navigation';
       if (capability === 'operation') return { className: 'act', labelKey: 'tagAct' };
       if (capability === 'guide') return { className: 'loc', labelKey: 'tagLoc' };
+      if (capability === 'docs') return { className: 'doc', labelKey: 'tagDoc' };
       return { className: 'nav', labelKey: 'tagNav' };
     }
 
@@ -1479,6 +1574,8 @@
         if (!groups.has(groupId)) groups.set(groupId, []);
         groups.get(groupId).push(module);
       });
+      // 文档中心固定入口：不属于设备真实菜单，所有设备类型均可见，点击只在面板内阅读。
+      groups.set('docs', [{ id: DOC_CENTER_ID, name: MODULE_META[DOC_CENTER_ID].name.zh, capability: 'docs', pages: [] }]);
       GROUP_ORDER.filter((groupId) => groups.has(groupId)).forEach((groupId) => {
         const group = document.createElement('div');
         group.className = 'd-grp';
@@ -1522,7 +1619,9 @@
       pathSpan.textContent = path;
       ds.appendChild(pathSpan);
       tx.append(strong, ds);
-      if (meta && meta.help) {
+      const helpApi = this.docsApi();
+      const help = helpApi ? helpApi.getModuleSummary(module.id) : null;
+      if (help) {
         row.classList.add('has-help');
         const desc = document.createElement('span');
         desc.className = 'd-desc';
@@ -1534,12 +1633,22 @@
         const content = document.createElement('div');
         content.className = 'notice';
         const list = document.createElement('ul');
-        (meta.help[this.lang] || meta.help.zh).forEach((text) => {
+        (help[this.lang] || help.zh).forEach((text) => {
           const item = document.createElement('li');
           item.textContent = text;
           list.appendChild(item);
         });
         content.appendChild(list);
+        // 手册章节可定位时提供“查看完整章节”，跳转到文档中心对应章节。
+        const refIndex = help.ref ? helpApi.findSection(help.ref.docId, help.ref.section) : -1;
+        if (refIndex >= 0) {
+          const link = document.createElement('button');
+          link.type = 'button';
+          link.className = 'link-button';
+          link.textContent = T.docsReadFull;
+          link.addEventListener('click', () => this.openDocSection(help.ref.docId, refIndex));
+          content.appendChild(link);
+        }
         details.append(summary, content);
         tx.append(desc, details);
       }
@@ -1556,14 +1665,23 @@
 
     showModules(activeId = null, pageModule = null) {
       this.activeModuleId = activeId;
-      this.viewName = 'home';
       this.pageModule = pageModule || null;
       this.etmsActive = false;
       this.eimsActive = false;
+      // 被动同步（syncPage / syncProfile / detachPage）只更新状态，不打断文档阅读。
+      if (this.viewName === DOC_CENTER_ID) {
+        this.moduleList.querySelectorAll('[data-module-id]').forEach((row) => {
+          row.classList.toggle('active', row.dataset.moduleId === activeId);
+        });
+        this.renderRebootReminders();
+        return;
+      }
+      this.viewName = 'home';
       this.moduleHome.hidden = false;
       this.imeiWorkspace.hidden = true;
       this.etmsWorkspace.hidden = true;
       this.eimsWorkspace.hidden = true;
+      this.docsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
       this.renderPageValue();
@@ -1586,11 +1704,17 @@
     showImei() {
       this.etmsActive = false;
       this.eimsActive = false;
+      // 被动页面附加不抢占文档视图；数据更新（setPage 等）照常进行。
+      if (this.viewName === DOC_CENTER_ID) {
+        this.renderRebootReminders();
+        return;
+      }
       this.viewName = 'imei';
       this.moduleHome.hidden = true;
       this.imeiWorkspace.hidden = false;
       this.etmsWorkspace.hidden = true;
       this.eimsWorkspace.hidden = true;
+      this.docsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
       this.renderRebootReminders();
@@ -1600,11 +1724,16 @@
     showEtms() {
       this.etmsActive = true;
       this.eimsActive = false;
+      if (this.viewName === DOC_CENTER_ID) {
+        this.renderRebootReminders();
+        return;
+      }
       this.viewName = 'etms-registration';
       this.moduleHome.hidden = true;
       this.imeiWorkspace.hidden = true;
       this.etmsWorkspace.hidden = false;
       this.eimsWorkspace.hidden = true;
+      this.docsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
       this.renderRebootReminders();
@@ -1614,15 +1743,203 @@
     showEims() {
       this.etmsActive = false;
       this.eimsActive = true;
+      if (this.viewName === DOC_CENTER_ID) {
+        this.renderRebootReminders();
+        return;
+      }
       this.viewName = 'eims-settings';
       this.moduleHome.hidden = true;
       this.imeiWorkspace.hidden = true;
       this.etmsWorkspace.hidden = true;
       this.eimsWorkspace.hidden = false;
+      this.docsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
       this.renderRebootReminders();
       this.autoShowWorkspace();
+    }
+
+    /* 文档中心视图：主动打开（功能表 / 扇形 / 模块摘要链接），始终展开工作区，
+       不受自动指导开关影响；不触碰设备页面，也不影响其他模块的预览状态。 */
+    showDocs(target = null) {
+      this.etmsActive = false;
+      this.eimsActive = false;
+      this.viewName = DOC_CENTER_ID;
+      this.moduleHome.hidden = true;
+      this.imeiWorkspace.hidden = true;
+      this.etmsWorkspace.hidden = true;
+      this.eimsWorkspace.hidden = true;
+      this.docsWorkspace.hidden = false;
+      if (target) this.docsReader = { docId: target.docId, sectionIndex: target.sectionIndex, fromQuery: false };
+      this.renderViewTitle();
+      this.renderSubtitle();
+      this.renderRebootReminders();
+      this.renderDocs();
+      this.setWsVisible(true);
+    }
+
+    openDocSection(docId, sectionIndex) {
+      this.docsQuery = '';
+      this.docsSearch.value = '';
+      this.showDocs({ docId, sectionIndex });
+    }
+
+    /* PDF 原件随扩展打包（manuals/），新标签页交给浏览器自带阅读器；
+       纯本地导航，无网络请求。DOCX 无原件入口，以转换文本为准。 */
+    openManualOriginal(docId) {
+      const api = this.docsApi();
+      const doc = api ? api.getDoc(docId) : null;
+      if (!doc || !/\.pdf$/i.test(doc.file)) return;
+      if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.getURL) return;
+      const url = chrome.runtime.getURL(`manuals/${doc.file.split('/').map(encodeURIComponent).join('/')}`);
+      window.open(url, '_blank', 'noopener');
+    }
+
+    docsProfile() {
+      return this.lastProfile ? this.lastProfile[2] : 'unknown';
+    }
+
+    renderDocs() {
+      const T = this.T();
+      const api = this.docsApi();
+      this.docsContent.replaceChildren();
+      if (this.docsSearch.value !== this.docsQuery) this.docsSearch.value = this.docsQuery;
+      if (!api) {
+        this.docsContent.appendChild(this.docsNote(T.docsEmpty));
+        return;
+      }
+      if (this.docsReader) {
+        this.renderDocReader(api, this.docsReader);
+        return;
+      }
+      if (this.docsQuery.trim()) {
+        this.renderDocResults(api, this.docsQuery.trim());
+        return;
+      }
+      this.renderDocLibrary(api);
+    }
+
+    docsNote(text) {
+      const note = document.createElement('p');
+      note.className = 'doc-note';
+      note.textContent = text;
+      return note;
+    }
+
+    /* 库视图：文档卡片 + 按需展开的章节目录；与面板语言一致的手册排前面。 */
+    renderDocLibrary(api) {
+      const T = this.T();
+      const docs = api.listDocs(this.docsProfile());
+      if (!docs.length) {
+        this.docsContent.appendChild(this.docsNote(T.docsEmpty));
+        return;
+      }
+      this.docsContent.appendChild(this.docsNote(T.docsLibraryNote));
+      docs.slice().sort((a, b) => Number(b.lang === this.lang) - Number(a.lang === this.lang)).forEach((doc) => {
+        const card = document.createElement('details');
+        card.className = 'doc-card';
+        const summary = document.createElement('summary');
+        summary.className = 'doc-card-h';
+        const title = document.createElement('strong');
+        title.textContent = doc.title;
+        const meta = document.createElement('span');
+        meta.className = 'doc-meta';
+        meta.textContent = `${doc.format.toUpperCase()} · ${doc.lang === 'zh' ? '中文' : 'EN'} · ${T.docsSectionCount(doc.sectionCount)} · ${T.docsCharCount(doc.charCount)}`;
+        summary.append(title, meta);
+        const toc = document.createElement('div');
+        toc.className = 'doc-toc';
+        card.append(summary, toc);
+        // 章节目录懒渲染：首次展开才创建节点，避免大手册一次性生成上千按钮。
+        let tocFilled = false;
+        card.addEventListener('toggle', () => {
+          if (!card.open || tocFilled) return;
+          tocFilled = true;
+          const full = api.getDoc(doc.id);
+          const label = document.createElement('div');
+          label.className = 'toc-title';
+          label.textContent = T.docsToc;
+          toc.appendChild(label);
+          full.sections.forEach((section, sectionIndex) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'doc-sec';
+            button.textContent = section.page ? `${section.title}（${T.docsPage(section.page)}）` : section.title;
+            button.addEventListener('click', () => {
+              this.docsReader = { docId: doc.id, sectionIndex, fromQuery: false };
+              this.renderDocs();
+            });
+            toc.appendChild(button);
+          });
+        });
+        this.docsContent.appendChild(card);
+      });
+    }
+
+    renderDocResults(api, query) {
+      const T = this.T();
+      const hits = api.searchDocs(query, { profile: this.docsProfile() });
+      if (!hits.length) {
+        this.docsContent.appendChild(this.docsNote(T.docsNoResult));
+        return;
+      }
+      hits.forEach((hit) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'doc-hit';
+        const title = document.createElement('strong');
+        title.textContent = hit.sectionTitle;
+        const from = document.createElement('span');
+        from.className = 'doc-from';
+        from.textContent = T.docsHitIn(hit.docTitle) + (hit.page ? ` · ${T.docsPage(hit.page)}` : '');
+        const snippet = document.createElement('span');
+        snippet.className = 'doc-snippet';
+        snippet.textContent = hit.snippet;
+        button.append(title, from, snippet);
+        button.addEventListener('click', () => {
+          this.docsReader = { docId: hit.docId, sectionIndex: hit.sectionIndex, fromQuery: true };
+          this.renderDocs();
+        });
+        this.docsContent.appendChild(button);
+      });
+    }
+
+    renderDocReader(api, reader) {
+      const T = this.T();
+      const doc = api.getDoc(reader.docId);
+      const section = doc && doc.sections[reader.sectionIndex];
+      if (!section) {
+        this.docsReader = null;
+        this.renderDocs();
+        return;
+      }
+      const back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'link-button back-button';
+      back.textContent = reader.fromQuery && this.docsQuery.trim() ? T.docsBackResults : T.docsBackLibrary;
+      back.addEventListener('click', () => {
+        this.docsReader = null;
+        this.renderDocs();
+      });
+      const header = document.createElement('div');
+      header.className = 'doc-reader-h';
+      const title = document.createElement('strong');
+      title.textContent = section.title;
+      const meta = document.createElement('span');
+      meta.className = 'doc-meta';
+      meta.textContent = doc.title + (section.page ? ` · ${T.docsPage(section.page)}` : '');
+      header.append(title, meta);
+      if (/\.pdf$/i.test(doc.file) && typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL) {
+        const original = document.createElement('button');
+        original.type = 'button';
+        original.className = 'link-button';
+        original.textContent = T.docsOpenOriginal;
+        original.addEventListener('click', () => this.openManualOriginal(doc.id));
+        header.appendChild(original);
+      }
+      const body = document.createElement('div');
+      body.className = 'doc-reader-text';
+      body.textContent = section.text;
+      this.docsContent.append(back, header, body);
     }
 
     setPage(mode, controls) {

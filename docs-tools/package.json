@@ -1,0 +1,14 @@
+{
+  "name": "skyline-docs-tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Build-time manual converter: PDF/DOCX -> skyline-page-assistant/core/docs-data.js. Not part of the extension runtime.",
+  "scripts": {
+    "convert": "node convert.mjs"
+  },
+  "dependencies": {
+    "mammoth": "^1.8.0",
+    "pdfjs-dist": "^4.10.38"
+  }
+}

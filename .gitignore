@@ -1,5 +1,7 @@
 # Local browser and device test artifacts
 *.pdf
+# 扩展运行必需的 PDF 原件副本需要随仓库分发（文档中心"查看原件"）
+!skyline-page-assistant/manuals/*.pdf
 browser-profiles/
 device-pages/
 device-session*/
@@ -14,3 +16,5 @@ device-tools/inspect-device-capabilities.mjs
 .claude/
 node_modules/
 *.log
+# DOCX→PDF 中间产物（export-docx-pdf.ps1 输出，convert.mjs 的输入）
+docs-tools/converted/

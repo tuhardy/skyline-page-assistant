@@ -438,6 +438,8 @@
       return;
     }
     if (!canLeaveCurrentPage()) return;
+    // 主动模块导航：离开文档视图，让后续页面附加正常进入对应工作区。
+    panel.leaveDocs();
     const leftFrame = findFrame('left');
     if (!leftFrame) {
       panel.setResult('unconfirmed', '当前页面没有真实左侧菜单，未执行导航。');
@@ -1092,6 +1094,7 @@
     onBackModules() {
       if (!canLeaveCurrentPage()) return;
       clearHighlight();
+      panel.leaveDocs();
       panel.showModules(activeModule && activeModule.id, activeModule);
       panel.setResult('info', '已返回功能列表，真实功能页面保持不变。');
     },
