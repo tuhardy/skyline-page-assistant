@@ -1,6 +1,6 @@
 /* 本文件由 docs-tools/convert.mjs 生成，请勿手工编辑。
-   手册正文数据：章节标题 + 纯文本，运行时仅检索与渲染，零解析、零网络。
-   更新手册后运行：cd docs-tools && npm run convert */
+   手册目录 + 检索文本 + 原件页码，运行时仅检索与跳转，零解析、零网络。
+   更新手册后运行：cd docs-tools && npm run convert（DOCX 先运行 export-docx-pdf.ps1） */
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -991,73 +991,85 @@
     ]
   },
   {
-    "file": "SK设备配置IP访问设备页面.docx",
+    "file": "ip-access-cn.pdf",
     "id": "ip-access-cn",
     "title": "SK 设备配置 IP 访问设备页面",
     "lang": "zh",
     "sections": [
       {
-        "title": "SK设备配置IP访问设备页面",
-        "level": 1,
-        "page": null,
-        "text": "目录\nSK设备配置IP访问设备页面 1\n配置所需软件下载链接： 1\n配置所需连接线： 1\n一、 Console口配置IP（推荐） 2\n二、 通过电脑以太网口配置IP（推荐） 6\n三、 连接到路由器配置IP 11\n访问 SK设备页面说明：\nSK设备默认IP为 192.168.1.10。如果当前路由器网段是 192.168.1.x，可直接把sk设备的wan口网线连接到路由器，并在浏览器输入 http://192.168.1.10 访问设备页面。如果设备与路由器不在同一网段，可通过以下三种方式访问设备页面。"
+        "title": "配置所需连接线：",
+        "level": 2,
+        "page": 1,
+        "text": "SK 设备配置 IP 访问设备页面\n目录\nSK 设备配置 IP 访问设备页面 .......................................................................................................... 1\n配置所需软件下载链接： ........................................................................................................ 1\n配置所需连接线： .................................................................................................................... 1\n一、 Console 口配置 IP（推荐） ............................................................................................ 2\n二、 通过电脑以太网口配置 IP（推荐） ..............................................................................6\n三、 连接到路由器配置 IP .................................................................................................... 11\n访问 SK 设备页面说明：\nSK 设备默认 IP 为 192.168.1.10。如果当前路由器网段是 192.168.1.x，可直接把 sk 设备的\nwan 口网线连接到路由器，并在浏览器输入 http://192.168.1.10 访问设备页面。如果设备与\n路由器不在同一网段，可通过以下三种方式访问设备页面。\n配置所需软件下载链接：\n## SK 设备驱动\nhttp://103.243.182.105/update/skgoipdriver.zip\n## putty\nhttp://103.243.182.105/update/putty.exe\n配置所需连接线："
       },
       {
-        "title": "配置所需软件下载链接：",
+        "title": "一、Console口配置IP（推荐）",
         "level": 2,
-        "page": null,
-        "text": "## SK设备驱动\nhttp://103.243.182.105/update/skgoipdriver.zip\n## putty\nhttp://103.243.182.105/update/putty.exe"
+        "page": 2,
+        "text": "一、Console 口配置 IP（推荐）\n1、配置前设备的连接步骤：\nA. 将 SK 设备的 WAN 口网线连接到路由器的 LAN 口；\nB. 插上电源线，确保设备正常通电；\nC. 使用 SK 设备的 console 口配置线将设备连接到电脑的 usb 口，用于配置参数。\n2、下载 SK 设备驱动 和 Putty 工具（下载链接见上方）\nA. 下载驱动完成后，解压到当前下载路径，打开解压出来的文件夹，双击 SETUP.EXE 安装驱\n动\nB. 驱动安装完成后，可在设备管理器中查看端口信息。若接线无误，系统会识\n别出 Console 配置线所对应的 COM 口。\nC. 打开 PuTTY 工具，填写当前识别到的 COM 端口号，设置波特率为 115200；\n如果是 664U 设备，请将波特率改为 1500000；\n确认无误后，点击 “Open” 打开串口连接。\n3、通过 Putty 工具配置 IP 参数\nA. 通过 PuTTY 成功连接设备后，按回车进入登录界面，输入默认账号密码：root（该账号\n密码与设备网页端登录密码一致），输入以下命令：\nsh wan 查询当前设备 IP\nB.接着输入以下三个命令，把设备 wan 口修改为 DHCP 模式，并保存重启设备：\nset wanip ip dhcp 设置 wan 口为动态获取 IP 模式\nsa 保存当前配置\nre 重启让设备自动获取 IP\n等待设备重启约 2 分钟，期间模块指示灯会全部亮起后熄灭，表示设备启动完成。\nC. 重启完成后，在 PuTTY 界面按回车，重新输入账号密码登录；登录后，输入命令 sh wan\n查看设备当前获取到的 IP 地址。\n在浏览器输入查询到的 IP 地址访问到设备页面\nD. 如果需要固定 IP 地址，则登录设备页面后，在 网关设置->网络设置 页面，切换为静态\nIP，配置 IP 地址完成后，点击“确定”按钮。"
       },
       {
-        "title": "Console口配置IP（推荐）",
+        "title": "二、通过电脑以太网口配置IP（推荐）",
         "level": 2,
-        "page": null,
-        "text": "配置前设备的连接步骤：\n将SK设备的WAN口网线连接到路由器的LAN口；\n插上电源线，确保设备正常通电；\n使用SK设备的console口配置线将设备连接到电脑的usb口，用于配置参数。\n\n下载 SK 设备驱动 和 Putty 工具（下载链接见上方）\n下载驱动完成后，解压到当前下载路径，打开解压出来的文件夹，双击SETUP.EXE安装驱动\n\n驱动安装完成后，可在设备管理器中查看端口信息。若接线无误，系统会识别出 Console 配置线所对应的 COM 口。\n\nC. 打开 PuTTY 工具，填写当前识别到的 COM 端口号，设置波特率为 115200；\n如果是 664U 设备，请将波特率改为 1500000；\n确认无误后，点击 “Open” 打开串口连接。\n\n通过Putty工具配置IP参数\nA. 通过 PuTTY 成功连接设备后，按回车进入登录界面，输入默认账号密码：root（该账号密码与设备网页端登录密码一致），输入以下命令：\nsh wan 查询当前设备IP\n\nB.接着输入以下三个命令，把设备wan口修改为DHCP模式，并保存重启设备：\nset wanip ip dhcp 设置wan口为动态获取IP模式\nsa 保存当前配置\nre 重启让设备自动获取IP\n等待设备重启约 2 分钟，期间模块指示灯会全部亮起后熄灭，表示设备启动完成。\n重启完成后，在 PuTTY 界面按回车，重新输入账号密码登录；登录后，输入命令 sh wan 查看设备当前获取到的 IP 地址。\n\n在浏览器输入查询到的IP地址访问到设备页面\n\n如果需要固定IP地址，则登录设备页面后，在 网关设置->网络设置 页面，切换为静态IP，配置IP地址完成后，点击“确定”按钮。\n\n接着进入 系统设置->保存重启 页面,点击保存重启，使配置生效，重启完成后，即可使用配置后的 IP 地址访问设备页面。"
+        "page": 6,
+        "text": "接着进入 系统设置->保存重启 页面,点击保存重启，使配置生效，重启完成后，即可使用配\n置后的 IP 地址访问设备页面。\n二、通过电脑以太网口配置 IP（推荐）\n适用于没有 console 配置线，只有网线和电脑，需要访问设备页面。\n1、配置前设备的连接步骤：\nA.将 SK 设备的 WAN 口网线连接到电脑的以太网口；\nB. 插上电源线，确保设备正常通电；\n2、在电脑以太网口添加一个 192.168.1.x 段的静态 IP 地址\n首先在电脑右下角找到网络连接图标\n右键点击，选择“打开网络和 Internet 设置”\n选择“更改适配器选项”\n右键点击以太网，选择属性打开\n注意要连 wifi\n选中“Internet 协议版本 4 (TCP/IPv4)”,点击属性，添加一个 192.168.1.x 段的静态 IP 地址，\n接着点击两次确定后，添加网段就完成了。\n3、通过 http://192.168.1.10 访问设备页面，输入默认账号密码 root 即可访问。\n4、如果需将修改设备 IP 修改为与路由器相同的网段，则登录设备页面后，在 网关设置->\n网络设置 页面，配置 IP 地址完成后，点击“确定”按钮。\n接着进入 系统设置->保存重启 页面,点击保存，使配置生效。\n随后将 “Internet 协议版本 4 (TCP/IPv4)” 的设置恢复为自动获取 IP 地址，以便电脑通过\n网线正常获取网络地址。"
       },
       {
-        "title": "通过电脑以太网口配置IP（推荐）",
+        "title": "三、连接到路由器配置IP",
         "level": 2,
-        "page": null,
-        "text": "适用于没有console配置线，只有网线和电脑，需要访问设备页面。\n1、配置前设备的连接步骤：\nA.将SK设备的WAN口网线连接到电脑的以太网口；\nB. 插上电源线，确保设备正常通电；\n在电脑以太网口添加一个 192.168.1.x 段的静态 IP 地址\n首先在电脑右下角找到网络连接图标\n\n右键点击，选择“打开网络和Internet设置”\n\n选择“更改适配器选项”\n\n右键点击以太网，选择属性打开\n注意要连wifi\n选中“Internet协议版本4 (TCP/IPv4)”,点击属性，添加一个 192.168.1.x 段的静态 IP 地址，接着点击两次确定后，添加网段就完成了。\n\n3、通过http://192.168.1.10 访问设备页面，输入默认账号密码root即可访问。\n\n4、如果需将修改设备IP修改为与路由器相同的网段，则登录设备页面后，在 网关设置->网络设置 页面，配置IP地址完成后，点击“确定”按钮。\n\n接着进入 系统设置->保存重启 页面,点击保存，使配置生效。\n\n随后将 “Internet 协议版本 4 (TCP/IPv4)” 的设置恢复为自动获取IP地址，以便电脑通过网线正常获取网络地址。\n\n之后将网线连接回路由器，接着断电重启sk设备，重启完成后，就可以使用配置的IP访问设备页面。"
-      },
-      {
-        "title": "连接到路由器配置IP",
-        "level": 2,
-        "page": null,
-        "text": "1、配置前设备的连接步骤：\nA.将SK设备的WAN口网线连接到路由器的LAN口；\nB. 插上电源线，确保设备正常通电；\n2、在原有的IP网段上加上192.168.1.X的网段\n首先在电脑右下角找到网络连接图标\n\n右键点击，选择“打开网络和Internet设置”\n\n选择“更改适配器选项”\n\n右键点击以太网，选择属性打开\n\n选中“Internet协议版本4 (TCP/IPv4)”,点击属性，点击高级选项，添加一个 192.168.1.x 段的静态 IP 地址，接着点击三次确定后，添加网段就完成了。\n\n添加192.168.1.x的网段完成后，就可以使用http://192.168.1.10访问设备页面，进行修改IP等操作。\n\n随后将 “Internet 协议版本 4 (TCP/IPv4)” 的设置恢复为自动获取IP地址，以便电脑通过网线正常获取网络地址。"
+        "page": 11,
+        "text": "之后将网线连接回路由器，接着断电重启 sk 设备，重启完成后，就可以使用配置的 IP 访问\n设备页面。\n三、连接到路由器配置 IP\n1、配置前设备的连接步骤：\nA.将 SK 设备的 WAN 口网线连接到路由器的 LAN 口；\nB. 插上电源线，确保设备正常通电；\n2、在原有的 IP 网段上加上 192.168.1.X 的网段\n首先在电脑右下角找到网络连接图标\n右键点击，选择“打开网络和 Internet 设置”\n选择“更改适配器选项”\n右键点击以太网，选择属性打开\n选中“Internet 协议版本 4 (TCP/IPv4)”,点击属性，点击高级选项，添加一个 192.168.1.x 段\n的静态 IP 地址，接着点击三次确定后，添加网段就完成了。\n添加 192.168.1.x 的网段完成后，就可以使用 http://192.168.1.10 访问设备页面，进行\n修改 IP 等操作。\n随后将 “Internet 协议版本 4 (TCP/IPv4)” 的设置恢复为自动获取 IP 地址，以便电脑通过\n网线正常获取网络地址。"
       }
     ]
   },
   {
-    "file": "SK Device HTTP-USSD API.docx",
+    "file": "http-ussd-api-en.pdf",
     "id": "http-ussd-api-en",
     "title": "SK Device HTTP-USSD API",
     "lang": "en",
     "sections": [
       {
-        "title": "SK Device HTTP-USSD API.docx",
+        "title": "第 1 页 / Page 1",
         "level": 1,
-        "page": null,
-        "text": "Application will send a HTTP GET request to the device, device will return HTTP 200 OK response to the application.\nRequest describe\nRequest URL\nhttp://host[:port]/goip_send_ussd.html\nhost: device IP address\nport: web port，default is 80，(Optional)\nURL\nParameter name DescribedefaultRequiredusernameUsernameNoYespasswordPasswordNOYesportWhich port to send ussd(begin with port 1)NOYesussdUssd command codeNOYestimeouttimeout（second）120No\nResponse describe:\nUssd HTTP response 200OK，and json data format return to the program.\nContent-Type\nUse json data corresponding Content-Type value application/json\nMessage body\nMessage body is Json data format, the property is as follow:\nPropertyDescribeDefaultRequiredcodeReturn code，0 means successNOYesreasonReason describeNOYesrespUssd command responseNOYesmax-portSpecify the max portNOYesportMeans available portNOYes\nNotes： 1,3-6,8,10 means port 1，3，4，5，6，8，10 available。\nReturn code\nReturn codeDescribe0Success or OK1Username or password wrong2Port parameter wrong3No ussd parameter 4Have incomplete USSD request5SIM not resisted6timeout\nExample:\nHTTP Link：\nhttp://192.168.1.67/goip_send_ussd.html?username=root&password=root&port=5&ussd=123，Click this link，or via java program to send.\nFirst example show how to send ussd\nGET /goip_send_ussd.html?username=root&password=root&port=5&ussd=123 HTTP/ 1.1\nAccept: */*\nAccept-Language: zh-CN\nUser-Agent: Mozilla/4.0\nHost: 192.168.1.67\nConnection: Close\nResponse information as follow：\nHTTP/1.1 200 OK\nServer: Rapid Logic/1.1\nPragma: no-cache\nCache-Control: no-cache\nContent-Type: application/json;charset=utf-8\nContent-Length: 56\n{code:0,reason:”OK”,resp:”your balance is 50.00$”}\nSecond example show how to get the available port\nGET /goip_send_ussd.html?username=root&password=root HTTP/1.1\nAccept: */*\nAccept-Language: zh-CN\nUser-Agent: Mozilla/4.0\nHost: 192.168.1.67\nConnection: Close\nResponse information as follow：\nHTTP/1.1 200 OK\nServer: Rapid Logic/1.1\nPragma: no-cache\nCache-Control: no-cache\nContent-Type: application/json;charset=utf-8\nContent-Length: 56\n{code:2,reason:”invalid param port”,max-port:16,port:”1,2,4-16”}\nNotes: # will be ignore by the browser, it need to replace by %23"
+        "page": 1,
+        "text": "Application will send a HTTP GET request to the device, device will return HTTP 200 OK\nresponse to the application.\n1. Request describe\n2.1 Request URL\nhttp://host[:port]/goip_send_ussd.html\nhost: device IP address\nport: web port，default is 80，(Optional)\n2.2 URL\nParameter name Describe default Required\nusername Username No Yes\npassword Password NO Yes\nport Which port to send ussd(begin with port 1) NO Yes\nussd Ussd command code NO Yes\ntimeout timeout（second） 120 No\n2. Response describe:\nUssd HTTP response 200OK，and json data format return to the program.\n3.1 Content-Type\nUse json data corresponding Content-Type value application/json\n3.2 Message body\nMessage body is Json data format, the property is as follow:"
+      },
+      {
+        "title": "第 2 页 / Page 2",
+        "level": 1,
+        "page": 2,
+        "text": "Property Describe Default Required\ncode Return code，0 means success NO Yes\nreason Reason describe NO Yes\nresp Ussd command response NO Yes\nmax-port Specify the max port NO Yes\nport Means available port NO Yes\nNotes： 1,3-6,8,10 means port 1，3，4，5，6，8，10 available。\n3.3 Return code\nReturn code Describe\n0 Success or OK\n1 Username or password wrong\n2 Port parameter wrong\n3 No ussd parameter\n4 Have incomplete USSD request\n5 SIM not resisted\n6 timeout\n3. Example:\n4. HTTP Link：\n5. http://192.168.1.67/goip_send_ussd.html?username=root&password=root&port=5&ussd=1\n23，Click this link，or via java program to send.\n4.1 First example show how to send ussd\nGET /goip_send_ussd.html?username=root&password=root&port=5&ussd=123 HTTP/ 1.1\nAccept: */*\nAccept-Language: zh-CN\nUser-Agent: Mozilla/4.0\nHost: 192.168.1.67"
+      },
+      {
+        "title": "第 3 页 / Page 3",
+        "level": 1,
+        "page": 3,
+        "text": "Connection: Close\nResponse information as follow：\nHTTP/1.1 200 OK\nServer: Rapid Logic/1.1\nPragma: no-cache\nCache-Control: no-cache\nContent-Type: application/json;charset=utf-8\nContent-Length: 56\n{code:0,reason:”OK”,resp:”your balance is 50.00$”}\n4.2 Second example show how to get the available port\nGET /goip_send_ussd.html?username=root&password=root HTTP/1.1\nAccept: */*\nAccept-Language: zh-CN\nUser-Agent: Mozilla/4.0\nHost: 192.168.1.67\nConnection: Close\nResponse information as follow：\nHTTP/1.1 200 OK\nServer: Rapid Logic/1.1\nPragma: no-cache\nCache-Control: no-cache\nContent-Type: application/json;charset=utf-8\nContent-Length: 56\n{code:2,reason:”invalid param port”,max-port:16,port:”1,2,4-16”}"
+      },
+      {
+        "title": "第 4 页 / Page 4",
+        "level": 1,
+        "page": 4,
+        "text": "Notes: # will be ignore by the browser, it need to replace by %23"
       }
     ]
   },
   {
-    "file": "SK gateway sets each SIP extension number to be as.docx",
+    "file": "sip-extension-en.pdf",
     "id": "sip-extension-en",
     "title": "SK Gateway SIP 分机号设置",
     "lang": "en",
     "sections": [
       {
-        "title": "SK gateway sets each SIP extension number to be as.docx",
+        "title": "第 1 页 / Page 1",
         "level": 1,
-        "page": null,
-        "text": "SK gateway sets each SIP extension number to be assigned a unique port, realizing one-to-one inbound and outbound calls\nIn the “sip settings” page, enable “Route By From”.\n2. Fill in the sip extension number to be bound in the “Phone Number” field\n\nfill in the “hot-line” in the same sip extension number, save and reboot the sk gateway"
+        "page": 1,
+        "text": "SK gateway sets each SIP extension number to be\nassigned a unique port, realizing one-to-one inbound\nand outbound calls\n1. In the “sip settings” page, enable “Route By From”.\n2. Fill in the sip extension number to be bound in the “Phone Number” field\n3. fill in the “hot-line” in the same sip extension number, save and reboot the sk\ngateway"
       }
     ]
   },
   {
-    "file": "ETMS API.docx",
+    "file": "etms-api-en.pdf",
     "id": "etms-api-en",
     "title": "ETMS API",
     "lang": "en",
@@ -1065,8 +1077,8 @@
       {
         "title": "设备用户api",
         "level": 1,
-        "page": null,
-        "text": "添加api： {\"type\":\"add\", \"name\":\"**\", \"pwd\":\"***\", \"parent_name\",\"不必填\", \"customize\":\"不必填\", \"remarks\":\"不必填\"}\n删除api： {\"type\":\"delete\", \"id\":**, \"name\":\"**\"} 备注：id，name有一个必须有值\n修改api： {\"type\":\"modify\", \"id\":**, \"name\":\"**\",} 备注：id，name， mac有一个必须有值，支持修改的字段 \"customize\"，\"reg_expries\"，\"port_allocation_mode\"， \"port_hold_time\"\"http_img_port\"，\"upload_cdr\"，\"upload_sms\"，\"updata_call_status\"，\"upload_media\"，\"timing_start_date\"，\"remarks\""
+        "page": 1,
+        "text": "设备用户 api\n添加 api： {\"type\":\"add\", \"name\":\"**\", \"pwd\":\"***\", \"parent_name\",\"不必填\",\n\"customize\":\"不必填\", \"remarks\":\"不必填\"}\n删除 api： {\"type\":\"delete\", \"id\":**, \"name\":\"**\"} 备注：id，name 有一个必须有值\n修改 api： {\"type\":\"modify\", \"id\":**, \"name\":\"**\",} 备注：id，name， mac 有一个必须\n有值，支持修改的字段 \"customize\"，\"reg_expries\"，\"port_allocation_mode\"，\n\"port_hold_time\"\"http_img_port\"，\"upload_cdr\"，\"upload_sms\"，\"updata_call_status\"，\n\"upload_media\"，\"timing_start_date\"，\"remarks\""
       }
     ]
   }

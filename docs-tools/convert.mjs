@@ -1,20 +1,25 @@
 /**
  * 构建期手册转换器（开发工具，不属于扩展运行时）。
  *
- * 输入：../文档 下的 PDF / DOCX 手册（清单见 MANUALS）。
- * 输出：../skyline-page-assistant/core/docs-data.js（UMD 纯数据模块）。
+ * 输入（清单见 MANUALS）：
+ * - ../文档 下的原生 PDF 手册；
+ * - converted/ 下由 export-docx-pdf.ps1 从 DOCX 导出的 PDF（Word COM，中间产物不入库）。
+ * 输出：
+ * - ../skyline-page-assistant/core/docs-data.js（UMD 纯数据模块：目录 + 检索文本 + 页码）；
+ * - ../skyline-page-assistant/manuals/*.pdf（全部原件随扩展打包）。
  *
  * 用法：
  *   cd docs-tools
- *   npm install        # 仅开发期需要 pdfjs-dist + mammoth
+ *   npm install                    # 仅开发期需要 pdfjs-dist
+ *   # 有 DOCX 更新时先运行 export-docx-pdf.ps1（需要本机 Word / 兼容 COM 软件）
  *   npm run convert
  *
  * 设计约束：
+ * - 全部文档统一走 PDF 管线：每节都带真实页码，文档中心点击即跳原件 `#page=N`。
  * - 文本提取、章节划分全部在这里完成；扩展运行时只做检索与渲染，零解析、零网络。
  * - PDF 章节优先取自带书签大纲（outline），没有大纲时退化为“每页一节”。
- * - DOCX 用 mammoth 转 HTML 后按 <h1>-<h6> 切章节；无标题则全文一节。
  * - 旧版 .doc（非 docx）无法解析，跳过并警告。
- * - 图片不提取；PDF 原件可由扩展打包后用浏览器自带阅读器打开（与本文本数据互补）。
+ * - 图片不提取进检索文本；图表/截图以打包的 PDF 原件为准。
  */
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -22,43 +27,34 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const INPUT_DIR = path.resolve(HERE, '..', '文档');
+const CONVERTED_DIR = path.resolve(HERE, 'converted');
 const OUTPUT_FILE = path.resolve(HERE, '..', 'skyline-page-assistant', 'core', 'docs-data.js');
-/* PDF 原件随扩展打包：文档中心“查看原件”用浏览器自带阅读器打开（图表/截图可见），
-   DOCX 不打包（浏览器无法直接渲染，以转换后的文本为准）。 */
+/* PDF 原件随扩展打包：目录/检索命中用浏览器自带阅读器打开 `#page=N`（图表/截图可见）。 */
 const MANUALS_OUT_DIR = path.resolve(HERE, '..', 'skyline-page-assistant', 'manuals');
 
-/** 手册清单：id 供模块摘要与文档中心引用，lang 用于按面板语言排序（不过滤）。 */
+/**
+ * 手册清单：id 供模块摘要与文档中心引用，lang 用于按面板语言排序（不过滤）。
+ * file = 打包到 manuals/ 的文件名（DOCX 转换件用短名，URL 友好）；
+ * source = 实际读取的 PDF 路径（相对 docs-tools）。
+ */
 const MANUALS = [
-  { file: 'SK系列语音网关说明书.pdf', id: 'voice-manual-cn', title: 'SK 系列语音网关说明书', lang: 'zh' },
-  { file: 'SKYLINE SK Gateway User Manual.pdf', id: 'user-manual-en', title: 'SKYLINE SK Gateway User Manual', lang: 'en' },
-  { file: 'SKYLINE-Gateway-HTTP-API2.4.0-CN.pdf', id: 'http-api-cn', title: 'SKYLINE 网关 HTTP API 2.4.0（中文）', lang: 'zh' },
-  { file: 'SKYLINE Gateway HTTP APIV2.4.0-EN.pdf', id: 'http-api-en', title: 'SKYLINE Gateway HTTP API 2.4.0 (EN)', lang: 'en' },
-  { file: 'sk设备电源适配器相关参数.pdf', id: 'power-adapter-cn', title: 'SK 设备电源适配器相关参数', lang: 'zh' },
-  { file: 'SK设备配置IP访问设备页面.docx', id: 'ip-access-cn', title: 'SK 设备配置 IP 访问设备页面', lang: 'zh' },
-  { file: 'SK Device HTTP-USSD API.docx', id: 'http-ussd-api-en', title: 'SK Device HTTP-USSD API', lang: 'en' },
-  { file: 'SK gateway sets each SIP extension number to be as.docx', id: 'sip-extension-en', title: 'SK Gateway SIP 分机号设置', lang: 'en' },
-  { file: 'ETMS API.docx', id: 'etms-api-en', title: 'ETMS API', lang: 'en' }
+  { file: 'SK系列语音网关说明书.pdf', source: '../文档/SK系列语音网关说明书.pdf', id: 'voice-manual-cn', title: 'SK 系列语音网关说明书', lang: 'zh' },
+  { file: 'SKYLINE SK Gateway User Manual.pdf', source: '../文档/SKYLINE SK Gateway User Manual.pdf', id: 'user-manual-en', title: 'SKYLINE SK Gateway User Manual', lang: 'en' },
+  { file: 'SKYLINE-Gateway-HTTP-API2.4.0-CN.pdf', source: '../文档/SKYLINE-Gateway-HTTP-API2.4.0-CN.pdf', id: 'http-api-cn', title: 'SKYLINE 网关 HTTP API 2.4.0（中文）', lang: 'zh' },
+  { file: 'SKYLINE Gateway HTTP APIV2.4.0-EN.pdf', source: '../文档/SKYLINE Gateway HTTP APIV2.4.0-EN.pdf', id: 'http-api-en', title: 'SKYLINE Gateway HTTP API 2.4.0 (EN)', lang: 'en' },
+  { file: 'sk设备电源适配器相关参数.pdf', source: '../文档/sk设备电源适配器相关参数.pdf', id: 'power-adapter-cn', title: 'SK 设备电源适配器相关参数', lang: 'zh' },
+  { file: 'ip-access-cn.pdf', source: 'converted/ip-access-cn.pdf', id: 'ip-access-cn', title: 'SK 设备配置 IP 访问设备页面', lang: 'zh' },
+  { file: 'http-ussd-api-en.pdf', source: 'converted/http-ussd-api-en.pdf', id: 'http-ussd-api-en', title: 'SK Device HTTP-USSD API', lang: 'en' },
+  { file: 'sip-extension-en.pdf', source: 'converted/sip-extension-en.pdf', id: 'sip-extension-en', title: 'SK Gateway SIP 分机号设置', lang: 'en' },
+  { file: 'etms-api-en.pdf', source: 'converted/etms-api-en.pdf', id: 'etms-api-en', title: 'ETMS API', lang: 'en' }
 ];
 
 function cleanText(text) {
   return String(text || '')
-    .replace(/ /g, ' ')
+    .replace(/ /g, ' ')
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-}
-
-function decodeHtml(text) {
-  return String(text || '')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, '&');
-}
-
-function stripHtml(html) {
-  return cleanText(decodeHtml(String(html || '').replace(/<[^>]+>/g, '')));
 }
 
 /* ---------- PDF ---------- */
@@ -129,7 +125,7 @@ async function extractPdf(filePath) {
     })
     .filter((section) => section.text);
 
-  // 连续同标题同层级的页合并为一节，阅读与检索以“章节”为单位而不是单页。
+  // 连续同标题同层级的页合并为一节，目录与检索以“章节”为单位而不是单页。
   const merged = [];
   for (const section of perPage) {
     const last = merged[merged.length - 1];
@@ -142,72 +138,35 @@ async function extractPdf(filePath) {
   return merged;
 }
 
-/* ---------- DOCX ---------- */
-
-async function extractDocx(filePath) {
-  const mammoth = (await import('mammoth')).default;
-  const { value: html } = await mammoth.convertToHtml({ path: filePath });
-  const sections = [];
-  let current = { title: '', level: 1, page: null, text: '' };
-
-  // 轻量按块解析：只识别标题与段落/表格块，不引 DOM 依赖。
-  const blocks = String(html).match(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>|<p[^>]*>[\s\S]*?<\/p>|<table[^>]*>[\s\S]*?<\/table>|<li[^>]*>[\s\S]*?<\/li>/g) || [];
-  function flush() {
-    const text = cleanText(current.text);
-    if (text) sections.push({ ...current, title: current.title || sections[0]?.title || '', text });
-    current = { title: '', level: 1, page: null, text: '' };
-  }
-  for (const block of blocks) {
-    const heading = block.match(/^<h([1-6])[^>]*>/);
-    if (heading) {
-      flush();
-      current = { title: stripHtml(block), level: Number(heading[1]), page: null, text: '' };
-    } else {
-      current.text += `${stripHtml(block)}\n`;
-    }
-  }
-  flush();
-
-  if (!sections.length) return [];
-  if (sections.length === 1 && !sections[0].title) {
-    sections[0].title = path.basename(filePath);
-  }
-  // 首个标题之前的前言块没有标题时，用第一节标题兜底，保证目录树不为空。
-  for (const section of sections) {
-    if (!section.title) section.title = sections.find((s) => s.title)?.title || path.basename(filePath);
-  }
-  return sections;
-}
-
 /* ---------- 主流程 ---------- */
 
 async function main() {
   const docs = [];
+  await mkdir(MANUALS_OUT_DIR, { recursive: true });
   for (const manual of MANUALS) {
-    const filePath = path.join(INPUT_DIR, manual.file);
+    const filePath = path.resolve(HERE, manual.source);
     process.stdout.write(`转换 ${manual.file} ... `);
     let sections;
-    if (/\.pdf$/i.test(manual.file)) {
+    try {
       sections = await extractPdf(filePath);
-    } else if (/\.docx$/i.test(manual.file)) {
-      sections = await extractDocx(filePath);
-    } else {
-      console.log('跳过（不支持的格式）');
+    } catch (error) {
+      if (manual.source.startsWith('converted/')) {
+        console.log(`跳过（${manual.source} 不存在或不可读，请先运行 export-docx-pdf.ps1）`);
+      } else {
+        console.log(`跳过（${error.message}）`);
+      }
       continue;
     }
     const chars = sections.reduce((sum, s) => sum + s.text.length, 0);
-    docs.push({ ...manual, sections });
-    if (/\.pdf$/i.test(manual.file)) {
-      await mkdir(MANUALS_OUT_DIR, { recursive: true });
-      await copyFile(filePath, path.join(MANUALS_OUT_DIR, manual.file));
-    }
+    docs.push({ file: manual.file, id: manual.id, title: manual.title, lang: manual.lang, sections });
+    await copyFile(filePath, path.join(MANUALS_OUT_DIR, manual.file));
     console.log(`${sections.length} 节，${chars} 字`);
   }
 
   const body = JSON.stringify(docs, null, 2);
   const output = `/* 本文件由 docs-tools/convert.mjs 生成，请勿手工编辑。
-   手册正文数据：章节标题 + 纯文本，运行时仅检索与渲染，零解析、零网络。
-   更新手册后运行：cd docs-tools && npm run convert */
+   手册目录 + 检索文本 + 原件页码，运行时仅检索与跳转，零解析、零网络。
+   更新手册后运行：cd docs-tools && npm run convert（DOCX 先运行 export-docx-pdf.ps1） */
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;

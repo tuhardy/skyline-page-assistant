@@ -280,20 +280,17 @@
       privacy: '仅本机处理',
       rebootGuide: '保存 / 重启',
       viewDocs: '设备文档中心',
-      subtitleDocs: '离线手册 · 面板内阅读',
+      subtitleDocs: '离线手册 · 目录检索 · 页码直达',
       groupDocs: '文档中心',
       tagDoc: '文档',
       docsSearchPh: '搜索手册全文（多关键词空格分隔）…',
       docsNoResult: '没有匹配的章节',
       docsEmpty: '文档库为空：请先运行 docs-tools 转换脚本生成手册数据。',
-      docsLibraryNote: '手册在构建期转换为离线数据，运行时无网络请求。',
+      docsLibraryNote: '点击章节或检索结果，在浏览器标签页打开原件对应页（离线 PDF，无网络）。',
       docsSectionCount: (n) => `${n} 个章节`,
       docsCharCount: (n) => `${Math.round(n / 1000)}k 字`,
       docsPage: (page) => `手册第 ${page} 页`,
-      docsReadFull: '查看完整章节 →',
-      docsOpenOriginal: '查看原件 PDF ↗',
-      docsBackResults: '← 返回检索结果',
-      docsBackLibrary: '← 返回文档列表',
+      docsReadFull: '打开手册对应页 ↗',
       docsToc: '章节目录',
       docsHitIn: (docTitle) => `出自《${docTitle}》`
     },
@@ -482,20 +479,17 @@
       privacy: 'Processed locally only',
       rebootGuide: 'Save / Reboot',
       viewDocs: 'Document Center',
-      subtitleDocs: 'Offline manuals · in-panel reading',
+      subtitleDocs: 'Offline manuals · TOC & search · page jumps',
       groupDocs: 'Documents',
       tagDoc: 'Docs',
       docsSearchPh: 'Search full text (space-separated terms)…',
       docsNoResult: 'No matching sections',
       docsEmpty: 'Library is empty: run the docs-tools converter to generate manual data first.',
-      docsLibraryNote: 'Manuals are converted to offline data at build time; no network requests at runtime.',
+      docsLibraryNote: 'Click a section or search hit to open the original PDF at that page in a browser tab (fully offline).',
       docsSectionCount: (n) => `${n} sections`,
       docsCharCount: (n) => `${Math.round(n / 1000)}k chars`,
       docsPage: (page) => `Manual page ${page}`,
-      docsReadFull: 'Read full section →',
-      docsOpenOriginal: 'Open original PDF ↗',
-      docsBackResults: '← Back to results',
-      docsBackLibrary: '← Back to library',
+      docsReadFull: 'Open manual page ↗',
       docsToc: 'Contents',
       docsHitIn: (docTitle) => `From ${docTitle}`
     }
@@ -702,10 +696,6 @@
           .doc-hit strong { display: block; color: #1f3f6e; font-size: 12px; overflow-wrap: anywhere; }
           .doc-hit .doc-from { display: block; margin-top: 1px; color: #2b579a; font-size: 10.5px; overflow-wrap: anywhere; }
           .doc-hit .doc-snippet { display: block; margin-top: 3px; color: #444; font-size: 11.5px; line-height: 1.5; overflow-wrap: anywhere; }
-          .doc-reader-h { margin-bottom: 6px; padding: 6px 8px; border: 1px solid #5480c3; background: #fff; }
-          .doc-reader-h strong { display: block; color: #1f3f6e; font-size: 13px; overflow-wrap: anywhere; }
-          .doc-reader-h .doc-meta { display: block; margin-top: 2px; color: #6b7a89; font-size: 10.5px; }
-          .doc-reader-text { padding: 8px 10px; border: 1px solid #b9cbe4; background: #fff; color: #222; font-size: 12px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
           .doc-note { margin: 2px 0 8px; color: blue; font-size: 11px; }
           .footer { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 8px; }
           .privacy { margin: 0; color: #718096; font-size: 10px; }
@@ -939,8 +929,6 @@
       this.docsWorkspace = this.shadow.getElementById('docs-workspace');
       this.docsSearch = this.shadow.getElementById('docs-search');
       this.docsContent = this.shadow.getElementById('docs-content');
-      // 文档中心状态：null = 库/检索视图；{docId, sectionIndex, fromQuery} = 阅读视图。
-      this.docsReader = null;
       this.docsQuery = '';
       this.eimsPreviewButton = this.shadow.getElementById('eims-preview-button');
       this.eimsPreviewSection = this.shadow.getElementById('eims-preview');
@@ -981,7 +969,6 @@
       this.shadow.getElementById('docs-back-modules').addEventListener('click', () => this.emit('onBackModules'));
       this.docsSearch.addEventListener('input', () => {
         this.docsQuery = this.docsSearch.value || '';
-        this.docsReader = null;
         this.renderDocs();
       });
       this.shadow.getElementById('eims-locate').addEventListener('click', () => this.emit('onEimsStep', this.eimsStep));
@@ -1761,7 +1748,7 @@
 
     /* 文档中心视图：主动打开（功能表 / 扇形 / 模块摘要链接），始终展开工作区，
        不受自动指导开关影响；不触碰设备页面，也不影响其他模块的预览状态。 */
-    showDocs(target = null) {
+    showDocs() {
       this.etmsActive = false;
       this.eimsActive = false;
       this.viewName = DOC_CENTER_ID;
@@ -1770,7 +1757,6 @@
       this.etmsWorkspace.hidden = true;
       this.eimsWorkspace.hidden = true;
       this.docsWorkspace.hidden = false;
-      if (target) this.docsReader = { docId: target.docId, sectionIndex: target.sectionIndex, fromQuery: false };
       this.renderViewTitle();
       this.renderSubtitle();
       this.renderRebootReminders();
@@ -1778,21 +1764,26 @@
       this.setWsVisible(true);
     }
 
+    /* 模块摘要“查看完整章节”：直接打开原件对应页，不切换面板视图。 */
     openDocSection(docId, sectionIndex) {
-      this.docsQuery = '';
-      this.docsSearch.value = '';
-      this.showDocs({ docId, sectionIndex });
+      const api = this.docsApi();
+      const doc = api ? api.getDoc(docId) : null;
+      const section = doc && doc.sections[sectionIndex];
+      this.openManual(docId, section ? section.page : null);
     }
 
-    /* PDF 原件随扩展打包（manuals/），新标签页交给浏览器自带阅读器；
-       纯本地导航，无网络请求。DOCX 无原件入口，以转换文本为准。 */
-    openManualOriginal(docId) {
+    /* 全部手册统一为 PDF 原件（DOCX 已在构建期导出为 PDF），随扩展打包在 manuals/。
+       目录/检索/摘要命中都通过 `#page=N` 直达对应页，交给浏览器自带阅读器，纯本地无网络。
+       用命名窗口复用同一标签页，避免连点章节开一堆标签；不加 noopener——
+       它会把命名 target 当作 _blank 而失效（扩展同源页面，opener 风险可忽略）。 */
+    openManual(docId, page = null) {
       const api = this.docsApi();
       const doc = api ? api.getDoc(docId) : null;
       if (!doc || !/\.pdf$/i.test(doc.file)) return;
       if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.getURL) return;
-      const url = chrome.runtime.getURL(`manuals/${doc.file.split('/').map(encodeURIComponent).join('/')}`);
-      window.open(url, '_blank', 'noopener');
+      const file = doc.file.split('/').map(encodeURIComponent).join('/');
+      const anchor = Number.isInteger(page) && page > 0 ? `#page=${page}` : '';
+      window.open(chrome.runtime.getURL(`manuals/${file}`) + anchor, 'skyline-manual');
     }
 
     docsProfile() {
@@ -1806,10 +1797,6 @@
       if (this.docsSearch.value !== this.docsQuery) this.docsSearch.value = this.docsQuery;
       if (!api) {
         this.docsContent.appendChild(this.docsNote(T.docsEmpty));
-        return;
-      }
-      if (this.docsReader) {
-        this.renderDocReader(api, this.docsReader);
         return;
       }
       if (this.docsQuery.trim()) {
@@ -1864,10 +1851,7 @@
             button.type = 'button';
             button.className = 'doc-sec';
             button.textContent = section.page ? `${section.title}（${T.docsPage(section.page)}）` : section.title;
-            button.addEventListener('click', () => {
-              this.docsReader = { docId: doc.id, sectionIndex, fromQuery: false };
-              this.renderDocs();
-            });
+            button.addEventListener('click', () => this.openManual(doc.id, section.page || null));
             toc.appendChild(button);
           });
         });
@@ -1895,51 +1879,9 @@
         snippet.className = 'doc-snippet';
         snippet.textContent = hit.snippet;
         button.append(title, from, snippet);
-        button.addEventListener('click', () => {
-          this.docsReader = { docId: hit.docId, sectionIndex: hit.sectionIndex, fromQuery: true };
-          this.renderDocs();
-        });
+        button.addEventListener('click', () => this.openManual(hit.docId, hit.page || null));
         this.docsContent.appendChild(button);
       });
-    }
-
-    renderDocReader(api, reader) {
-      const T = this.T();
-      const doc = api.getDoc(reader.docId);
-      const section = doc && doc.sections[reader.sectionIndex];
-      if (!section) {
-        this.docsReader = null;
-        this.renderDocs();
-        return;
-      }
-      const back = document.createElement('button');
-      back.type = 'button';
-      back.className = 'link-button back-button';
-      back.textContent = reader.fromQuery && this.docsQuery.trim() ? T.docsBackResults : T.docsBackLibrary;
-      back.addEventListener('click', () => {
-        this.docsReader = null;
-        this.renderDocs();
-      });
-      const header = document.createElement('div');
-      header.className = 'doc-reader-h';
-      const title = document.createElement('strong');
-      title.textContent = section.title;
-      const meta = document.createElement('span');
-      meta.className = 'doc-meta';
-      meta.textContent = doc.title + (section.page ? ` · ${T.docsPage(section.page)}` : '');
-      header.append(title, meta);
-      if (/\.pdf$/i.test(doc.file) && typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL) {
-        const original = document.createElement('button');
-        original.type = 'button';
-        original.className = 'link-button';
-        original.textContent = T.docsOpenOriginal;
-        original.addEventListener('click', () => this.openManualOriginal(doc.id));
-        header.appendChild(original);
-      }
-      const body = document.createElement('div');
-      body.className = 'doc-reader-text';
-      body.textContent = section.text;
-      this.docsContent.append(back, header, body);
     }
 
     setPage(mode, controls) {

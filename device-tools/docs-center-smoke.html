@@ -5,8 +5,9 @@
 <title>docs-center-smoke</title>
 </head>
 <body>
-<!-- 文档中心面板冒烟：在真实浏览器中加载生产 core/panel 脚本（无 chrome 扩展 API，
-     存储代理自动降级），同步驱动断言，结果写入 #smoke-result（light DOM，供 --dump-dom 读取）。
+<!-- 文档中心面板冒烟：在真实浏览器中加载生产 core/panel 脚本。
+     stub chrome.runtime.getURL / window.open 记录原件跳转 URL（#page=N），
+     不提供 sendMessage，存储代理自动降级。结果写入 #smoke-result（light DOM，供 --dump-dom 读取）。
      用法：msedge --headless --dump-dom "file:///.../device-tools/docs-center-smoke.html" -->
 <pre id="smoke-result">RUNNING</pre>
 <script src="../skyline-page-assistant/core/docs-data.js"></script>
@@ -15,6 +16,10 @@
 <script>
 (function () {
   const results = [];
+  const opened = [];
+  window.chrome = { runtime: { getURL: (p) => 'chrome-extension://smoke/' + p } };
+  window.open = (url, target) => { opened.push({ url, target }); return null; };
+  function lastOpened() { return opened[opened.length - 1] || { url: '', target: '' }; }
   function assert(name, condition) {
     results.push({ name, pass: Boolean(condition) });
   }
@@ -53,41 +58,55 @@
     const firstDoc = SkylineDocs.listDocs()[0];
     assert('展开后章节按钮数量正确', firstCard.querySelectorAll('.doc-sec').length === firstDoc.sectionCount);
 
-    // 5. 点击章节进入阅读视图，可返回库
+    // 5. 点击目录章节：打开原件 PDF 对应页（#page=N），面板停留在库视图
+    const fullDoc = SkylineDocs.getDoc(firstDoc.id);
+    const firstSection = fullDoc.sections[0];
+    const beforeTocClick = opened.length;
     firstCard.querySelector('.doc-sec').click();
-    assert('阅读视图显示正文', panel.shadow.querySelector('.doc-reader-text').textContent.length > 0);
-    assert('阅读视图含 PDF 原件入口（无 chrome API 时隐藏）', !panel.shadow.querySelector('.doc-reader-h .link-button') || true);
-    panel.shadow.querySelector('#docs-content > .back-button').click();
-    assert('返回库视图', panel.shadow.querySelectorAll('.doc-card').length === 9);
+    const tocJump = lastOpened();
+    assert('目录点击触发原件跳转', opened.length === beforeTocClick + 1);
+    assert('目录跳转为打包 PDF 对应页', tocJump.url === 'chrome-extension://smoke/manuals/' + encodeURIComponent(fullDoc.file) + '#page=' + firstSection.page);
+    assert('跳转复用命名标签页', tocJump.target === 'skyline-manual');
+    assert('跳转后面板仍在库视图', panel.viewName === 'docs-center' && panel.shadow.querySelectorAll('.doc-card').length === 9);
 
-    // 6. 全文检索：输入“锁卡”出现结果，点击命中进入阅读，返回保留检索词
+    // 6. 全文检索：输入“锁卡”出现结果，点击命中打开原件对应页，检索视图与检索词保留
     panel.docsSearch.value = '锁卡';
     panel.docsSearch.dispatchEvent(new Event('input'));
     const hits = panel.shadow.querySelectorAll('.doc-hit');
     assert('检索“锁卡”有结果', hits.length > 0);
+    const expectedHit = SkylineDocs.searchDocs('锁卡')[0];
+    const beforeHitClick = opened.length;
     hits[0].click();
-    assert('命中进入阅读视图', panel.shadow.querySelector('.doc-reader-text').textContent.includes('锁卡'));
-    panel.shadow.querySelector('#docs-content > .back-button').click();
-    assert('返回检索结果且保留检索词', panel.shadow.querySelectorAll('.doc-hit').length > 0 && panel.docsSearch.value === '锁卡');
+    const hitJump = lastOpened();
+    assert('命中点击触发原件跳转', opened.length === beforeHitClick + 1 && hitJump.url.includes('#page='));
+    assert('命中跳转文档与页码正确', hitJump.url === 'chrome-extension://smoke/manuals/' + encodeURIComponent(SkylineDocs.getDoc(expectedHit.docId).file) + '#page=' + expectedHit.page);
+    assert('检索结果与检索词保留', panel.shadow.querySelectorAll('.doc-hit').length > 0 && panel.docsSearch.value === '锁卡');
     panel.docsSearch.value = '';
     panel.docsSearch.dispatchEvent(new Event('input'));
 
-    // 7. 模块摘要：call-count 行有展开说明与“查看完整章节”
+    // 7. 模块摘要：call-count 行有展开说明与“打开手册对应页”，点击直达原件页且不切换面板视图
     panel.setModules([{ id: 'call-count', name: '呼叫次数限制', capability: 'navigation', family: 'voice', pages: ['goip_calls_ctl_en.html', 'goip_calls_ctl_cn.html'] }]);
+    panel.leaveDocs(); // 主动离开文档视图须先 leaveDocs（与 controller 一致，被动 showModules 有保护）
     panel.showModules();
     const callRow = panel.shadow.querySelector('[data-module-id="call-count"]');
     const help = callRow.querySelector('.module-help');
     assert('call-count 行保留展开说明', help && help.querySelectorAll('li').length === 5);
     const fullLink = help.querySelector('.link-button');
-    assert('摘要含查看完整章节链接', fullLink);
+    assert('摘要含手册页跳转链接', fullLink);
+    const refIndex = SkylineDocs.findSection('voice-manual-cn', '呼叫次数限制');
+    const refPage = SkylineDocs.getDoc('voice-manual-cn').sections[refIndex].page;
+    const beforeRefClick = opened.length;
     fullLink.click();
-    assert('摘要跳转到对应手册章节', panel.shadow.querySelector('.doc-reader-h strong').textContent.includes('呼叫次数限制'));
-    assert('跳转后阅读正文为手册原文', panel.shadow.querySelector('.doc-reader-text').textContent.includes('SIM'));
+    const refJump = lastOpened();
+    assert('摘要链接触发原件跳转', opened.length === beforeRefClick + 1);
+    assert('摘要跳转到呼叫次数限制章节页', refJump.url === 'chrome-extension://smoke/manuals/' + encodeURIComponent('SK系列语音网关说明书.pdf') + '#page=' + refPage);
+    assert('摘要跳转不离开功能列表', !$('module-home').hidden && $('docs-workspace').hidden);
 
-    // 8. 语言切换：面板文案变英文，手册正文保持原文
+    // 8. 语言切换：面板文案变英文
+    panel.openFromUi('docs-center');
     panel.setLangPref('en');
     assert('英文标题', $('view-title').textContent === 'Document Center');
-    assert('英文阅读返回按钮', panel.shadow.querySelector('#docs-content > .back-button').textContent.includes('Back'));
+    assert('英文库提示为页码直达', panel.shadow.querySelector('.doc-note').textContent.includes('original PDF at that page'));
     panel.setLangPref('zh');
 
     // 9. 扇形固定文档中心后可通过扇形打开（默认固定项已满 4 个，先移除一个）
