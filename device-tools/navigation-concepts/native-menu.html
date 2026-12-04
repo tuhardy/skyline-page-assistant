@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>原生菜单助手</title>
+  <link rel="stylesheet" href="concepts.css">
+</head>
+<body>
+<div class="page">
+  <header class="lab-header">
+    <div class="lab-heading">
+      <a class="lab-back" href="index.html">← 返回三种方案对比</a>
+      <h1 class="lab-title">不再复制菜单，直接增强它</h1>
+      <p class="lab-subtitle">设备原有菜单上的 ✦ 表示助手可用。悬停看说明，点击进入真实功能并展开指导；右下角保留常用功能入口。</p>
+    </div>
+    <span class="variant-chip">方案 C</span>
+  </header>
+  <nav class="concept-switcher" aria-label="切换原型">
+    <a href="dual.html">A + B · 可切换版</a>
+    <a href="drawer.html">A · 情境抽屉</a>
+    <a href="inspector.html">B · 共享说明卡</a>
+    <a href="native-menu.html" aria-current="page">C · 原生菜单助手</a>
+  </nav>
+  <div class="stage-toolbar">
+    <div class="stage-legend">
+      <span class="legend-item"><span class="legend-mark">✦</span>支持助手</span>
+      <span>真实菜单直达</span>
+      <span>无独立功能清单</span>
+    </div>
+    <button class="reset-demo" type="button" data-reset-demo>重置演示</button>
+  </div>
+  <div class="demo-stage" id="demo-stage" data-concept="native">
+    <div data-device></div>
+    <div data-ui></div>
+    <div class="demo-toast" data-toast role="status" aria-live="polite" hidden></div>
+  </div>
+  <section class="observation">
+    <strong>这一页重点感受</strong>
+    <p>直接悬停左侧菜单项旁的 ✦，或点击菜单文字。整个设备页面没有第二层导航；需要搜索或不支持的功能时，使用右下 SKYLINE 圆形入口。</p>
+  </section>
+  <p class="prototype-disclaimer">交互原型 · 所有设备数据均为示例，不连接扩展后台，不读取或修改真实设备。</p>
+</div>
+<script src="concepts.js"></script>
+</body>
+</html>

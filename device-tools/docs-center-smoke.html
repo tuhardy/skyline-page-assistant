@@ -39,7 +39,8 @@
     // 2. 点击进入文档中心：工作区展开，其他视图隐藏
     panel.openFromUi('docs-center');
     assert('文档中心工作区可见', !$('docs-workspace').hidden && !panel.wsElement.hidden);
-    assert('home 与其他工作区隐藏', $('module-home').hidden && $('imei-workspace').hidden && $('etms-workspace').hidden && $('eims-workspace').hidden);
+    const docked = panel.isNavigationPinEffective();
+    assert('导航固定状态与视口一致且其他工作区隐藏', $('module-home').hidden === !docked && $('navigation-panel').hidden === !docked && $('imei-workspace').hidden && $('etms-workspace').hidden && $('eims-workspace').hidden);
     assert('标题为文档中心', $('view-title').textContent === '设备文档中心');
 
     // 3. 库视图：voice 设备显示 8 篇（etms-api-en 属 sms 被过滤），unknown 显示 9 篇
@@ -84,13 +85,13 @@
     panel.docsSearch.value = '';
     panel.docsSearch.dispatchEvent(new Event('input'));
 
-    // 7. 模块摘要：call-count 行有展开说明与“打开手册对应页”，点击直达原件页且不切换面板视图
+    // 7. 模块摘要：call-count 共享说明卡保留手册摘要与“打开手册对应页”，点击直达且不切换视图
     panel.setModules([{ id: 'call-count', name: '呼叫次数限制', capability: 'navigation', family: 'voice', pages: ['goip_calls_ctl_en.html', 'goip_calls_ctl_cn.html'] }]);
     panel.leaveDocs(); // 主动离开文档视图须先 leaveDocs（与 controller 一致，被动 showModules 有保护）
     panel.showModules();
-    const callRow = panel.shadow.querySelector('[data-module-id="call-count"]');
-    const help = callRow.querySelector('.module-help');
-    assert('call-count 行保留展开说明', help && help.querySelectorAll('li').length === 5);
+    panel.previewModule('call-count');
+    const help = $('preview-help');
+    assert('call-count 共享说明卡保留手册摘要', help && !help.hidden && help.querySelectorAll('li').length === 5);
     const fullLink = help.querySelector('.link-button');
     assert('摘要含手册页跳转链接', fullLink);
     const refIndex = SkylineDocs.findSection('voice-manual-cn', '呼叫次数限制');

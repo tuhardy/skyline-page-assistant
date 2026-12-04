@@ -5,6 +5,7 @@ const PROFILE_KEY = 'skyline.device-profile.preferences';
 const PROFILE_PREFERENCES = ['auto', 'sms', 'voice'];
 const UI_PREFS_KEY = 'skyline.ui.preferences';
 const UI_LANGS = ['auto', 'zh', 'en'];
+const UI_LAYOUTS = ['drawer', 'inspector'];
 const REBOOT_REMINDER_KEY = 'skyline.reboot.reminders';
 const REBOOT_REMINDER_MODULES = ['imei', 'etms-registration', 'eims-settings'];
 
@@ -21,8 +22,8 @@ chrome.action.onClicked.addListener((tab) => {
 // Pending records never include ETMS/EIMS passwords; only non-secret readback facts are stored.
 // Keep preferences behind a fixed-key broker. The only accepted values are
 // auto/sms/voice; device credentials, menus and configuration are never stored.
-// UI preferences are equally narrow: fan pin ids, a language choice and the
-// auto-open-guidance toggle only.
+// UI preferences are equally narrow: fan pin ids, language, auto-open guidance,
+// the navigation layout and whether the left navigation stays docked.
 function sanitizeUiPrefs(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const pinned = Array.isArray(value.pinned)
@@ -30,7 +31,9 @@ function sanitizeUiPrefs(value) {
     : [];
   const lang = UI_LANGS.includes(value.lang) ? value.lang : 'auto';
   const autoGuide = typeof value.autoGuide === 'boolean' ? value.autoGuide : true;
-  return { pinned, lang, autoGuide };
+  const layout = UI_LAYOUTS.includes(value.layout) ? value.layout : 'drawer';
+  const navPinned = typeof value.navPinned === 'boolean' ? value.navPinned : true;
+  return { pinned, lang, autoGuide, layout, navPinned };
 }
 
 // 保存重启提醒只记录由真实 Submit 触发过的模块 id；来源取自真实 sender，

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>共享说明卡</title>
+  <link rel="stylesheet" href="concepts.css">
+</head>
+<body>
+<div class="page">
+  <header class="lab-header">
+    <div class="lab-heading">
+      <a class="lab-back" href="index.html">← 返回三种方案对比</a>
+      <h1 class="lab-title">位置不变，只让每行变轻</h1>
+      <p class="lab-subtitle">右侧仍是功能列表，所有行共用左侧这一张说明卡。没有逐行展开，也没有忽隐忽现的鼠标提示。</p>
+    </div>
+    <span class="variant-chip">方案 B</span>
+  </header>
+  <nav class="concept-switcher" aria-label="切换原型">
+    <a href="dual.html">A + B · 可切换版</a>
+    <a href="drawer.html">A · 情境抽屉</a>
+    <a href="inspector.html" aria-current="page">B · 共享说明卡</a>
+    <a href="native-menu.html">C · 原生菜单助手</a>
+  </nav>
+  <div class="stage-toolbar">
+    <div class="stage-legend">
+      <span class="legend-item"><i class="legend-dot"></i>改动最小</span>
+      <span>共享说明卡</span>
+      <span>点击功能名直达</span>
+    </div>
+    <button class="reset-demo" type="button" data-reset-demo>重置演示</button>
+  </div>
+  <div class="demo-stage" id="demo-stage" data-concept="inspector">
+    <div data-device></div>
+    <div data-ui></div>
+    <div class="demo-toast" data-toast role="status" aria-live="polite" hidden></div>
+  </div>
+  <section class="observation">
+    <strong>这一页重点感受</strong>
+    <p>逐行悬停或按方向键移动焦点，说明卡只更新内容、不跳动位置。点击功能名后说明卡和列表一起切换为指导；返回后继续浏览。</p>
+  </section>
+  <p class="prototype-disclaimer">交互原型 · 所有设备数据均为示例，不连接扩展后台，不读取或修改真实设备。</p>
+</div>
+<script src="concepts.js"></script>
+</body>
+</html>

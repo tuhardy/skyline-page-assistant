@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>情境抽屉导航</title>
+  <link rel="stylesheet" href="concepts.css">
+</head>
+<body>
+<div class="page">
+  <header class="lab-header">
+    <div class="lab-heading">
+      <a class="lab-back" href="index.html">← 返回三种方案对比</a>
+      <h1 class="lab-title">左抽屉，右侧一张情境面板</h1>
+      <p class="lab-subtitle">左侧导航默认固定，进入功能后仍保留列表，可以直接连续切换右侧指导；点击「已固定」可取消并恢复自动收起。</p>
+    </div>
+    <span class="variant-chip">方案 A</span>
+  </header>
+  <nav class="concept-switcher" aria-label="切换原型">
+    <a href="dual.html">A + B · 可切换版</a>
+    <a href="drawer.html" aria-current="page">A · 情境抽屉</a>
+    <a href="inspector.html">B · 共享说明卡</a>
+    <a href="native-menu.html">C · 原生菜单助手</a>
+  </nav>
+  <div class="stage-toolbar">
+    <div class="stage-legend">
+      <span class="legend-item"><i class="legend-dot"></i>单行 34px</span>
+      <span>悬停预览</span>
+      <span>固定后连续切换</span>
+    </div>
+    <button class="reset-demo" type="button" data-reset-demo>重置演示</button>
+  </div>
+  <div class="demo-stage drawer-is-open" id="demo-stage" data-concept="drawer">
+    <div data-device></div>
+    <div data-ui></div>
+    <div class="demo-toast" data-toast role="status" aria-live="polite" hidden></div>
+  </div>
+  <section class="observation">
+    <strong>这一页重点感受</strong>
+    <p>左侧默认已固定，直接依次点击 EIMS 注册和其他功能：左栏与搜索条件保持不动，右侧直接切换指导。点击「已固定」取消后，恢复点击即收起。</p>
+  </section>
+  <p class="prototype-disclaimer">交互原型 · 所有设备数据均为示例，不连接扩展后台，不读取或修改真实设备。</p>
+</div>
+<script src="concepts.js"></script>
+</body>
+</html>

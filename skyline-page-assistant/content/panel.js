@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  /* 界面偏好：固定扇形项 + 语言 + 自动指导开关，走 background 固定键代理，只存这三项。 */
+  /* 界面偏好：扇形项 + 语言 + 自动指导 + 导航布局/固定状态，走 background 固定键代理。 */
   const UI_PREFS_KEY = 'skyline.ui.preferences';
   const REBOOT_REMINDER_KEY = 'skyline.reboot.reminders';
   const REBOOT_REMINDER_MODULES = ['imei', 'etms-registration', 'eims-settings'];
@@ -27,7 +27,7 @@
   }
 
   /* 模块手册摘要已迁移到 core/docs.js（MODULE_SUMMARIES，含文档中心章节引用）；
-     功能表行的“展开说明”与“查看完整章节”统一从 SkylineDocs 读取。 */
+     共享说明卡的摘要与“查看完整章节”统一从 SkylineDocs 读取。 */
   const DOC_CENTER_ID = 'docs-center';
 
   /* 视图层展示元数据：模块在设备真实菜单里的位置、扇形短标签和一句话说明。
@@ -145,11 +145,25 @@
       profileDetecting: '自动：识别中',
       searchPh: '搜索功能…',
       noMatch: '没有匹配的功能',
-      homeNote: '仅 IMEI / ETMS / EIMS 在确认后代操作；行尾 ＋ 把功能固定到扇形。',
+      homeNote: '悬停查看说明，点击进入功能；行尾 ＋ 固定到扇形。',
       autoGuideLabel: '自动弹出指导',
       autoGuideDesc: '进入功能页时自动展开指导面板；关闭后点右下角圆形手动打开。',
+      layoutLabel: '导航布局',
+      layoutDrawer: '左侧抽屉',
+      layoutInspector: '右侧列表',
+      navPin: '固定',
+      navPinned: '已固定',
+      navPinTitle: '取消固定：进入指导后自动收起左侧导航',
+      navUnpinTitle: '固定导航：进入指导后保留左侧列表，方便连续切换',
+      navPinNarrow: '已记住固定偏好，宽屏下生效；窄屏暂时自动收起',
+      drawerHandle: '功能导航',
+      modulePreviewTitle: '功能说明',
+      previewOpen: '进入功能',
+      previewOpenDocs: '打开文档中心',
+      previewHint: '悬停只查看说明，点击后才打开真实功能。',
+      manualSummary: '手册摘要',
+      closePreview: '关闭功能说明',
       helpSummary: '填写说明与隐私',
-      moduleHelpSummary: '展开说明',
       tagAct: '代操作',
       tagNav: '仅导航',
       tagLoc: '仅定位',
@@ -344,11 +358,25 @@
       profileDetecting: 'Auto: detecting',
       searchPh: 'Search modules…',
       noMatch: 'No matching modules',
-      homeNote: 'Only IMEI / ETMS / EIMS act after confirmation; ＋ pins a row to the fan.',
+      homeNote: 'Hover for details, click to open; ＋ pins a module to the fan.',
       autoGuideLabel: 'Auto-open guidance',
       autoGuideDesc: 'Open the guide panel when entering a function page; when off, open it from the round button.',
+      layoutLabel: 'Navigation layout',
+      layoutDrawer: 'Left drawer',
+      layoutInspector: 'Right list',
+      navPin: 'Pin',
+      navPinned: 'Pinned',
+      navPinTitle: 'Unpin: collapse the left navigation when a guide opens',
+      navUnpinTitle: 'Pin: keep the left list open for continuous guide switching',
+      navPinNarrow: 'Pin preference saved; effective on wide screens, auto-collapsed here',
+      drawerHandle: 'Modules',
+      modulePreviewTitle: 'Module details',
+      previewOpen: 'Open module',
+      previewOpenDocs: 'Open Document Center',
+      previewHint: 'Hover only previews details; click to open the real module.',
+      manualSummary: 'Manual summary',
+      closePreview: 'Close module details',
       helpSummary: 'Form guidance & privacy',
-      moduleHelpSummary: 'More details',
       tagAct: 'Assisted',
       tagNav: 'Navigate',
       tagLoc: 'Locate',
@@ -535,7 +563,11 @@
       this.viewName = 'home';
       this.pageModule = null;
       this.lastProfile = null;
-      this.uiPrefs = { pinned: [...DEFAULT_PINNED], lang: 'auto', autoGuide: true };
+      this.uiPrefs = { pinned: [...DEFAULT_PINNED], lang: 'auto', autoGuide: true, layout: 'drawer', navPinned: true };
+      this.previewModuleId = null;
+      this.previewVisible = true;
+      this.guideVisible = false;
+      this.navForceOpen = false;
       this.lang = this.detectPageLang();
       this.rebootReminderModules = [];
       this.dismissedRebootCards = new Set();
@@ -545,6 +577,7 @@
 
       this.host = document.createElement('div');
       this.host.id = 'skyline-page-assistant-host';
+      this.host.dataset.layout = this.uiPrefs.layout;
       this.shadow = this.host.attachShadow({ mode: 'open' });
       this.shadow.innerHTML = `
         <style>
@@ -567,18 +600,37 @@
           [hidden] { display: none !important; }
           .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-          /* ===== 工作区（设备 infoBox 皮肤） ===== */
-          .ws { position: absolute; top: 16px; right: 16px; z-index: 3; width: 320px; max-width: calc(100vw - 32px); pointer-events: auto; }
-          .ws-hdr { display: flex; align-items: center; justify-content: space-between; min-height: 24px; padding-left: 8px; padding-right: 2px; border-radius: 4px 4px 0 0; background: #3061AC; color: #fff; font-size: 13px; font-weight: 600; }
+          /* ===== 双布局工作区（设备 infoBox 皮肤） =====
+             #ws 只负责整体显隐；导航、共享说明和指导是三个独立表面。
+             默认左导航固定，右侧面板在说明与指导之间切换；右侧列表模式则左右互换。 */
+          .workspace-layer { display: contents; }
+          .assistant-panel { position: absolute; top: 16px; z-index: 3; display: flex; flex-direction: column; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); pointer-events: auto; }
+          .navigation-panel { bottom: 16px; left: 16px; width: 264px; }
+          .preview-panel { right: 16px; width: 320px; }
+          .guide-panel { right: 16px; width: 340px; }
+          :host([data-layout="inspector"]) .navigation-panel { right: 16px; left: auto; width: 280px; }
+          :host([data-layout="inspector"]) .preview-panel { right: auto; left: 16px; }
+          .ws-hdr { display: flex; flex: none; align-items: center; justify-content: space-between; min-height: 26px; padding-left: 8px; padding-right: 2px; border-radius: 4px 4px 0 0; background: #3061AC; color: #fff; font-size: 13px; font-weight: 600; }
           .ws-hdr .ttl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
           .ws-hright { display: flex; align-items: center; gap: 2px; flex: none; }
           .ws-lang { font-size: 11px; font-weight: 400; }
           .ws-lang a { padding: 0 2px; color: #c8dcf4; text-decoration: none; cursor: pointer; }
           .ws-lang a.on { color: #fff; font-weight: 700; text-decoration: underline; }
+          .ws-lang a:focus-visible { outline: 1px solid #fff; outline-offset: 1px; }
           .ws-lang i { color: #7f9cc9; font-style: normal; }
           .hbtn { width: 22px; height: 22px; padding: 0; border: 0; color: #fff; background: transparent; font-size: 14px; font-weight: 600; line-height: 1; }
           .hbtn:hover { background: rgba(255,255,255,.16); }
-          .body { max-height: calc(100vh - 148px); padding: 10px; overflow-y: auto; border: 1px solid #5480c3; border-top: none; background: #f9f9f9; }
+          .hbtn:focus-visible, .layout-button:focus-visible, .nav-pin:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+          .body { min-height: 0; padding: 10px; overflow-y: auto; border: 1px solid #5480c3; border-top: none; background: #f9f9f9; }
+          .navigation-panel .body { flex: 1; }
+          .layout-bar { display: flex; align-items: center; gap: 5px; margin-bottom: 7px; }
+          .layout-switch { display: inline-flex; flex: 1; min-width: 0; border: 1px solid #7491b5; background: #fff; }
+          .layout-button { flex: 1; min-width: 0; min-height: 23px; padding: 2px 5px; border: 0; background: #fff; color: #536176; font-size: 10.5px; white-space: nowrap; }
+          .layout-button[aria-pressed="true"] { background: #2b579a; color: #fff; }
+          .nav-pin { flex: none; min-width: 42px; height: 25px; padding: 2px 6px; border: 1px solid #2b579a; border-radius: 2px; background: #fff; color: #2b579a; font-size: 10.5px; }
+          .nav-pin[aria-pressed="true"] { background: #2b579a; color: #fff; font-weight: 600; }
+          :host([data-layout="inspector"]) .nav-pin { display: none; }
+          .drawer-handle { position: absolute; top: 40%; left: 0; z-index: 4; width: 32px; min-height: 92px; padding: 9px 6px; border: 1px solid #274f8d; border-left: 0; border-radius: 0 4px 4px 0; background: #2b579a; color: #fff; box-shadow: 2px 4px 10px rgba(20,50,90,.2); font-size: 11px; letter-spacing: .12em; writing-mode: vertical-rl; pointer-events: auto; }
 
           /* 首页：设备类型 + 搜索 + 菜单镜像功能表 */
           .d-type { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; padding: 5px 8px; border: 1px solid #5480c3; background: #fff; font-size: 12px; }
@@ -594,27 +646,24 @@
           .d-search input:focus { outline: 1px solid #2b579a; }
           .d-notice { margin-bottom: 6px; padding: 4px 8px; border: 1px solid #dcc288; background: #faf3e0; color: #7a5b16; font-size: 11.5px; }
           .d-nomatch { padding: 10px 8px; border: 1px dashed #b9cbe4; background: #fff; color: #6b7a89; font-size: 12px; text-align: center; }
-          .d-grp { margin-bottom: 8px; }
+          .d-grp { margin-bottom: 7px; }
           .d-grp-h { display: flex; justify-content: space-between; align-items: baseline; height: 20px; line-height: 20px; padding: 0 8px; border-radius: 3px 3px 0 0; background: #3061AC; color: #fff; font-size: 11.5px; font-weight: 600; }
           .d-grp-h .cnt { color: #c8dcf4; font-size: 10.5px; font-weight: 400; }
           .d-grp-b { border: 1px solid #5480c3; border-top: none; background: #fff; }
-          .d-row { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 8px; border-top: 1px solid #dce6f2; cursor: pointer; }
+          .d-row { display: flex; align-items: center; height: 34px; min-height: 34px; border-top: 1px solid #dce6f2; }
           .d-row:first-child { border-top: none; }
-          .d-row:hover { background: #eef4fb; }
-          .d-row.active { background: #dbe7f7; }
-          .d-row .tx { flex: 1; min-width: 0; }
-          .d-row strong { display: block; color: #1f3f6e; font-size: 12.5px; font-weight: 600; }
-          .d-row .ds { display: block; margin-top: 1px; overflow: hidden; color: #6b7a89; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-          .d-row .path { color: #2b579a; }
-          .d-row .d-desc { display: block; margin-top: 2px; color: #444; font-size: 11px; line-height: 1.45; }
-          .d-row.has-help { align-items: flex-start; }
-          .d-row.has-help > .d-tag, .d-row.has-help > .d-add { margin-top: 2px; }
-          .d-tag { flex: none; padding: 1px 6px; border: 1px solid; border-radius: 2px; font-size: 10.5px; }
+          .d-row:hover, .d-row:focus-within, .d-row.previewing { background: #eef4fb; }
+          .d-row.active { background: #dbe7f7; box-shadow: inset 3px 0 #2b579a; }
+          .d-open { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; height: 100%; padding: 3px 4px 3px 7px; border: 0; background: transparent; text-align: left; }
+          .d-open:focus-visible { outline: 2px solid #2b579a; outline-offset: -2px; }
+          .d-row strong { flex: 1; min-width: 0; overflow: hidden; color: #1f3f6e; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+          .d-tag { flex: none; padding: 0 4px; border: 1px solid; border-radius: 2px; font-size: 9.5px; line-height: 16px; }
           .d-tag.act { color: #1c5c34; border-color: #9cc7ab; background: #e9f5ec; }
           .d-tag.nav { color: #5d6b7a; border-color: #c3ccd5; background: #f2f5f8; }
           .d-tag.loc { color: #7a5b16; border-color: #dcc288; background: #faf3e0; }
-          .d-add { display: flex; flex: none; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 1.2px solid #2b579a; border-radius: 50%; background: #fff; color: #2b579a; font-size: 13px; line-height: 1; }
+          .d-add { display: flex; flex: none; align-items: center; justify-content: center; width: 20px; height: 20px; margin-right: 5px; padding: 0; border: 1.2px solid #2b579a; border-radius: 50%; background: #fff; color: #2b579a; font-size: 13px; line-height: 1; }
           .d-add:hover { transform: scale(1.12); }
+          .d-add:focus-visible { outline: 2px solid #2b579a; outline-offset: 1px; }
           .d-add.pinned { background: #2b579a; color: #fff; }
           .module-note { margin: 2px 0 0; color: blue; font-size: 11px; }
           .d-set { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 8px; border: 1px solid #b9cbe4; background: #fff; }
@@ -661,11 +710,15 @@
           .form-help summary:hover { background: #eef4fb; }
           .form-help summary:focus-visible { outline: 1px solid #2b579a; outline-offset: -2px; }
           .form-help .notice { margin: 0; padding: 6px 8px 8px; border-top: 1px solid #e3ecf6; }
-          .d-row .module-help { margin: 3px 0 0; }
-          .d-row .module-help summary { min-height: 20px; padding: 1px 6px; }
-          .d-row .module-help .notice { color: #444; }
-          .module-help ul { margin: 0; padding-left: 17px; }
-          .module-help li + li { margin-top: 3px; }
+          .preview-name { margin: 0 0 3px; color: #1f3f6e; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+          .preview-path { margin: 0 0 10px; color: #2b579a; font-size: 10.5px; line-height: 1.55; overflow-wrap: anywhere; }
+          .preview-desc { margin: 0 0 10px; color: #333; font-size: 12px; line-height: 1.6; }
+          .preview-label { display: block; margin: 10px 0 4px; color: #536176; font-size: 11px; font-weight: 600; }
+          .preview-help { margin-bottom: 10px; padding: 7px 9px; border: 1px solid #d5e0ee; background: #fff; }
+          .preview-help ul { margin: 0; padding-left: 17px; color: #444; font-size: 11.5px; line-height: 1.55; }
+          .preview-help li + li { margin-top: 4px; }
+          .preview-help .link-button { margin-top: 6px; }
+          .preview-hint { margin: 8px 0 0; color: #6b7a89; font-size: 10.5px; line-height: 1.5; text-align: center; }
           .primary { width: 100%; min-height: 26px; padding: 4px 10px; border: 1px solid #274f8d; border-radius: 2px; background: linear-gradient(#3a6cba,#2b57a0); color: #fff; font-size: 12px; font-weight: 600; }
           .secondary { width: 100%; min-height: 24px; margin-top: 6px; padding: 3px 10px; border: 1px solid #9aa5b1; border-radius: 2px; background: linear-gradient(#fdfdfd,#dfe3e8); color: #222; font-size: 12px; }
           .preview { margin-top: 8px; padding: 8px 10px; border: 1px solid #5480c3; background: #fff; }
@@ -737,25 +790,36 @@
           .fan-card .fc-desc { margin: 0 0 5px; color: #333; font-size: 12px; line-height: 1.5; }
           .fan-card .fc-cap { display: inline-block; padding: 1px 7px; border: 1px solid #9cc7ab; border-radius: 2px; background: #e9f5ec; color: #1c5c34; font-size: 11px; }
           @media (prefers-reduced-motion: reduce) { .fab, .fan-item { transition: none; } }
+          @media (max-width: 900px) {
+            .navigation-panel, :host([data-layout="inspector"]) .navigation-panel { inset: 8px; width: auto; max-width: none; }
+            .guide-panel { top: 8px; right: 8px; width: calc(100vw - 16px); max-width: none; max-height: calc(100vh - 16px); }
+            .preview-panel { display: none !important; }
+          }
           @media (max-width: 420px) {
-            .ws { top: 8px; right: 8px; width: calc(100vw - 16px); max-width: none; }
-            .body { max-height: calc(100vh - 128px); }
             .fab-zone { right: 16px; bottom: 16px; }
             .fan-card { right: 16px; bottom: 206px; }
+            .layout-button { font-size: 10px; }
           }
         </style>
-        <section class="ws" id="ws" aria-label="SKYLINE 页面助手" hidden>
+        <div class="workspace-layer" id="ws" hidden>
+        <section class="assistant-panel navigation-panel" id="navigation-panel" aria-label="SKYLINE 功能导航">
           <header class="ws-hdr">
-            <span class="ttl" id="view-title">功能导航</span>
-            <span class="sr-only" id="shell-subtitle">全局助手 · 顶层页面模式</span>
+            <span class="ttl" data-i18n="viewHome">功能导航</span>
             <span class="ws-hright">
-              <span class="ws-lang"><a id="lang-zh" class="on">中</a><i>|</i><a id="lang-en">EN</a></span>
-              <button class="hbtn" id="minimize" type="button" data-i18n-title="minimizeTitle" title="收起为圆形">－</button>
-              <button class="hbtn" id="hide" type="button" data-i18n-title="hideTitle" title="关闭（点击扩展图标可重新打开）">×</button>
+              <span class="ws-lang"><a id="nav-lang-zh" class="on" tabindex="0" role="button">中</a><i>|</i><a id="nav-lang-en" tabindex="0" role="button">EN</a></span>
+              <button class="hbtn" id="nav-minimize" type="button" data-i18n-title="minimizeTitle" title="收起为圆形">－</button>
+              <button class="hbtn" id="nav-hide" type="button" data-i18n-title="hideTitle" title="关闭（点击扩展图标可重新打开）">×</button>
             </span>
           </header>
-          <div class="body" id="assistant-body">
+          <div class="body" id="navigation-body">
             <section id="module-home">
+              <div class="layout-bar">
+                <div class="layout-switch" role="group" aria-label="导航布局">
+                  <button class="layout-button" type="button" data-layout-choice="drawer" data-i18n="layoutDrawer" aria-pressed="true">左侧抽屉</button>
+                  <button class="layout-button" type="button" data-layout-choice="inspector" data-i18n="layoutInspector" aria-pressed="false">右侧列表</button>
+                </div>
+                <button class="nav-pin" id="nav-pin" type="button" aria-pressed="true" data-i18n="navPinned">已固定</button>
+              </div>
               <div class="d-type"><span class="lb" data-i18n="typeLabel">设备类型</span><select id="profile-preference" aria-label="设备类型"><option value="auto" data-i18n="optAuto">自动</option><option value="sms" data-i18n="optSms">短信</option><option value="voice" data-i18n="optVoice">语音</option></select><span class="auto" id="profile-status" data-i18n="profileDetecting">自动：识别中</span></div>
               <div class="page-state"><span class="live" data-i18n="liveHome">已连接设备主页面</span><span id="module-page-value">请选择功能</span></div>
               <section class="reboot-box" id="reboot-center" aria-live="polite" hidden>
@@ -772,9 +836,37 @@
               <div class="d-notice" id="fan-notice" hidden></div>
               <div class="module-list" id="module-list"></div>
               <div class="d-nomatch" id="module-nomatch" data-i18n="noMatch" hidden>没有匹配的功能</div>
-              <p class="module-note" data-i18n="homeNote">仅 IMEI / ETMS / EIMS 在确认后代操作；行尾 ＋ 把功能固定到扇形。</p>
+              <p class="module-note" data-i18n="homeNote">悬停查看说明，点击进入功能；行尾 ＋ 固定到扇形。</p>
               <div class="d-set"><label class="d-switch"><input id="auto-guide" type="checkbox" checked><span class="sl"></span></label><span class="tx"><strong data-i18n="autoGuideLabel">自动弹出指导</strong><small data-i18n="autoGuideDesc">进入功能页时自动展开指导面板；关闭后点右下角圆形手动打开。</small></span></div>
             </section>
+            <div class="footer" id="navigation-footer"><p class="privacy" data-i18n="privacy">仅本机处理</p><button class="link-button" id="nav-reboot-guide" type="button" data-i18n="rebootGuide">保存 / 重启</button></div>
+          </div>
+        </section>
+        <aside class="assistant-panel preview-panel" id="module-preview" aria-label="功能说明" hidden>
+          <header class="ws-hdr">
+            <span class="ttl" data-i18n="modulePreviewTitle">功能说明</span>
+            <span class="ws-hright"><span class="d-tag nav" id="preview-tag"></span><button class="hbtn" id="preview-close" type="button" data-i18n-title="closePreview" title="关闭功能说明">×</button></span>
+          </header>
+          <div class="body">
+            <h2 class="preview-name" id="preview-name"></h2>
+            <p class="preview-path" id="preview-path"></p>
+            <p class="preview-desc" id="preview-desc"></p>
+            <div class="preview-help" id="preview-help" hidden></div>
+            <button class="primary" id="preview-open" type="button" data-i18n="previewOpen">进入功能</button>
+            <p class="preview-hint" data-i18n="previewHint">悬停只查看说明，点击后才打开真实功能。</p>
+          </div>
+        </aside>
+        <section class="assistant-panel guide-panel" id="guide-panel" aria-label="SKYLINE 页面助手" hidden>
+          <header class="ws-hdr">
+            <span class="ttl" id="view-title">功能导航</span>
+            <span class="sr-only" id="shell-subtitle">全局助手 · 顶层页面模式</span>
+            <span class="ws-hright">
+              <span class="ws-lang"><a id="lang-zh" class="on" tabindex="0" role="button">中</a><i>|</i><a id="lang-en" tabindex="0" role="button">EN</a></span>
+              <button class="hbtn" id="minimize" type="button" data-i18n-title="minimizeTitle" title="收起为圆形">－</button>
+              <button class="hbtn" id="hide" type="button" data-i18n-title="hideTitle" title="关闭（点击扩展图标可重新打开）">×</button>
+            </span>
+          </header>
+          <div class="body" id="assistant-body">
             <section class="workspace" id="imei-workspace" hidden>
             <button class="link-button back-button" id="back-modules" type="button" data-i18n="backModules">← 功能列表</button>
             <div class="page-state"><span class="live" data-i18n="liveImei">已连接真实页面</span><span id="mode-value" data-i18n="reading">正在读取…</span></div>
@@ -905,9 +997,11 @@
               <p class="reboot-storage-note" id="reboot-card-storage-note" data-i18n="rebootStorageNote" hidden></p>
             </section>
             <div class="result" id="result" role="status" aria-live="polite" hidden></div>
-            <div class="footer"><p class="privacy" data-i18n="privacy">仅本机处理</p><button class="link-button" id="reboot-guide" type="button" data-i18n="rebootGuide">保存 / 重启</button></div>
+            <div class="footer" id="guide-footer"><p class="privacy" data-i18n="privacy">仅本机处理</p><button class="link-button" id="reboot-guide" type="button" data-i18n="rebootGuide">保存 / 重启</button></div>
           </div>
         </section>
+        </div>
+        <button class="drawer-handle" id="drawer-handle" type="button" data-i18n="drawerHandle" hidden>功能导航</button>
         <div class="fan-card" id="fan-card" hidden>
           <div class="fc-hdr" id="fc-name"></div>
           <div class="fc-body"><p class="fc-desc" id="fc-desc"></p><span class="fc-cap" id="fc-cap"></span></div>
@@ -918,6 +1012,14 @@
 
       (document.body || document.documentElement).appendChild(this.host);
       this.wsElement = this.shadow.getElementById('ws');
+      this.navigationPanel = this.shadow.getElementById('navigation-panel');
+      this.navigationBody = this.shadow.getElementById('navigation-body');
+      this.navigationFooter = this.shadow.getElementById('navigation-footer');
+      this.guidePanel = this.shadow.getElementById('guide-panel');
+      this.guideFooter = this.shadow.getElementById('guide-footer');
+      this.previewPanel = this.shadow.getElementById('module-preview');
+      this.drawerHandle = this.shadow.getElementById('drawer-handle');
+      this.navPinButton = this.shadow.getElementById('nav-pin');
       this.fabZone = this.shadow.getElementById('fab-zone');
       this.fab = this.shadow.getElementById('fab');
       this.fabLabel = this.shadow.getElementById('fab-label');
@@ -956,17 +1058,55 @@
       this.autoGuideToggle = this.shadow.getElementById('auto-guide');
 
       this.shadow.getElementById('minimize').addEventListener('click', () => this.setWsVisible(false));
+      this.shadow.getElementById('nav-minimize').addEventListener('click', () => this.setWsVisible(false));
       this.shadow.getElementById('hide').addEventListener('click', () => this.toggle(false));
+      this.shadow.getElementById('nav-hide').addEventListener('click', () => this.toggle(false));
       this.shadow.getElementById('lang-zh').addEventListener('click', () => this.setLangPref('zh'));
       this.shadow.getElementById('lang-en').addEventListener('click', () => this.setLangPref('en'));
+      this.shadow.getElementById('nav-lang-zh').addEventListener('click', () => this.setLangPref('zh'));
+      this.shadow.getElementById('nav-lang-en').addEventListener('click', () => this.setLangPref('en'));
+      this.shadow.querySelectorAll('.ws-lang a').forEach((link) => {
+        link.addEventListener('keydown', (event) => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault();
+          link.click();
+        });
+      });
+      this.shadow.querySelectorAll('[data-layout-choice]').forEach((button) => {
+        button.addEventListener('click', () => this.setLayoutPref(button.dataset.layoutChoice));
+      });
+      this.navPinButton.addEventListener('click', () => this.setNavPinned(!this.uiPrefs.navPinned));
+      this.drawerHandle.addEventListener('click', () => {
+        this.navForceOpen = true;
+        this.syncLayout();
+      });
+      this.shadow.getElementById('preview-close').addEventListener('click', () => {
+        this.previewVisible = false;
+        this.syncLayout();
+      });
+      this.shadow.getElementById('preview-open').addEventListener('click', () => {
+        if (this.previewModuleId) this.openFromUi(this.previewModuleId);
+      });
       this.fab.addEventListener('click', () => {
         if (this.fabZone.classList.contains('open')) this.closeFan();
         else this.openFan();
       });
       this.moduleSearch.addEventListener('input', () => this.applyModuleFilter());
+      this.moduleSearch.addEventListener('keydown', (event) => {
+        const first = this.moduleList.querySelector('.d-row:not([style*="display: none"]) .d-open');
+        if ((event.key === 'ArrowDown' || event.key === 'Enter') && first) {
+          event.preventDefault();
+          if (event.key === 'Enter') first.click();
+          else first.focus();
+        } else if (event.key === 'Escape' && this.moduleSearch.value) {
+          this.moduleSearch.value = '';
+          this.applyModuleFilter();
+        }
+      });
       this.shadow.getElementById('locate').addEventListener('click', () => this.emit('onStep', this.step));
       this.shadow.getElementById('next-step').addEventListener('click', () => this.emit('onStep', Math.min(this.T().workflows[this.workflow].length, this.step + 1)));
       this.shadow.getElementById('reboot-guide').addEventListener('click', () => this.emit('onRebootGuide'));
+      this.shadow.getElementById('nav-reboot-guide').addEventListener('click', () => this.emit('onRebootGuide'));
       this.shadow.getElementById('reboot-card-locate').addEventListener('click', () => {
         if (this.viewName === 'eims-settings') this.emit('onEimsStep', 5);
         else this.emit('onRebootGuide');
@@ -993,8 +1133,6 @@
       this.profilePreference.addEventListener('change', () => this.emit('onProfileChange', this.profilePreference.value));
       this.autoGuideToggle.addEventListener('change', () => this.setAutoGuidePref(this.autoGuideToggle.checked));
       this.moduleList.addEventListener('click', (event) => {
-        // 说明区是行内独立控件：展开、收起或选择文字都不能触发真实菜单导航。
-        if (event.target.closest('.module-help')) return;
         const pin = event.target.closest('[data-pin]');
         if (pin) {
           event.stopPropagation();
@@ -1003,6 +1141,31 @@
         }
         const row = event.target.closest('[data-module-id]');
         if (row) this.openFromUi(row.dataset.moduleId);
+      });
+      this.moduleList.addEventListener('mouseover', (event) => {
+        const row = event.target.closest('[data-module-id]');
+        if (!row || row.contains(event.relatedTarget)) return;
+        this.previewModule(row.dataset.moduleId);
+      });
+      this.moduleList.addEventListener('focusin', (event) => {
+        const row = event.target.closest('[data-module-id]');
+        if (row) this.previewModule(row.dataset.moduleId);
+      });
+      this.moduleList.addEventListener('keydown', (event) => {
+        const current = event.target.closest('.d-open');
+        if (!current || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+        const buttons = [...this.moduleList.querySelectorAll('.d-row:not([style*="display: none"]) .d-open')];
+        const index = buttons.indexOf(current);
+        if (index < 0 || !buttons.length) return;
+        let next = index;
+        if (event.key === 'ArrowDown') next = Math.min(buttons.length - 1, index + 1);
+        if (event.key === 'ArrowUp') next = Math.max(0, index - 1);
+        if (event.key === 'Home') next = 0;
+        if (event.key === 'End') next = buttons.length - 1;
+        if (next !== index) {
+          event.preventDefault();
+          buttons[next].focus();
+        }
       });
       this.shadow.querySelectorAll('[data-workflow]').forEach((button) => {
         button.addEventListener('click', () => this.emit('onWorkflowChange', button.dataset.workflow));
@@ -1088,8 +1251,13 @@
       this._onDocumentClick = (event) => {
         if (this.fabZone.classList.contains('open') && event.target !== this.host) this.closeFan();
       };
+      this._onResize = () => {
+        this.navForceOpen = false;
+        this.syncLayout();
+      };
       document.addEventListener('keydown', this._onKeydown);
       document.addEventListener('click', this._onDocumentClick);
+      window.addEventListener('resize', this._onResize);
 
       this.applyLang();
       this.setWorkflow('single');
@@ -1147,6 +1315,8 @@
           this.uiPrefs.lang = value.lang;
         }
         if (typeof value.autoGuide === 'boolean') this.uiPrefs.autoGuide = value.autoGuide;
+        if (value.layout === 'drawer' || value.layout === 'inspector') this.uiPrefs.layout = value.layout;
+        if (typeof value.navPinned === 'boolean') this.uiPrefs.navPinned = value.navPinned;
         this.autoGuideToggle.checked = this.uiPrefs.autoGuide !== false;
         const nextLang = this.uiPrefs.lang === 'auto' ? this.detectPageLang() : this.uiPrefs.lang;
         if (nextLang !== this.lang) {
@@ -1155,11 +1325,18 @@
         }
         this.renderFan();
         this.refreshPinButtons();
+        this.syncLayout();
       }).catch(() => {});
     }
 
     saveUiPrefs() {
-      this.uiStorage('set', { pinned: [...this.uiPrefs.pinned], lang: this.uiPrefs.lang, autoGuide: this.uiPrefs.autoGuide !== false }).catch(() => {});
+      this.uiStorage('set', {
+        pinned: [...this.uiPrefs.pinned],
+        lang: this.uiPrefs.lang,
+        autoGuide: this.uiPrefs.autoGuide !== false,
+        layout: this.uiPrefs.layout,
+        navPinned: this.uiPrefs.navPinned !== false
+      }).catch(() => {});
     }
 
     uiStorage(action, value) {
@@ -1290,6 +1467,30 @@
       this.saveUiPrefs();
     }
 
+    setLayoutPref(layout) {
+      if (layout !== 'drawer' && layout !== 'inspector') return;
+      if (this.uiPrefs.layout === layout) return;
+      this.uiPrefs.layout = layout;
+      this.navForceOpen = false;
+      this.saveUiPrefs();
+      this.syncLayout();
+    }
+
+    setNavPinned(on) {
+      this.uiPrefs.navPinned = Boolean(on);
+      this.navForceOpen = false;
+      this.saveUiPrefs();
+      this.syncLayout();
+    }
+
+    canPinNavigation() {
+      return this.isMainPage && this.uiPrefs.layout === 'drawer' && window.innerWidth > 900;
+    }
+
+    isNavigationPinEffective() {
+      return this.uiPrefs.navPinned !== false && this.canPinNavigation();
+    }
+
     /* 语言切换只重渲染面板自有文案；controller 产生的业务消息保持原样。 */
     applyLang() {
       const T = this.T();
@@ -1308,6 +1509,8 @@
       this.fab.setAttribute('aria-label', T.fabAria);
       this.shadow.getElementById('lang-zh').classList.toggle('on', this.lang === 'zh');
       this.shadow.getElementById('lang-en').classList.toggle('on', this.lang === 'en');
+      this.shadow.getElementById('nav-lang-zh').classList.toggle('on', this.lang === 'zh');
+      this.shadow.getElementById('nav-lang-en').classList.toggle('on', this.lang === 'en');
       this.renderViewTitle();
       this.renderSubtitle();
       this.renderPageValue();
@@ -1335,6 +1538,7 @@
       if (this.eimsPlan) this.fillEimsPreview(this.eimsPlan);
       this.renderDocs();
       this.renderRebootReminders();
+      this.syncLayout();
       // 真实页面上的步骤徽标由 controller 持有，语言变化时通知其重绘。
       this.emit('onLangChange');
     }
@@ -1381,9 +1585,45 @@
       return module.name;
     }
 
+    syncLayout() {
+      if (!this.navigationPanel) return;
+      const T = this.T();
+      const drawer = this.uiPrefs.layout === 'drawer';
+      const pinned = this.isNavigationPinEffective();
+      this.host.dataset.layout = drawer ? 'drawer' : 'inspector';
+
+      // 指导期间只有固定的左侧抽屉保留导航；用户也可用左侧把手临时展开。
+      // 整体 #ws 的 hidden 继续保持原有语义，窄屏只临时取消固定效果，不改偏好。
+      const navAllowed = this.isMainPage && (!this.guideVisible || (drawer && (pinned || this.navForceOpen)));
+      this.navigationPanel.hidden = !navAllowed;
+      this.moduleHome.hidden = !navAllowed;
+      this.guidePanel.hidden = !this.guideVisible;
+      this.previewPanel.hidden = !this.isMainPage || this.guideVisible || !this.previewVisible || !this.previewModuleId;
+      this.drawerHandle.hidden = this.wsElement.hidden || !this.isMainPage || !drawer || !this.guideVisible || navAllowed;
+
+      // 状态消息跟随当前可见表面移动，保持原有 #result API 与业务文本不变。
+      const resultParent = this.guideVisible ? this.body : this.navigationBody;
+      const resultAnchor = this.guideVisible ? this.guideFooter : this.navigationFooter;
+      if (this.resultElement.parentElement !== resultParent) resultParent.insertBefore(this.resultElement, resultAnchor);
+
+      this.shadow.querySelectorAll('[data-layout-choice]').forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.layoutChoice === this.uiPrefs.layout));
+      });
+      this.shadow.querySelector('.layout-switch').setAttribute('aria-label', T.layoutLabel);
+      this.previewPanel.setAttribute('aria-label', T.modulePreviewTitle);
+      this.shadow.getElementById('preview-close').setAttribute('aria-label', T.closePreview);
+      this.navPinButton.textContent = this.uiPrefs.navPinned !== false ? T.navPinned : T.navPin;
+      this.navPinButton.setAttribute('aria-pressed', String(this.uiPrefs.navPinned !== false));
+      this.navPinButton.disabled = drawer && !this.canPinNavigation();
+      this.navPinButton.title = !this.canPinNavigation()
+        ? T.navPinNarrow
+        : (this.uiPrefs.navPinned !== false ? T.navPinTitle : T.navUnpinTitle);
+    }
+
     setWsVisible(visible) {
       this.wsElement.hidden = !visible;
       this.fabZone.classList.toggle('has-active', Boolean(visible));
+      this.syncLayout();
       if (!visible) {
         this.closeFan();
         // 工作区收起时，真实页面上的自动指导标记（高亮框/步骤徽标）一并清除。
@@ -1392,17 +1632,17 @@
     }
 
     isWorkspaceVisible() {
-      return !this.host.hidden && !this.wsElement.hidden;
+      return !this.host.hidden && !this.wsElement.hidden && this.guideVisible;
     }
 
-    /* 自动弹出指导开关：关闭后被动页面识别不再展开工作区（右下角圆形启动器仍在，
-       工作区内容照常静默就绪）；助手主动导航（controller 在真实菜单点击后调用
-       markExplicitOpen）或工作区本就已展开时不受影响。 */
+    /* 自动弹出指导开关：关闭后被动页面识别只准备内容，不展开右侧指导。
+       左侧导航是否打开与指导显隐分离；已经展开的指导在跨页面时仍保持。 */
     autoShowWorkspace() {
       const explicit = this.explicitOpenActive();
-      if (this.uiPrefs.autoGuide !== false || !this.wsElement.hidden || explicit) {
-        this.setWsVisible(true);
-      }
+      const keepVisibleGuide = !this.wsElement.hidden && this.guideVisible;
+      this.guideVisible = this.uiPrefs.autoGuide !== false || keepVisibleGuide || explicit;
+      if (this.guideVisible) this.setWsVisible(true);
+      else this.syncLayout();
     }
 
     /* 由 controller 在助手真实点击菜单链接、导航确实发生后调用；一次性生效，
@@ -1504,6 +1744,7 @@
         button.classList.toggle('pinned', on);
         button.textContent = on ? '✓' : '＋';
         button.title = on ? T.removeTitle : T.addTitle;
+        button.setAttribute('aria-label', button.title);
       });
     }
 
@@ -1571,7 +1812,7 @@
     renderModuleList() {
       const T = this.T();
       this.moduleList.replaceChildren();
-      const groupNames = { mobile: T.groupMobile, sms: T.groupSms, voice: T.groupVoice, sys: T.groupSys, other: T.groupOther };
+      const groupNames = { mobile: T.groupMobile, sms: T.groupSms, voice: T.groupVoice, sys: T.groupSys, docs: T.groupDocs, other: T.groupOther };
       const groups = new Map();
       this.modules.forEach((module) => {
         const meta = this.moduleMeta(module.id);
@@ -1600,6 +1841,9 @@
       });
       this.refreshPinButtons();
       this.applyModuleFilter();
+      this.renderPreview();
+      this.refreshModuleRows();
+      this.syncLayout();
     }
 
     buildModuleRow(module) {
@@ -1608,43 +1852,89 @@
       const tag = this.moduleTag(module.id);
       const name = this.moduleName(module);
       const path = meta ? (meta.path[this.lang] || meta.path.zh) : (module.pages[0] || '');
+      const helpApi = this.docsApi();
+      const help = helpApi ? helpApi.getModuleSummary(module.id) : null;
       const row = document.createElement('div');
       row.className = 'd-row';
       row.dataset.moduleId = module.id;
-      row.dataset.k = `${module.name} ${(meta && meta.name.en) || ''} ${(meta && meta.path.zh) || ''} ${(meta && meta.path.en) || ''} ${(meta && meta.label.zh) || ''} ${(meta && meta.label.en) || ''}`.toLowerCase();
+      row.dataset.k = [
+        module.name, meta && meta.name.en, meta && meta.path.zh, meta && meta.path.en,
+        meta && meta.label.zh, meta && meta.label.en, meta && meta.desc.zh, meta && meta.desc.en,
+        help && help.zh.join(' '), help && help.en.join(' ')
+      ].filter(Boolean).join(' ').toLowerCase();
       row.classList.toggle('active', module.id === this.activeModuleId);
-      const tx = document.createElement('div');
-      tx.className = 'tx';
+      row.classList.toggle('previewing', module.id === this.previewModuleId);
+      row.title = `${name} · ${path}`;
+
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'd-open';
+      const tagSpan = document.createElement('span');
+      tagSpan.className = `d-tag ${tag.className}`;
+      tagSpan.textContent = T[tag.labelKey];
       const strong = document.createElement('strong');
       strong.textContent = name;
-      const ds = document.createElement('span');
-      ds.className = 'ds';
-      const pathSpan = document.createElement('span');
-      pathSpan.className = 'path';
-      pathSpan.textContent = path;
-      ds.appendChild(pathSpan);
-      tx.append(strong, ds);
+      open.append(tagSpan, strong);
+
+      const pin = document.createElement('button');
+      pin.type = 'button';
+      pin.className = 'd-add';
+      pin.dataset.pin = module.id;
+      row.append(open, pin);
+      return row;
+    }
+
+    refreshModuleRows() {
+      this.moduleList.querySelectorAll('[data-module-id]').forEach((row) => {
+        row.classList.toggle('active', row.dataset.moduleId === this.activeModuleId);
+        row.classList.toggle('previewing', row.dataset.moduleId === this.previewModuleId);
+      });
+    }
+
+    previewModule(id) {
+      // 指导打开后，悬停导航只负责定位，不覆盖右侧当前步骤；点击才切换功能。
+      if (this.guideVisible || !this.moduleMeta(id)) return;
+      this.previewModuleId = id;
+      this.previewVisible = true;
+      this.renderPreview();
+      this.refreshModuleRows();
+      this.syncLayout();
+    }
+
+    renderPreview() {
+      const firstKnown = this.modules.find((item) => this.moduleMeta(item.id));
+      const available = this.moduleMeta(this.previewModuleId)
+        ? this.previewModuleId
+        : (this.moduleMeta(this.activeModuleId) ? this.activeModuleId : (firstKnown ? firstKnown.id : DOC_CENTER_ID));
+      this.previewModuleId = available;
+      const T = this.T();
+      const meta = this.moduleMeta(available);
+      const module = this.modules.find((item) => item.id === available) || { id: available, name: meta.name.zh, pages: [], capability: 'docs' };
+      const tag = this.moduleTag(available);
+      writeText(this.shadow.getElementById('preview-name'), this.moduleName(module));
+      writeText(this.shadow.getElementById('preview-path'), meta.path[this.lang] || meta.path.zh);
+      writeText(this.shadow.getElementById('preview-desc'), meta.desc[this.lang] || meta.desc.zh);
+      const previewTag = this.shadow.getElementById('preview-tag');
+      previewTag.className = `d-tag ${tag.className}`;
+      writeText(previewTag, T[tag.labelKey]);
+      writeText(this.shadow.getElementById('preview-open'), available === DOC_CENTER_ID ? T.previewOpenDocs : T.previewOpen);
+
+      const container = this.shadow.getElementById('preview-help');
+      container.replaceChildren();
       const helpApi = this.docsApi();
-      const help = helpApi ? helpApi.getModuleSummary(module.id) : null;
+      const help = helpApi ? helpApi.getModuleSummary(available) : null;
+      container.hidden = !help;
       if (help) {
-        row.classList.add('has-help');
-        const desc = document.createElement('span');
-        desc.className = 'd-desc';
-        desc.textContent = meta.desc[this.lang] || meta.desc.zh;
-        const details = document.createElement('details');
-        details.className = 'form-help module-help';
-        const summary = document.createElement('summary');
-        summary.textContent = T.moduleHelpSummary;
-        const content = document.createElement('div');
-        content.className = 'notice';
+        const label = document.createElement('span');
+        label.className = 'preview-label';
+        label.textContent = T.manualSummary;
         const list = document.createElement('ul');
         (help[this.lang] || help.zh).forEach((text) => {
           const item = document.createElement('li');
           item.textContent = text;
           list.appendChild(item);
         });
-        content.appendChild(list);
-        // 手册章节可定位时提供“查看完整章节”，跳转到文档中心对应章节。
+        container.append(label, list);
         const refIndex = help.ref ? helpApi.findSection(help.ref.docId, help.ref.section) : -1;
         if (refIndex >= 0) {
           const link = document.createElement('button');
@@ -1652,20 +1942,10 @@
           link.className = 'link-button';
           link.textContent = T.docsReadFull;
           link.addEventListener('click', () => this.openDocSection(help.ref.docId, refIndex));
-          content.appendChild(link);
+          container.appendChild(link);
         }
-        details.append(summary, content);
-        tx.append(desc, details);
       }
-      const tagSpan = document.createElement('span');
-      tagSpan.className = `d-tag ${tag.className}`;
-      tagSpan.textContent = T[tag.labelKey];
-      const pin = document.createElement('button');
-      pin.type = 'button';
-      pin.className = 'd-add';
-      pin.dataset.pin = module.id;
-      row.append(tx, tagSpan, pin);
-      return row;
+      this.refreshModuleRows();
     }
 
     showModules(activeId = null, pageModule = null) {
@@ -1680,9 +1960,7 @@
       this.eimsActive = false;
       // 被动同步（syncPage / syncProfile / detachPage）只更新状态，不打断文档阅读。
       if (this.viewName === DOC_CENTER_ID) {
-        this.moduleList.querySelectorAll('[data-module-id]').forEach((row) => {
-          row.classList.toggle('active', row.dataset.moduleId === activeId);
-        });
+        this.refreshModuleRows();
         this.renderRebootReminders();
         return;
       }
@@ -1692,7 +1970,10 @@
         return;
       }
       this.viewName = 'home';
-      this.moduleHome.hidden = false;
+      this.guideVisible = false;
+      this.navForceOpen = false;
+      if (activeId && this.moduleMeta(activeId)) this.previewModuleId = activeId;
+      if (activeId) this.previewVisible = true;
       this.imeiWorkspace.hidden = true;
       this.etmsWorkspace.hidden = true;
       this.eimsWorkspace.hidden = true;
@@ -1700,13 +1981,13 @@
       this.renderViewTitle();
       this.renderSubtitle();
       this.renderPageValue();
-      this.moduleList.querySelectorAll('[data-module-id]').forEach((row) => {
-        row.classList.toggle('active', row.dataset.moduleId === activeId);
-      });
+      this.renderPreview();
+      this.refreshModuleRows();
       this.clearEtmsPreview();
       this.clearEimsPreview();
       this.clearPreview();
       this.renderRebootReminders();
+      this.syncLayout();
     }
 
     renderPageValue() {
@@ -1714,6 +1995,14 @@
       this.shadow.getElementById('module-page-value').textContent = this.pageModule
         ? `${this.moduleName(this.pageModule)}${this.pageModule.capability === 'navigation' ? T.navOnlySuffix : ''}`
         : T.selectModule;
+    }
+
+    beginGuideView(id) {
+      if (this.viewName !== id) this.navForceOpen = false;
+      this.viewName = id;
+      this.activeModuleId = id;
+      this.previewModuleId = id;
+      this.refreshModuleRows();
     }
 
     showImei() {
@@ -1724,8 +2013,7 @@
         this.renderRebootReminders();
         return;
       }
-      this.viewName = 'imei';
-      this.moduleHome.hidden = true;
+      this.beginGuideView('imei');
       this.imeiWorkspace.hidden = false;
       this.etmsWorkspace.hidden = true;
       this.eimsWorkspace.hidden = true;
@@ -1743,8 +2031,7 @@
         this.renderRebootReminders();
         return;
       }
-      this.viewName = 'etms-registration';
-      this.moduleHome.hidden = true;
+      this.beginGuideView('etms-registration');
       this.imeiWorkspace.hidden = true;
       this.etmsWorkspace.hidden = false;
       this.eimsWorkspace.hidden = true;
@@ -1762,8 +2049,7 @@
         this.renderRebootReminders();
         return;
       }
-      this.viewName = 'eims-settings';
-      this.moduleHome.hidden = true;
+      this.beginGuideView('eims-settings');
       this.imeiWorkspace.hidden = true;
       this.etmsWorkspace.hidden = true;
       this.eimsWorkspace.hidden = false;
@@ -1779,8 +2065,8 @@
     showDocs() {
       this.etmsActive = false;
       this.eimsActive = false;
-      this.viewName = DOC_CENTER_ID;
-      this.moduleHome.hidden = true;
+      this.beginGuideView(DOC_CENTER_ID);
+      this.guideVisible = true;
       this.imeiWorkspace.hidden = true;
       this.etmsWorkspace.hidden = true;
       this.eimsWorkspace.hidden = true;

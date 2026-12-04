@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>双模式导航</title>
+  <link rel="stylesheet" href="concepts.css">
+</head>
+<body>
+<div class="page">
+  <header class="lab-header">
+    <div class="lab-heading">
+      <a class="lab-back" href="index.html">← 返回三种方案对比</a>
+      <h1 class="lab-title">两种布局，同一套助手</h1>
+      <p class="lab-subtitle">切换只改变功能导航的位置。搜索、收藏、功能说明、文档摘要和步骤指导始终复用，不会维护两套业务逻辑。</p>
+    </div>
+    <span class="variant-chip">方案 A + B</span>
+  </header>
+  <nav class="concept-switcher" aria-label="切换原型">
+    <a href="dual.html" aria-current="page">A + B · 可切换版</a>
+    <a href="drawer.html">单独体验 A</a>
+    <a href="inspector.html">单独体验 B</a>
+    <a href="native-menu.html">C · 原生菜单助手</a>
+  </nav>
+
+  <div class="mode-switchbar">
+    <span class="mode-switch-label">导航布局</span>
+    <div class="segmented" role="group" aria-label="选择导航布局">
+      <button type="button" data-ui-mode="drawer" aria-pressed="true">左侧抽屉</button>
+      <button type="button" data-ui-mode="inspector" aria-pressed="false">右侧列表</button>
+    </div>
+    <span class="mode-description" data-mode-description>当前为左侧抽屉：默认固定左栏连续切换，取消固定后自动收起。</span>
+  </div>
+
+  <div class="stage-toolbar">
+    <div class="stage-legend">
+      <span class="legend-item"><i class="legend-dot"></i>布局即时切换</span>
+      <span>选择保存在当前浏览器</span>
+      <span>指导逻辑完全复用</span>
+    </div>
+    <button class="reset-demo" type="button" data-reset-demo>重置当前演示</button>
+  </div>
+  <div class="demo-stage drawer-is-open" id="demo-stage" data-concept="drawer" data-dual-mode>
+    <div data-device></div>
+    <div data-ui></div>
+    <div class="demo-toast" data-toast role="status" aria-live="polite" hidden></div>
+  </div>
+  <section class="observation">
+    <strong>建议这样体验</strong>
+    <p>左侧抽屉默认已固定，依次进入不同功能即可体验不返回列表的连续切换；点击「已固定」取消即恢复自动收起。切到右侧列表后，搜索、收藏、说明和指导仍保持一致。</p>
+  </section>
+  <p class="prototype-disclaimer">交互原型 · 所有设备数据均为示例，不连接扩展后台，不读取或修改真实设备。布局偏好仅保存在当前浏览器。</p>
+</div>
+<script src="concepts.js"></script>
+</body>
+</html>

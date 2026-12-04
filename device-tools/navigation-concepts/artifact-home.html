@@ -1,0 +1,81 @@
+<title>SKYLINE 导航实验室</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="concepts.css">
+<div class="page">
+  <header class="lab-header">
+    <div class="lab-heading">
+      <span class="lab-back">SKYLINE 页面助手 · 交互原型</span>
+    </div>
+    <span class="variant-chip">3 个可交互方案</span>
+  </header>
+  <section class="index-intro">
+    <h1>三种方式，找到同一个功能</h1>
+    <div>
+      <p>同一台设备、同一组功能、同一个 EIMS 注册任务。现在可以在同一页切换 A / B 两种布局，选择会保存在当前浏览器。</p>
+      <a class="index-instruction" href="dual.html">体验 A + B 同页切换版</a>
+    </div>
+  </section>
+
+  <main class="concept-list">
+    <section class="concept-entry">
+      <span class="variant-letter">A</span>
+      <div class="concept-copy">
+        <h2>左侧抽屉 + 右侧情境面板</h2>
+        <p>紧凑列表在左侧按需展开。右侧先显示功能说明，进入后变成指导；抽屉自动收起，把设备页面让出来。</p>
+        <span class="best-for">适合：功能会继续增多，希望浏览与操作分开。</span>
+      </div>
+      <div class="mini-scene" aria-hidden="true">
+        <div class="mini-device-menu"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="mini-device-form"></div>
+        <div class="mini-panel mini-drawer"></div>
+        <div class="mini-panel mini-context"></div>
+      </div>
+      <a class="open-concept" href="drawer.html">打开方案 A</a>
+    </section>
+
+    <section class="concept-entry">
+      <span class="variant-letter">B</span>
+      <div class="concept-copy">
+        <h2>紧凑列表 + 共享说明卡</h2>
+        <p>保留现在的右侧面板位置。每行只剩功能名，所有行共用一张固定说明卡，不再逐行显示简介和“展开说明”。</p>
+        <span class="best-for">适合：先以较小改动解决列表过长的问题。</span>
+      </div>
+      <div class="mini-scene" aria-hidden="true">
+        <div class="mini-device-menu"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="mini-device-form"></div>
+        <div class="mini-panel mini-list"></div>
+        <div class="mini-panel mini-float"></div>
+      </div>
+      <a class="open-concept" href="inspector.html">打开方案 B</a>
+    </section>
+
+    <section class="concept-entry">
+      <span class="variant-letter">C</span>
+      <div class="concept-copy">
+        <h2>真实菜单 + 原生助手标记</h2>
+        <p>不再制作独立功能清单。设备菜单上的 ✦ 表示支持助手，悬停看说明，点击直接打开页面与指导。</p>
+        <span class="best-for">适合：追求最少遮挡与最自然的设备融合感。</span>
+      </div>
+      <div class="mini-scene" aria-hidden="true">
+        <div class="mini-device-menu"><i></i><i></i><i></i><i></i><i></i></div>
+        <span class="mini-spark s1">✦</span><span class="mini-spark s2">✦</span><span class="mini-spark s3">✦</span>
+        <div class="mini-device-form"></div>
+        <div class="mini-panel mini-native"></div>
+      </div>
+      <a class="open-concept" href="native-menu.html">打开方案 C</a>
+    </section>
+  </main>
+
+  <div class="compare-wrap">
+    <table class="compare-table">
+      <caption>对比时观察这四件事</caption>
+      <thead><tr><th>方案</th><th>浏览占用</th><th>说明出现方式</th><th>进入功能后</th><th>实现成本</th></tr></thead>
+      <tbody>
+        <tr><td>A · 情境抽屉</td><td>左侧单行列表</td><td>右侧固定预览</td><td>抽屉收回，只留指导</td><td>中</td></tr>
+        <tr><td>B · 共享说明卡</td><td>右侧单行列表</td><td>列表旁共享卡片</td><td>列表切换为指导</td><td>低</td></tr>
+        <tr><td>C · 原生菜单</td><td>没有额外清单</td><td>真实菜单触发预览</td><td>只留右侧指导</td><td>较高，需适配菜单框架</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="prototype-disclaimer">所有页面都是独立可操作的 UI 原型。设备数据为示例，不连接扩展后台，不读取或修改真实设备。</p>
+</div>

@@ -223,7 +223,7 @@ try {
     status: ${shadow}.getElementById('profile-status').textContent
   }))()`);
 
-  // 呼叫/通话次数：默认只有一句结论，说明书规则按需展开；展开不得触发真实导航。
+  // 呼叫/通话次数：功能行保持 34px，短句与完整手册规则移到共享说明卡；悬停不得触发真实导航。
   await evaluate(`${shadow}.getElementById('fab').click()`);
   await evaluate(`${shadow}.querySelector('.fan-item.utility').click()`);
   await waitFor(`${shadow}.getElementById('ws').hidden === false && ${shadow}.getElementById('module-home').hidden === false`);
@@ -231,47 +231,49 @@ try {
     const call = ${shadow}.querySelector('[data-module-id="call-count"]');
     const talk = ${shadow}.querySelector('[data-module-id="talk-numbers"]');
     return {
-      callDesc: call.querySelector('.d-desc').textContent,
-      talkDesc: talk.querySelector('.d-desc').textContent,
-      callOpen: call.querySelector('.module-help').open,
-      talkOpen: talk.querySelector('.module-help').open,
-      summary: call.querySelector('.module-help summary').textContent,
-      rules: call.querySelectorAll('.module-help li').length,
+      callHeight: call.getBoundingClientRect().height,
+      talkHeight: talk.getBoundingClientRect().height,
+      inlineHelp: Boolean(call.querySelector('.module-help') || talk.querySelector('.module-help')),
       path: ${rightPath}
     };
   })()`);
-  await evaluate(`${shadow}.querySelector('[data-module-id="call-count"] .module-help summary').click()`);
-  await waitFor(`${shadow}.querySelector('[data-module-id="call-count"] .module-help').open === true`);
+  await evaluate(`${shadow}.querySelector('[data-module-id="call-count"]').dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))`);
   const callHelpExpanded = await evaluate(`(() => ({
-    open: ${shadow}.querySelector('[data-module-id="call-count"] .module-help').open,
-    text: ${shadow}.querySelector('[data-module-id="call-count"] .module-help .notice').textContent,
+    name: ${shadow}.getElementById('preview-name').textContent,
+    desc: ${shadow}.getElementById('preview-desc').textContent,
+    rules: ${shadow}.querySelectorAll('#preview-help li').length,
+    text: ${shadow}.getElementById('preview-help').textContent,
     path: ${rightPath}
   }))()`);
-  await evaluate(`${shadow}.querySelector('[data-module-id="talk-numbers"] .module-help summary').click()`);
-  await waitFor(`${shadow}.querySelector('[data-module-id="talk-numbers"] .module-help').open === true`);
+  await evaluate(`${shadow}.querySelector('[data-module-id="talk-numbers"]').dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))`);
   const talkHelpExpanded = await evaluate(`(() => ({
-    open: ${shadow}.querySelector('[data-module-id="talk-numbers"] .module-help').open,
-    text: ${shadow}.querySelector('[data-module-id="talk-numbers"] .module-help .notice').textContent,
+    name: ${shadow}.getElementById('preview-name').textContent,
+    desc: ${shadow}.getElementById('preview-desc').textContent,
+    rules: ${shadow}.querySelectorAll('#preview-help li').length,
+    text: ${shadow}.getElementById('preview-help').textContent,
     path: ${rightPath}
   }))()`);
   const voiceHelpScreenshot = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
   const voiceHelpScreenshotPath = 'C:\\Users\\EDY\\Desktop\\sk基本操作\\device-tools\\voice-limit-help.png';
   await writeFile(voiceHelpScreenshotPath, Buffer.from(voiceHelpScreenshot.data, 'base64'));
   await evaluate(`${shadow}.getElementById('lang-en').click()`);
-  await waitFor(`${shadow}.querySelector('[data-module-id="call-count"] .module-help summary').textContent === 'More details'`);
-  const voiceHelpEnglish = await evaluate(`(() => {
-    const call = ${shadow}.querySelector('[data-module-id="call-count"]');
-    const talk = ${shadow}.querySelector('[data-module-id="talk-numbers"]');
-    return {
-      callDesc: call.querySelector('.d-desc').textContent,
-      talkDesc: talk.querySelector('.d-desc').textContent,
-      summary: call.querySelector('.module-help summary').textContent,
-      callText: call.querySelector('.module-help .notice').textContent,
-      talkText: talk.querySelector('.module-help .notice').textContent
-    };
-  })()`);
+  await evaluate(`${shadow}.querySelector('[data-module-id="call-count"]').dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))`);
+  const callEnglish = await evaluate(`(() => ({
+    desc: ${shadow}.getElementById('preview-desc').textContent,
+    text: ${shadow}.getElementById('preview-help').textContent
+  }))()`);
+  await evaluate(`${shadow}.querySelector('[data-module-id="talk-numbers"]').dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))`);
+  const talkEnglish = await evaluate(`(() => ({
+    desc: ${shadow}.getElementById('preview-desc').textContent,
+    text: ${shadow}.getElementById('preview-help').textContent
+  }))()`);
+  const voiceHelpEnglish = {
+    callDesc: callEnglish.desc,
+    talkDesc: talkEnglish.desc,
+    callText: callEnglish.text,
+    talkText: talkEnglish.text
+  };
   await evaluate(`${shadow}.getElementById('lang-zh').click()`);
-  await waitFor(`${shadow}.querySelector('[data-module-id="call-count"] .module-help summary').textContent === '展开说明'`);
 
   await evaluate(`${shadow}.querySelector('[data-module-id="talk-numbers"]').click()`);
   await waitFor(`${rightPath} === '/goip_talks_ctl_cn.html'`);
@@ -699,18 +701,19 @@ try {
   assert.equal(initial.preference, 'auto');
   assert.deepEqual(automaticVoice, { modules: 10, smsEntries: 3, voiceEntries: 4, voiceNames: ['呼叫时长限制', '呼叫次数限制', '通话次数限制', '呼叫流量限制'], status: '自动：语音设备（GoIP）' });
   assert.deepEqual(voiceHelpCollapsed, {
-    callDesc: '未接通也计数；达到限额会锁卡。',
-    talkDesc: '仅接通后计数；达到限额会锁卡。',
-    callOpen: false,
-    talkOpen: false,
-    summary: '展开说明',
-    rules: 5,
+    callHeight: 34,
+    talkHeight: 34,
+    inlineHelp: false,
     path: '/initial_config_cn.html'
-  }, '两个语音模块默认只显示短结论，完整规则收起');
-  assert.equal(callHelpExpanded.open, true);
-  assert.equal(talkHelpExpanded.open, true);
-  assert.equal(callHelpExpanded.path, voiceHelpCollapsed.path, '展开呼叫次数说明不得触发真实菜单');
-  assert.equal(talkHelpExpanded.path, voiceHelpCollapsed.path, '展开通话次数说明不得触发真实菜单');
+  }, '功能行应保持 34px，详细说明不再平铺在行内');
+  assert.equal(callHelpExpanded.name, '呼叫次数限制');
+  assert.equal(callHelpExpanded.desc, '未接通也计数；达到限额会锁卡。');
+  assert.equal(talkHelpExpanded.name, '通话次数限制');
+  assert.equal(talkHelpExpanded.desc, '仅接通后计数；达到限额会锁卡。');
+  assert.equal(callHelpExpanded.rules, 5);
+  assert.equal(talkHelpExpanded.rules, 5);
+  assert.equal(callHelpExpanded.path, voiceHelpCollapsed.path, '预览呼叫次数说明不得触发真实菜单');
+  assert.equal(talkHelpExpanded.path, voiceHelpCollapsed.path, '预览通话次数说明不得触发真实菜单');
   for (const help of [callHelpExpanded, talkHelpExpanded]) {
     assert.match(help.text, /按每张 SIM 卡分别统计/);
     assert.match(help.text, /累计：达到限额锁卡，需手动复位/);
@@ -720,7 +723,6 @@ try {
   }
   assert.equal(voiceHelpEnglish.callDesc, 'Unanswered calls also count; reaching a limit locks the SIM.');
   assert.equal(voiceHelpEnglish.talkDesc, 'Only connected calls count; reaching a limit locks the SIM.');
-  assert.equal(voiceHelpEnglish.summary, 'More details');
   for (const text of [voiceHelpEnglish.callText, voiceHelpEnglish.talkText]) {
     assert.match(text, /Counted separately for each SIM/);
     assert.match(text, /reset manually/);
@@ -743,7 +745,7 @@ try {
   assert.deepEqual(restoredAuto, { modules: 6, status: '自动：短信设备（MP）', saved: 'auto' });
   assert.equal(initial.viewportWidth, 1600);
   assert.ok(initial.panelRight <= initial.viewportWidth && initial.panelRight >= initial.viewportWidth - 40, '面板必须位于顶层视口右侧空白边缘');
-  assert.deepEqual(imeiAttached, { path: '/goip_imei_cn.html', ports: 1, homeHidden: true });
+  assert.deepEqual(imeiAttached, { path: '/goip_imei_cn.html', ports: 1, homeHidden: false }, '默认固定时进入指导仍保留左侧功能导航');
   assert.equal(guarded.workspaceVisible, true, '未提交预览时不得离开工作区');
   assert.equal(guarded.previewVisible, true, '被阻止切换时预览必须保留');
   assert.match(guarded.message, /尚未完成/);
