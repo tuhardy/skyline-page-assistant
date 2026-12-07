@@ -61,7 +61,7 @@
       label: { zh: 'SIP', en: 'SIP' },
       name: { zh: 'SIP 注册', en: 'SIP Registration' },
       path: { zh: '网关设置 → SIP 设置', en: 'Gateway Settings → SIP Settings' },
-      desc: { zh: '共享或多端口 SIP 注册分步指导；只定位，不代填或提交。', en: 'Guided shared or per-port SIP registration; locate only, never fill or submit.' }
+      desc: { zh: '注册、多端口、点对点分支指导，含中继与电话本；只定位。', en: 'Registration, per-port and point-to-point guides with relay and Phone Book; locate only.' }
     },
     'call-duration': {
       group: 'voice',
@@ -232,15 +232,39 @@
         ['回读注册状态', '设备重启完成并回到本页后，等待真实注册状态显示 OK。']
       ],
       eimsTabLabels: ['区块', '类型', '填写', '提交', '重启', '状态'],
-      sipSteps: [
-        ['确认基本设置', '核对真实页面为“网关设置 → SIP 设置”，共享账号在基本设置操作。'],
-        ['选择协议模式', '共享账号选“注册”；每端口独立账号选“多端口注册”；“点对点”不属于本流程。'],
-        ['填写 SIP 账号', '共享账号填写账号和密码，号码通常留空或与 SIP ID 一致；多端口模式在 SIP 账号表逐端口填写。'],
-        ['填写 SIP 服务器', '填写软交换 IP 或域名及 SIP 端口（常用默认 5060，以服务器为准）；代理和加密无需求时保持原值。'],
-        ['手动提交真实表单', '核对所在整张表后，由你点击对应区块的真实 Submit；助手只定位，不代填、不代提交。'],
-        ['保存重启并查状态', '保存并重启后回到 SIP 账号表查看状态；OK 才确认成功，0 或其他错误码需继续排查。']
-      ],
-      sipTabLabels: ['区块', '模式', '账号', '服务器', '提交', '状态'],
+      sipWorkflows: {
+        0: [
+          ['选择点对点模式', '点对点不注册、不会显示 Ready；适用于同一局域网，或双方均有可直接互通的公网 IP。'],
+          ['确认网络互通', 'SK 设备与 SIP 服务器需在同一 LAN，或双方都有可互通公网 IP；互 ping 是基础检查，还需确认 SIP 端口和路由可达。注册模式在服务器可达时可跨 LAN。'],
+          ['填写 SIP 服务器', '通常只需填写服务器 IP 和 SIP 端口（以服务器配置为准，常用 5060）；账号和密码留空。'],
+          ['按需定位电话本', '电话本仅用于点对点。单个送量 IP 无需添加；多个送量 IP 时定位 Phone Book，由你手动 Add New/Submit，填写 Remote Gateway ID、Gateway IP、Gateway Port；Delete 不代操作。'],
+          ['手动提交真实表单', '核对后由你点击 SIP 基本设置的 Submit；电话本记录按真实页面的 Add New/Submit 流程手动保存。'],
+          ['保存并重启', '只定位真实 Save and Reboot 菜单，由你手动操作；不会自动保存或重启。'],
+          ['通过实际呼叫验证', '点对点不显示 Ready 属于正常；确认服务器配置已保存，并通过实际双向呼叫和服务器请求记录验证连通。']
+        ],
+        1: [
+          ['选择注册模式', 'Registration 用于所有端口共享同一套 SIP 账号和服务器配置。'],
+          ['填写共享账号', '在基本设置填写 Account 和 Password；Phone Number 通常留空或与 SIP ID 一致。'],
+          ['填写 SIP 服务器', '填写软交换 IP/域名和 SIP 端口（以服务器为准，常用 5060）。'],
+          ['按需配置中继', 'NONE 不启用中继；Security 配合 Primary Proxy IP 和 Proxy Port 使用中继；VOS2000 等选项无明确要求时保持原值。'],
+          ['手动提交基本设置', 'Submit 保存基本设置整张表；核对其他未保存编辑后，由你手动点击，助手不代提交。'],
+          ['保存并重启', '只定位真实 Save and Reboot 菜单，由你手动操作；不会自动保存或重启。'],
+          ['核对 Ready 状态', '设备恢复后回到 SIP 账号表，目标端口状态 Ready 才确认注册成功；0、空值或其他错误码不能当作成功。']
+        ],
+        2: [
+          ['选择多端口模式', 'Multiple Port Support 是按线路注册和按群组注册的集合，每个端口单独填写。'],
+          ['按线路/群组填写账号', '不同端口可用不同账号；相同账号、密码和服务器构成一个群组。按真实需求填写，不自动复制或覆盖。'],
+          ['填写每端口服务器', '在 SIP 账号表核对每端口服务器及其他字段；同组端口保持相同账号、密码和服务器。'],
+          ['手动提交账号表', 'Submit 保存 SIP 账号表整张表；核对全部端口后，由你点击账号表自己的 Submit。'],
+          ['保存并重启', '只定位真实 Save and Reboot 菜单，由你手动操作；不会自动保存或重启。'],
+          ['逐端口核对 Ready', '逐一检查本次所有目标端口均为 Ready；第一个端口 Ready 不代表全部成功，0、空值或错误码需继续排查。']
+        ]
+      },
+      sipTabLabels: {
+        0: ['模式', '网络', '服务器', '电话本', '提交', '重启', '验证'],
+        1: ['模式', '账号', '服务器', '中继', '提交', '重启', 'Ready'],
+        2: ['模式', '线路/群组', '服务器', '提交', '重启', 'Ready']
+      },
       modeLabels: { 0: '指定 IMEI 前缀', 1: '自定义范围', 3: '从 ESPS 服务器获取', 4: '从 ETMS 服务器获取' },
       modeUnknown: (mode) => `未知模式 (${mode})`,
       stepCount: (step, total) => `第 ${step} 步，共 ${total} 步`,
@@ -310,9 +334,11 @@
       eimsNoForm: '当前：未读取到 EIMS 注册表单',
       currentEims: (type, server, protocol, username, status) => `当前：${type} · ${server}${protocol ? ` · ${protocol}` : ''} · ${username} · 状态 ${status}`,
       sipFormTitle: 'SIP 注册（仅指导）',
-      sipNotice: '共享账号使用基本设置，多端口注册使用 SIP 账号表。账号、密码和服务器均由你直接在真实表单填写；助手只读取协议模式并定位步骤，不读取、显示或保存账号、密码和服务器，不点击真实 Submit，也不生成保存重启提醒。',
+      sipNotice: '注册使用基本设置，多端口使用 SIP 账号表，点对点按需定位电话本。所有配置均由你直接在真实表单操作；助手只读取协议模式并定位步骤，不读取、显示或保存账号、密码和服务器，不点击真实 Submit/Add New/Delete，也不生成保存重启提醒。',
       sipNoForm: '当前：未读取到 SIP 注册表单',
-      currentSip: (mode) => `当前协议模式：${mode}。请按步骤在真实表单操作；状态以 SIP 账号表为准。`,
+      currentSip: (mode, modeValue) => modeValue === 0
+        ? `当前协议模式：${mode}。点对点不显示 Ready，请按步骤检查网络并通过实际呼叫验证。`
+        : `当前协议模式：${mode}。请按步骤在真实表单操作；目标端口 Ready 才确认注册成功。`,
       sipValue: (mode) => `${mode} · 仅指导`,
       regValue: (type, status) => `${type} · 状态 ${status}`,
       statusEmpty: '空',
@@ -467,15 +493,39 @@
         ['Read back status', 'After the device reboots and you return, wait for the real status to read OK.']
       ],
       eimsTabLabels: ['Block', 'Type', 'Fill', 'Submit', 'Reboot', 'Status'],
-      sipSteps: [
-        ['Confirm Basic Settings', 'Open the real Gateway Settings → SIP Settings page; shared accounts are configured under Basic Settings.'],
-        ['Select protocol mode', 'Choose Registration for a shared account or Multiple Port Support for per-port accounts; Point-to-Point is not this flow.'],
-        ['Fill SIP account', 'For a shared account, enter account and password; Phone Number is usually empty or the SIP ID. In per-port mode, use the SIP Accounts table.'],
-        ['Fill SIP server', 'Enter the softswitch IP/domain and SIP port (commonly 5060, but use the server setting); leave proxy and encryption unchanged unless required.'],
-        ['Submit the real form manually', 'Review the entire form, then click the real Submit in that section yourself; the assistant only locates and never fills or submits.'],
-        ['Save, reboot & check status', 'After saving and rebooting, check Status in SIP Accounts; only OK confirms success, while 0 or another error code needs investigation.']
-      ],
-      sipTabLabels: ['Block', 'Mode', 'Account', 'Server', 'Submit', 'Status'],
+      sipWorkflows: {
+        0: [
+          ['Select Point-to-Point mode', 'Point-to-Point does not register and never shows Ready; use one LAN or directly reachable public IPs on both sides.'],
+          ['Check network connectivity', 'The SK device and SIP server must share a LAN or both have reachable public IPs. Ping both ways as a basic check, then confirm the SIP port and route. Registration can cross LANs when the server is reachable.'],
+          ['Fill SIP server', 'Usually only the server IP and SIP port are needed (match the server, commonly 5060); leave account and password empty.'],
+          ['Locate Phone Book if needed', 'Phone Book is only for Point-to-Point. One calling IP needs no entry; for multiple calling IPs, locate Phone Book and manually use Add New/Submit with Remote Gateway ID, Gateway IP and Gateway Port. Delete is never automated.'],
+          ['Submit the real forms manually', 'Review and click Submit in SIP Basic Settings yourself; save phone-book records through the real Add New/Submit flow.'],
+          ['Save & reboot', 'Only locate the real Save and Reboot menu; perform it manually. The assistant never saves or reboots.'],
+          ['Verify with real calls', 'No Ready is normal for Point-to-Point. Confirm that the server settings were saved and verify connectivity with real two-way calls and server request logs.']
+        ],
+        1: [
+          ['Select Registration mode', 'Registration uses one shared SIP account and server configuration for all ports.'],
+          ['Fill shared account', 'Enter Account and Password under Basic Settings; Phone Number is usually empty or the SIP ID.'],
+          ['Fill SIP server', 'Enter the softswitch IP/domain and SIP port (match the server, commonly 5060).'],
+          ['Configure relay if needed', 'NONE does not use a relay; Security uses Primary Proxy IP and Proxy Port. Leave VOS2000 and other options unchanged unless explicitly required.'],
+          ['Submit Basic Settings manually', 'Submit saves the entire Basic Settings form. Review other unsaved edits and click it yourself; the assistant never submits.'],
+          ['Save & reboot', 'Only locate the real Save and Reboot menu; perform it manually. The assistant never saves or reboots.'],
+          ['Check Ready status', 'After the device returns, check the target ports in SIP Accounts. Only Ready confirms registration; 0, empty values or other error codes do not.']
+        ],
+        2: [
+          ['Select Multiple Port Support', 'Multiple Port Support combines per-line and per-group registration, with a separate row for each port.'],
+          ['Fill accounts by line/group', 'Ports may use different accounts; the same account, password and server form a group. Fill only as required, with no automatic copy or overwrite.'],
+          ['Fill each port server', 'Check each port server and other fields in SIP Accounts; ports in one group keep the same account, password and server.'],
+          ['Submit SIP Accounts manually', 'Submit saves the entire SIP Accounts table. Review every port, then click the table Submit yourself.'],
+          ['Save & reboot', 'Only locate the real Save and Reboot menu; perform it manually. The assistant never saves or reboots.'],
+          ['Check Ready on every target port', 'Every target port must show Ready; the first Ready does not prove all succeeded. Investigate 0, empty values or error codes.']
+        ]
+      },
+      sipTabLabels: {
+        0: ['Mode', 'Network', 'Server', 'Phone Book', 'Submit', 'Reboot', 'Verify'],
+        1: ['Mode', 'Account', 'Server', 'Relay', 'Submit', 'Reboot', 'Ready'],
+        2: ['Mode', 'Line/Group', 'Server', 'Submit', 'Reboot', 'Ready']
+      },
       modeLabels: { 0: 'Specified IMEI prefix', 1: 'Custom range', 3: 'Fetch from ESPS server', 4: 'Fetch from ETMS server' },
       modeUnknown: (mode) => `Unknown mode (${mode})`,
       stepCount: (step, total) => `Step ${step} of ${total}`,
@@ -545,9 +595,11 @@
       eimsNoForm: 'Current: the EIMS registration form was not found',
       currentEims: (type, server, protocol, username, status) => `Current: ${type} · ${server}${protocol ? ` · ${protocol}` : ''} · ${username} · Status ${status}`,
       sipFormTitle: 'SIP Registration (Guide Only)',
-      sipNotice: 'Use Basic Settings for a shared account or SIP Accounts for per-port registration. Enter account, password and server directly in the real form. The assistant reads only the protocol mode and locates steps; it never reads, displays or stores account, password or server values, never clicks Submit, and creates no save/reboot reminder.',
+      sipNotice: 'Use Basic Settings for registration, SIP Accounts for per-port registration, and locate Phone Book only for Point-to-Point. You perform all configuration in the real forms. The assistant reads only the protocol mode and locates steps; it never reads, displays or stores account, password or server values, never clicks Submit/Add New/Delete, and creates no save/reboot reminder.',
       sipNoForm: 'Current: the SIP registration form was not found',
-      currentSip: (mode) => `Current protocol mode: ${mode}. Follow the steps in the real form; confirm the result in SIP Accounts.`,
+      currentSip: (mode, modeValue) => modeValue === 0
+        ? `Current protocol mode: ${mode}. Point-to-Point shows no Ready; check the network and verify with real calls.`
+        : `Current protocol mode: ${mode}. Follow the real-form steps; only Ready on every target port confirms registration.`,
       sipValue: (mode) => `${mode} · Guide only`,
       regValue: (type, status) => `${type} · Status ${status}`,
       statusEmpty: 'empty',
@@ -1236,7 +1288,7 @@
       this.shadow.getElementById('eims-next-step').addEventListener('click', () => this.emit('onEimsStep', Math.min(this.T().eimsSteps.length, this.eimsStep + 1)));
       this.shadow.getElementById('sip-back-modules').addEventListener('click', () => this.emit('onBackModules'));
       this.shadow.getElementById('sip-locate').addEventListener('click', () => this.emit('onSipStep', this.sipStep));
-      this.shadow.getElementById('sip-next-step').addEventListener('click', () => this.emit('onSipStep', Math.min(this.T().sipSteps.length, this.sipStep + 1)));
+      this.shadow.getElementById('sip-next-step').addEventListener('click', () => this.emit('onSipStep', Math.min(this.currentSipSteps().length, this.sipStep + 1)));
       this.profilePreference.addEventListener('change', () => this.emit('onProfileChange', this.profilePreference.value));
       this.autoGuideToggle.addEventListener('change', () => this.setAutoGuidePref(this.autoGuideToggle.checked));
       this.moduleList.addEventListener('click', (event) => {
@@ -2759,30 +2811,49 @@
       this.updateSipCurrent();
     }
 
+    currentSipSteps() {
+      const workflows = this.T().sipWorkflows;
+      const mode = this.sipCurrent ? this.sipCurrent.modeValue : 1;
+      return workflows[mode] || workflows[1];
+    }
+
     updateSipCurrent() {
       const T = this.T();
       const current = this.sipCurrent;
+      const nextMode = current ? current.modeValue : null;
+      if (this._sipRenderedMode !== nextMode) {
+        this._sipRenderedMode = nextMode;
+        this.sipStep = 1;
+        this.renderSipStepTabs();
+      }
       const mode = current ? current.modeLabel : T.typeUnrecognized;
       writeText(this.shadow.getElementById('sip-current-value'), current ? T.sipValue(mode) : T.typeUnrecognized);
-      writeText(this.shadow.getElementById('sip-current'), current ? T.currentSip(mode) : T.sipNoForm);
+      writeText(this.shadow.getElementById('sip-current'), current ? T.currentSip(mode, current.modeValue) : T.sipNoForm);
+      this.setSipStep(this.sipStep);
     }
 
     refreshSipCurrent(current) {
-      if (!this.sipActive) return;
+      if (!this.sipActive) return false;
+      const previousMode = this.sipCurrent ? this.sipCurrent.modeValue : null;
+      const nextMode = current ? current.modeValue : null;
       this.sipCurrent = current || null;
       this.updateSipCurrent();
+      return previousMode !== nextMode;
     }
 
     renderSipStepTabs() {
       const T = this.T();
       const container = this.shadow.getElementById('sip-steps');
+      const mode = this.sipCurrent ? this.sipCurrent.modeValue : 1;
+      const steps = this.currentSipSteps();
+      const labels = T.sipTabLabels[mode] || T.sipTabLabels[1];
       container.replaceChildren();
-      T.sipSteps.forEach((_, index) => {
+      steps.forEach((_, index) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'step-tab';
         button.dataset.sipStep = String(index + 1);
-        button.textContent = `${index + 1} ${T.sipTabLabels[index]}`;
+        button.textContent = `${index + 1} ${labels[index]}`;
         button.addEventListener('click', () => this.emit('onSipStep', index + 1));
         container.appendChild(button);
       });
@@ -2790,13 +2861,14 @@
 
     setSipStep(step) {
       const T = this.T();
-      this.sipStep = Math.max(1, Math.min(T.sipSteps.length, Number(step) || 1));
-      const content = T.sipSteps[this.sipStep - 1];
-      writeText(this.shadow.getElementById('sip-step-count'), T.stepCount(this.sipStep, T.sipSteps.length));
+      const steps = this.currentSipSteps();
+      this.sipStep = Math.max(1, Math.min(steps.length, Number(step) || 1));
+      const content = steps[this.sipStep - 1];
+      writeText(this.shadow.getElementById('sip-step-count'), T.stepCount(this.sipStep, steps.length));
       writeText(this.shadow.getElementById('sip-step-title'), content[0]);
       writeText(this.shadow.getElementById('sip-step-description'), content[1]);
-      writeText(this.shadow.getElementById('sip-next-step'), this.sipStep === T.sipSteps.length ? T.lastStep : T.nextStep);
-      this.shadow.getElementById('sip-next-step').disabled = this.sipStep === T.sipSteps.length;
+      writeText(this.shadow.getElementById('sip-next-step'), this.sipStep === steps.length ? T.lastStep : T.nextStep);
+      this.shadow.getElementById('sip-next-step').disabled = this.sipStep === steps.length;
       this.shadow.querySelectorAll('[data-sip-step]').forEach((button) => {
         if (Number(button.dataset.sipStep) === this.sipStep) button.setAttribute('aria-current', 'step');
         else button.removeAttribute('aria-current');

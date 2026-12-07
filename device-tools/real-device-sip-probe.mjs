@@ -1,23 +1,14 @@
 // Real-device SIP guide acceptance: production extension, navigation and highlighting only.
-// No form values are read or changed; no Submit is clicked. Optional credentials come from
-// an explicitly authorized local transcript and are sent only to the named local device.
+// No form values are read or changed; no Submit is clicked. Credentials are accepted only
+// through temporary SKYLINE_DEVICE_USER / SKYLINE_DEVICE_PASS environment variables.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 
 const port = process.argv[2] || '9448';
 const base = (process.argv[3] || 'http://192.168.90.246').replace(/\/$/, '');
-let username = process.env.SKYLINE_DEVICE_USER || '';
-let password = process.env.SKYLINE_DEVICE_PASS || '';
-if ((!username || !password) && process.argv[4]) {
-  const transcript = await readFile(process.argv[4], 'utf8');
-  const matches = Array.from(transcript.matchAll(/192\.168\.90\.246.{0,300}?账号[：:]\s*([A-Za-z0-9_.-]+).{0,100}?密码[：:]\s*([A-Za-z0-9!@#$%^&*_.-]+)/g));
-  const credential = matches.at(-1);
-  if (credential) {
-    username = credential[1];
-    password = credential[2];
-  }
-}
+const username = process.env.SKYLINE_DEVICE_USER || '';
+const password = process.env.SKYLINE_DEVICE_PASS || '';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Same native form exchange as the repository's proven read-device-page.ps1.
@@ -130,7 +121,7 @@ try {
     const right = ${rightDocument};
     return right.location.pathname === '/protocol_config_en.html'
       && !${shadow}.getElementById('sip-workspace').hidden
-      && ${shadow}.querySelectorAll('[data-sip-step]').length === 6;
+      && ${shadow}.querySelectorAll('[data-sip-step]').length === 7;
   })()`, 'production SIP guide workspace');
 
   const attached = await evaluate(`(() => {
@@ -149,7 +140,7 @@ try {
     };
   })()`);
   const targets = [];
-  for (const step of [1, 2, 3, 4, 5, 6]) {
+  for (const step of [1, 2, 3, 4, 5, 7]) {
     await evaluate(`${shadow}.querySelector('[data-sip-step="${step}"]').click()`);
     targets.push(await evaluate(`(() => {
       const right = ${rightDocument};
@@ -162,6 +153,7 @@ try {
         boxId: el?.closest('.infoBox')?.id || null,
         tableId: el?.closest('table')?.id || null,
         containsSharedServer: Boolean(el && (el.matches('[name="sip_domain"]') || el.querySelector('[name="sip_domain"]'))),
+        containsEncryption: Boolean(el && (el.matches('[name="crypt_method"]') || el.querySelector('[name="crypt_method"]'))),
         badge: right.querySelector('.skyline-page-assistant-step-badge')?.textContent || null
       };
     })()`));
@@ -177,12 +169,13 @@ try {
   assert.equal(attached.path, '/protocol_config_en.html');
   assert.equal(attached.title, 'SIP Registration Guide');
   assert.match(attached.current, /Registration \/ 注册/);
-  assert.equal(attached.steps, 6);
+  assert.equal(attached.steps, 7);
   assert.equal(attached.panelHasAccountInputs, false);
-  assert.equal(targets[0].id, 'ID_SipOtherConfigBox_Body');
-  assert.equal(targets[1].id, 'ID_sip_reg');
-  assert.equal(targets[2].rowId, 'ID_RegAcct');
-  assert.equal(targets[3].containsSharedServer, true);
+  assert.match(attached.current, /Ready/);
+  assert.equal(targets[0].id, 'ID_sip_reg');
+  assert.equal(targets[1].rowId, 'ID_RegAcct');
+  assert.equal(targets[2].containsSharedServer, true);
+  assert.equal(targets[3].containsEncryption, true);
   assert.equal(targets[4].type, 'submit');
   assert.equal(targets[4].boxId, 'SipOtherConfigBox');
   assert.equal(targets[5].tableId, 'ID_TabSipAccounts');
@@ -199,12 +192,12 @@ try {
     badge: ${rightDocument}.querySelector('.skyline-page-assistant-step-badge')?.textContent || null
   }))()`);
   assert.equal(english.title, 'SIP Registration Guide');
-  assert.equal(english.step, 'Save, reboot & check status');
-  assert.match(english.badge, /^Step 6 · Check registration status in SIP Accounts$/);
+  assert.equal(english.step, 'Check Ready status');
+  assert.match(english.badge, /^Step 7 · Check Ready in SIP Accounts$/);
   const screenshot = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
   await writeFile(new URL('./real-device-sip-check.png', import.meta.url), Buffer.from(screenshot.data, 'base64'));
   console.log(JSON.stringify({ attached, targets, unchanged, english, events, screenshot: 'device-tools/real-device-sip-check.png' }, null, 2));
-  console.log('PASS: real-device production SIP guide located all six steps without reading fields or clicking Submit.');
+  console.log('PASS: real-device production registration guide located mode/account/server/relay/Submit/Ready without reading fields or clicking Submit.');
 } catch (error) {
   let context = null;
   try {

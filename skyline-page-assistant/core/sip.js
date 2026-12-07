@@ -5,13 +5,22 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  /* 真实 protocol_config 页面指纹。这里只定位指导步骤，不读取账号、服务器或密码值，
-     不生成提交计划，也不提供任何点击 Submit 的 API。 */
+  /* 真实 protocol_config 页面指纹。只读取协议模式，不读取账号、密码、服务器、端口或状态值，
+     不生成提交计划，也不提供点击 Submit、电话本新增/删除的 API。 */
+  const SIP_MODES = Object.freeze({ POINT_TO_POINT: 0, REGISTRATION: 1, MULTIPLE_PORTS: 2 });
   const MODE_LABELS = {
     0: 'Point-to-Point / 点对点',
     1: 'Registration / 注册',
     2: 'Multiple Port Support / 多端口注册'
   };
+  // Phone Book 是 SIP 点对点分支的内嵌定位目标，不作为独立全局功能注册。
+  const PHONE_BOOK_MODULE = Object.freeze({
+    id: 'phone-book',
+    name: 'Phone Book / 电话本',
+    capability: 'guide',
+    family: 'voice',
+    pages: Object.freeze(['phone_book_en.html', 'phone_book_cn.html'])
+  });
 
   function firstAccountStatus(table) {
     if (!table) return null;
@@ -38,6 +47,7 @@
     const passwordRow = basicBox.querySelector('#ID_RegPwd');
     const server = basicBox.querySelector('[name="sip_domain"]');
     const port = basicBox.querySelector('[name="sip_svrport"]');
+    const encryption = basicBox.querySelector('[name="crypt_method"]');
     const accountTable = accountsBox.querySelector('#ID_TabSipAccounts');
     const basicSubmit = formSubmit(basicBox);
     const accountSubmit = formSubmit(accountsBox);
@@ -57,6 +67,7 @@
         passwordRow,
         serverRow: server.closest('tr') || server,
         portRow: port.closest('tr') || port,
+        encryptionRow: encryption ? (encryption.closest('tr') || encryption) : null,
         basicSubmit,
         accountsBox,
         accountTable,
@@ -67,16 +78,46 @@
     };
   }
 
+  function stepAction(current, step) {
+    if (!current) return 'locate';
+    if ((current.modeValue === SIP_MODES.REGISTRATION && step === 6)
+      || (current.modeValue === SIP_MODES.MULTIPLE_PORTS && step === 5)
+      || (current.modeValue === SIP_MODES.POINT_TO_POINT && step === 6)) return 'reboot';
+    if (current.modeValue === SIP_MODES.POINT_TO_POINT && step === 4) return 'phone-book';
+    return 'locate';
+  }
+
   function stepTarget(current, step) {
-    if (!current) return null;
+    if (!current || stepAction(current, step) !== 'locate') return null;
     const elements = current.elements;
-    const perPort = current.modeValue === 2;
-    if (step === 1) return elements.body;
-    if (step === 2) return elements.mode;
-    if (step === 3) return perPort ? elements.accountTable : elements.accountRow;
-    if (step === 4) return perPort ? elements.perPortServerRow : elements.serverRow;
-    if (step === 5) return perPort ? elements.accountSubmit : elements.basicSubmit;
-    if (step === 6) return elements.firstStatus || elements.accountTable;
+    if (current.modeValue === SIP_MODES.REGISTRATION) {
+      return {
+        1: elements.mode,
+        2: elements.accountRow,
+        3: elements.serverRow,
+        4: elements.encryptionRow || elements.body,
+        5: elements.basicSubmit,
+        7: elements.firstStatus || elements.accountTable
+      }[step] || null;
+    }
+    if (current.modeValue === SIP_MODES.MULTIPLE_PORTS) {
+      return {
+        1: elements.mode,
+        2: elements.accountTable,
+        3: elements.perPortServerRow,
+        4: elements.accountSubmit,
+        6: elements.accountTable
+      }[step] || null;
+    }
+    if (current.modeValue === SIP_MODES.POINT_TO_POINT) {
+      return {
+        1: elements.mode,
+        2: elements.body,
+        3: elements.serverRow,
+        5: elements.basicSubmit,
+        7: elements.body
+      }[step] || null;
+    }
     return null;
   }
 
@@ -87,8 +128,11 @@
 
   return {
     MODE_LABELS,
+    PHONE_BOOK_MODULE,
+    SIP_MODES,
     isSupportedPage,
     readCurrent,
+    stepAction,
     stepTarget
   };
 });

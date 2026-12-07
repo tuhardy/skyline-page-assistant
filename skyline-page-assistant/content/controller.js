@@ -62,12 +62,22 @@
     '等待 EIMS 注册状态': 'Waiting for EIMS registration status',
     '已调用真实 Submit': 'Real Submit invoked',
     'EIMS 注册': 'EIMS Registration',
-    '确认 SIP 基本设置': 'Confirm SIP Basic Settings',
-    '选择注册或多端口注册': 'Select Registration or Multiple Port Support',
-    '在真实表单填写 SIP 账号和密码': 'Fill SIP account and password in the real form',
+    '选择点对点模式': 'Select Point-to-Point mode',
+    '检查双向网络互通': 'Check two-way network connectivity',
     '填写 SIP 服务器和端口': 'Fill SIP server and port',
+    'Phone Book：手动 Add New / Submit': 'Phone Book: use Add New / Submit manually',
+    '核对后手动点击真实 Submit': 'Review, then manually click the real Submit',
+    '点对点无 Ready，通过实际呼叫验证': 'No Ready for Point-to-Point; verify with real calls',
+    '选择注册模式': 'Select Registration mode',
+    '填写共享 SIP 账号和密码': 'Fill shared SIP account and password',
+    '按需配置 Security 中继': 'Configure the Security relay if needed',
     '核对整张表后手动点击真实 Submit': 'Review the whole form, then manually click the real Submit',
-    '在 SIP 账号表核对注册状态': 'Check registration status in SIP Accounts',
+    '在 SIP 账号表核对 Ready': 'Check Ready in SIP Accounts',
+    '选择多端口注册': 'Select Multiple Port Support',
+    '按线路或群组填写 SIP 账号': 'Fill SIP accounts by line or group',
+    '填写每端口 SIP 服务器': 'Fill the SIP server for each port',
+    '核对全部端口后手动点击账号表 Submit': 'Review every port, then manually click SIP Accounts Submit',
+    '逐端口核对 Ready': 'Check Ready on every port',
     'SIP 注册': 'SIP Registration',
     '点击 Save and Reboot；进入后仍需单独确认': 'Click Save and Reboot; a separate confirmation is still required',
     '打开IMEI 修改': 'Open IMEI Change',
@@ -735,25 +745,82 @@
     return current;
   }
 
+  function locateSipPhoneBook(step) {
+    const current = sip.readCurrent(pageDocument);
+    if (!current || current.modeValue !== sip.SIP_MODES.POINT_TO_POINT) {
+      panel.setResult('unconfirmed', '电话本仅用于点对点模式。请先在真实 SIP 页面确认 Protocol Mode 为 Point-to-Point；助手不会代为切换。');
+      return;
+    }
+    const leftFrame = findFrame('left');
+    if (!leftFrame) {
+      panel.setResult('unconfirmed', '当前没有真实左侧菜单，无法定位 Phone Book。');
+      return;
+    }
+    try {
+      const leftWindow = leftFrame.contentWindow;
+      const leftDocument = leftFrame.contentDocument;
+      const link = moduleRegistry.findMenuLink(leftDocument, sip.PHONE_BOOK_MODULE);
+      if (!link || !deviceProfile.isModuleAvailable(leftDocument, sip.PHONE_BOOK_MODULE)) throw new Error('missing or unavailable menu');
+      revealMenuLink(leftWindow, link);
+      highlightIn(leftDocument, leftWindow, link, step, 'Phone Book：手动 Add New / Submit', true);
+      panel.setResult('info', '已定位真实 Phone Book 菜单（仅点对点可用）。多个送量 IP 时，由你手动 Add New/Submit，填写 Remote Gateway ID、Gateway IP、Gateway Port；助手不点击链接、不新增或删除记录。');
+    } catch (_) {
+      panel.setResult('unconfirmed', '未在真实左侧菜单找到可用的 Phone Book，未执行任何操作。');
+    }
+  }
+
   function highlightSipStep(step, scroll = true) {
     const current = sip.readCurrent(pageDocument);
     panel.setSipStep(step);
+    const action = sip.stepAction(current, step);
+    if (action === 'reboot') {
+      locateReboot({
+        badgeStep: step,
+        message: current && current.modeValue === sip.SIP_MODES.POINT_TO_POINT
+          ? '已定位真实 Save and Reboot 菜单。请手动保存重启；点对点不显示 Ready，设备恢复后通过实际双向呼叫验证。'
+          : '已定位真实 Save and Reboot 菜单。请手动保存重启；设备恢复后回到 SIP 账号表，本次所有目标端口均为 Ready 才确认成功。'
+      });
+      return;
+    }
+    if (action === 'phone-book') {
+      locateSipPhoneBook(step);
+      return;
+    }
     const labels = {
-      1: '确认 SIP 基本设置',
-      2: '选择注册或多端口注册',
-      3: '在真实表单填写 SIP 账号和密码',
-      4: '填写 SIP 服务器和端口',
-      5: '核对整张表后手动点击真实 Submit',
-      6: '在 SIP 账号表核对注册状态'
+      0: {
+        1: '选择点对点模式',
+        2: '检查双向网络互通',
+        3: '填写 SIP 服务器和端口',
+        5: '核对后手动点击真实 Submit',
+        7: '点对点无 Ready，通过实际呼叫验证'
+      },
+      1: {
+        1: '选择注册模式',
+        2: '填写共享 SIP 账号和密码',
+        3: '填写 SIP 服务器和端口',
+        4: '按需配置 Security 中继',
+        5: '核对整张表后手动点击真实 Submit',
+        7: '在 SIP 账号表核对 Ready'
+      },
+      2: {
+        1: '选择多端口注册',
+        2: '按线路或群组填写 SIP 账号',
+        3: '填写每端口 SIP 服务器',
+        4: '核对全部端口后手动点击账号表 Submit',
+        6: '逐端口核对 Ready'
+      }
     };
     // 只定位真实字段或按钮，绝不改写值，也绝不调用 Submit.click()。
-    highlight(sip.stepTarget(current, step), step, labels[step] || 'SIP 注册', scroll);
+    highlight(sip.stepTarget(current, step), step, current && labels[current.modeValue] && labels[current.modeValue][step] || 'SIP 注册', scroll);
   }
 
   function refreshSipPage() {
     if (!pageDocument || !activeModule || activeModule.id !== 'sip-registration') return;
     const current = sip.readCurrent(pageDocument);
-    if (current) panel.refreshSipCurrent(current);
+    if (current) {
+      const modeChanged = panel.refreshSipCurrent(current);
+      if (modeChanged && panel.isWorkspaceVisible()) highlightSipStep(1, false);
+    }
   }
 
   function scheduleEimsVerification(targetDocument, delay) {
@@ -1182,12 +1249,9 @@
       panel.setResult('info', '已返回功能列表，真实功能页面保持不变。');
     },
     onRebootGuide() {
-      if (activeModule && activeModule.id === 'sip-registration') {
-        panel.setSipStep(6);
-        locateReboot({
-          badgeStep: 6,
-          message: '已定位真实 Save and Reboot 菜单。请手动保存重启；设备恢复后回到 SIP 账号表，状态 OK 才确认注册成功。'
-        });
+      if (activeModule && activeModule.id === 'sip-registration' && sip.readCurrent(pageDocument)) {
+        // 三种模式的保存重启都在倒数第二步，最后一步分别核对 Ready 或实际呼叫。
+        highlightSipStep(panel.currentSipSteps().length - 1);
         return;
       }
       locateReboot();

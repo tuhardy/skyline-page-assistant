@@ -25,6 +25,8 @@ function sipDocument(options = {}) {
   Object.defineProperty(passwordRow, 'value', { get() { throw new Error('password value read'); } });
   const serverRow = element({ id: 'shared-server-row' });
   const portRow = element({ id: 'shared-port-row' });
+  const encryptionRow = element({ id: 'encryption-row' });
+  const encryption = element({ closest: (selector) => selector === 'tr' ? encryptionRow : null });
   const server = element({ closest: (selector) => selector === 'tr' ? serverRow : null });
   const port = element({ closest: (selector) => selector === 'tr' ? portRow : null });
   const basicSubmit = options.missingSubmit ? null : element({ id: 'sip-basic-submit' });
@@ -35,6 +37,7 @@ function sipDocument(options = {}) {
     ['#ID_sip_reg', mode], ['[name="sip_reg"]', mode], ['#ID_RegTel', phoneRow],
     ['#ID_RegAcct', accountRow], ['#ID_RegPwd', passwordRow],
     ['[name="sip_domain"]', server], ['[name="sip_svrport"]', port],
+    ['[name="crypt_method"]', encryption],
     ['#ID_SipOtherConfigBox_Body', body]
   ]);
   const basicBox = element({
@@ -43,7 +46,7 @@ function sipDocument(options = {}) {
   });
   const perPortServerRow = element({ id: 'sip-account-row' });
   const perPortServer = element({ closest: (selector) => selector === 'tr' ? perPortServerRow : null });
-  const status = element({ id: '', title: options.status || 'OK' });
+  const status = element({ id: '', title: options.status || 'Ready' });
   const accountDataRow = element({ querySelectorAll: (selector) => selector === 'td' ? [element(), status] : [] });
   const accountTable = element({
     id: 'ID_TabSipAccounts',
@@ -61,7 +64,7 @@ function sipDocument(options = {}) {
       return null;
     }
   };
-  return { doc, elements: { mode, body, accountRow, serverRow, basicSubmit, accountTable, perPortServerRow, accountSubmit, status } };
+  return { doc, elements: { mode, body, accountRow, serverRow, encryptionRow, basicSubmit, accountTable, perPortServerRow, accountSubmit, status } };
 }
 
 test('recognizes only real protocol_config pages with both SIP forms', () => {
@@ -85,23 +88,41 @@ test('reads only protocol mode and never reads account or password values', () =
   assert.equal(Object.hasOwn(current, 'status'), false);
 });
 
-test('locates shared-account fields, its real Submit and account-table status without operating', () => {
+test('registration workflow starts with mode, covers relay/Submit and ends at Ready status', () => {
   const { doc, elements } = sipDocument({ mode: 1 });
   const current = sip.readCurrent(doc);
-  assert.equal(sip.stepTarget(current, 1).id, 'ID_SipOtherConfigBox_Body');
-  assert.equal(sip.stepTarget(current, 2), elements.mode);
-  assert.equal(sip.stepTarget(current, 3), elements.accountRow);
-  assert.equal(sip.stepTarget(current, 4), elements.serverRow);
+  assert.equal(sip.stepTarget(current, 1), elements.mode);
+  assert.equal(sip.stepTarget(current, 2), elements.accountRow);
+  assert.equal(sip.stepTarget(current, 3), elements.serverRow);
+  assert.equal(sip.stepTarget(current, 4), elements.encryptionRow);
   assert.equal(sip.stepTarget(current, 5), elements.basicSubmit);
-  assert.equal(sip.stepTarget(current, 6), elements.status);
-  assert.equal(sip.stepTarget(current, 7), null);
+  assert.equal(sip.stepAction(current, 6), 'reboot');
+  assert.equal(sip.stepTarget(current, 6), null);
+  assert.equal(sip.stepTarget(current, 7), elements.status);
 });
 
-test('locates per-port account/server rows and the separate account-table Submit', () => {
+test('multiple-port workflow supports line/group rows and every-port Ready verification', () => {
   const { doc, elements } = sipDocument({ mode: 2 });
   const current = sip.readCurrent(doc);
-  assert.equal(sip.stepTarget(current, 3), elements.accountTable);
-  assert.equal(sip.stepTarget(current, 4), elements.perPortServerRow);
-  assert.equal(sip.stepTarget(current, 5), elements.accountSubmit);
-  assert.equal(sip.stepTarget(current, 6), elements.status);
+  assert.equal(sip.stepTarget(current, 1), elements.mode);
+  assert.equal(sip.stepTarget(current, 2), elements.accountTable);
+  assert.equal(sip.stepTarget(current, 3), elements.perPortServerRow);
+  assert.equal(sip.stepTarget(current, 4), elements.accountSubmit);
+  assert.equal(sip.stepAction(current, 5), 'reboot');
+  assert.equal(sip.stepTarget(current, 6), elements.accountTable);
+});
+
+test('point-to-point workflow needs no credentials or Ready and conditionally locates Phone Book', () => {
+  const { doc, elements } = sipDocument({ mode: 0 });
+  const current = sip.readCurrent(doc);
+  assert.equal(sip.stepTarget(current, 1), elements.mode);
+  assert.equal(sip.stepTarget(current, 2), elements.body);
+  assert.equal(sip.stepTarget(current, 3), elements.serverRow);
+  assert.equal(sip.stepAction(current, 4), 'phone-book');
+  assert.equal(sip.stepTarget(current, 4), null);
+  assert.equal(sip.stepTarget(current, 5), elements.basicSubmit);
+  assert.equal(sip.stepAction(current, 6), 'reboot');
+  assert.equal(sip.stepTarget(current, 7), elements.body);
+  assert.deepEqual(sip.PHONE_BOOK_MODULE.pages, ['phone_book_en.html', 'phone_book_cn.html']);
+  assert.equal(sip.stepAction(sip.readCurrent(sipDocument({ mode: 1 }).doc), 4), 'locate');
 });

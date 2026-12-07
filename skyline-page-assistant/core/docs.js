@@ -72,18 +72,22 @@
     },
     'sip-registration': {
       zh: [
-        '共享账号选“注册”；每端口独立账号选“多端口注册”；“点对点”不需要账号密码，不属于本流程。',
-        '共享账号在基本设置填写账号、密码、SIP 服务器和端口；号码通常留空或与 SIP ID 一致。独立账号在 SIP 账号表逐端口填写。',
-        'SIP 服务器端口默认为 5060，以软交换实际配置为准；代理和加密选项无明确需求时保持原值。',
-        '核对所在整张表后，手动点击对应区块的真实 Submit；助手不代填、不代提交，也不读取账号或密码。',
-        '保存并重启后回到 SIP 账号表核对状态；OK 才确认注册成功，0 或其他错误码不能当作成功。'
+        '注册：所有端口共享同一套账号和服务器；多端口：按线路/群组配置，相同账号、密码和服务器构成群组。',
+        '点对点通常用于同一 LAN；跨 LAN 时双方需有可互通公网 IP。互 ping 是基础检查，还需确认 SIP 端口和路由可达。',
+        '点对点通常只需服务器 IP 和端口，不注册也不显示 Ready；多个送量 IP 可在 Phone Book 添加 Gateway IP/Port，电话本仅用于点对点。',
+        '注册模式填写 Account、Password、SIP Server/Port；Security 配合 Primary Proxy IP/Proxy Port 使用中继，NONE 不启用中继。',
+        'SIP 端口以软交换实际配置为准（常用 5060）；号码通常留空或与 SIP ID 一致。',
+        '核对整张表后由你手动点击对应真实 Submit；助手只读取协议模式，不代填、不代提交，也不操作 Add New/Delete。',
+        '注册/多端口必须逐目标端口核对 Ready；0、空值或其他错误码不是成功。点对点通过实际双向呼叫验证。'
       ],
       en: [
-        'Choose Registration for a shared account or Multiple Port Support for per-port accounts; Point-to-Point needs no account credentials and is not this flow.',
-        'For a shared account, fill account, password, SIP server and port under Basic Settings; Phone Number is usually empty or the SIP ID. For per-port accounts, use the SIP Accounts table.',
-        'The SIP server port defaults to 5060 but must match the softswitch; leave proxy and encryption options unchanged unless required.',
-        'Review the entire form, then manually click the real Submit in that section; the assistant never fills or submits forms and never reads accounts or passwords.',
-        'After saving and rebooting, return to the SIP Accounts table and check Status; only OK confirms registration, while 0 or another error code does not.'
+        'Registration shares one account/server configuration across all ports. Multiple Port Support configures lines/groups; the same account, password and server form a group.',
+        'Point-to-Point normally uses one LAN; across LANs, both sides need directly reachable public IPs. Ping is only a basic check—also confirm the SIP port and route.',
+        'Point-to-Point usually needs only server IP/port, does not register and shows no Ready. For multiple calling IPs, add Gateway IP/Port in Phone Book, which is only for Point-to-Point.',
+        'Registration uses Account, Password and SIP Server/Port; Security uses Primary Proxy IP/Proxy Port for relay, while NONE disables relay.',
+        'Match the softswitch SIP port (commonly 5060); Phone Number is usually empty or the SIP ID.',
+        'Review the entire form and manually click its real Submit. The assistant reads only the protocol mode; it never fills, submits, or operates Add New/Delete.',
+        'For Registration/Multiple Port Support, every target port must show Ready; 0, empty values or error codes are not success. Verify Point-to-Point with real two-way calls.'
       ],
       ref: { docId: 'voice-manual-cn', section: 'SIP设置' }
     },
