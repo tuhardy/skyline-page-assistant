@@ -87,7 +87,7 @@
 ## 离线文档中心（0.9.0，0.10.0 起页码直达）
 
 - 功能表底部固定「文档中心」组（所有设备类型可见，可固定到扇形）：**库视图**列出内置手册（标题、格式、语言、章节数），展开卡片显示带页码的章节目录（懒渲染）；**全文检索**支持多关键词空格分隔（AND 语义）、中文子串匹配、标题命中优先，结果显示章节标题、出处页码和上下文摘要。0.10.0 起面板**不再渲染手册正文**：点击目录章节或检索命中，即在浏览器标签页打开原件 PDF 的对应页（`#page=N`），面板停留在原视图，检索词保留。
-- 手册内容来自项目 `文档/` 目录的 PDF/DOCX，由开发工具 `docs-tools/convert.mjs` 在**构建期**转换为 `core/docs-data.js`（纯数据，约 0.26 MB）：全部文档统一走 PDF 管线，按自带书签大纲切节（连续同标题页合并，无大纲时退化为每页一节），**每节都带真实原件页码**。DOCX 先由 `docs-tools/export-docx-pdf.ps1` 通过本机 Word COM 导出为 PDF（含标题书签，输出到 gitignored 的 `docs-tools/converted/`，打包用短文件名如 `ip-access-cn.pdf`），再进同一管线。扩展运行时只做检索与跳转，**零解析、零网络请求**。更新手册后运行 `cd docs-tools && npm install && npm run convert` 重新生成（DOCX 有更新时先运行导出脚本；pdfjs-dist 仅为开发依赖，不进扩展）。
+- 手册内容来自随仓库提供的项目 `文档/` 目录 PDF/DOCX（9 份有效源文件，供客户交付与重新构建），由开发工具 `docs-tools/convert.mjs` 在**构建期**转换为 `core/docs-data.js`（纯数据，约 0.26 MB）：全部文档统一走 PDF 管线，按自带书签大纲切节（连续同标题页合并，无大纲时退化为每页一节），**每节都带真实原件页码**。DOCX 先由 `docs-tools/export-docx-pdf.ps1` 通过本机 Word COM 导出为 PDF（含标题书签，输出到 gitignored 的 `docs-tools/converted/`，打包用短文件名如 `ip-access-cn.pdf`），再进同一管线。扩展运行时只做检索与跳转，**零解析、零网络请求**。更新手册后运行 `cd docs-tools && npm install && npm run convert` 重新生成（DOCX 有更新时先运行导出脚本；pdfjs-dist 仅为开发依赖，不进扩展）。
 - 全部 9 篇 PDF 原件复制到 `manuals/` 随扩展打包（含 4 篇 DOCX 转换件，约 17 MB）：跳转用 `chrome.runtime.getURL` + `web_accessible_resources`，交给浏览器自带阅读器（图表和截图以原件为准），命名标签页 `skyline-manual` 复用，连点章节不会开一堆标签；不加 `noopener`（它会把命名 target 当作 `_blank` 使复用失效）。
 - 文档按设备类型过滤显示：语音说明书、SIP 分机号设置仅在语音/未识别设备显示，ETMS API 仅在短信/未识别设备显示，其余为通用文档；与功能包同一哲学，只控制显示不做权限判断。
 - **模块手册摘要**：全部 10 个功能模块的摘要（中英双语，数据在 `core/docs.js` 的 `MODULE_SUMMARIES`，依据手册提炼）在共享说明卡展示，末尾「打开手册对应页 ↗」直接打开原件 PDF 对应页（不切换面板视图）。SMS 控制一句话描述同步修正为手册真实含义（按卡限制短信发送数量）。

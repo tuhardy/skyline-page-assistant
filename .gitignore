@@ -2,6 +2,8 @@
 *.pdf
 # 扩展运行必需的 PDF 原件副本需要随仓库分发（文档中心"查看原件"）
 !skyline-page-assistant/manuals/*.pdf
+# 客户交付与文档重建所需的原始 PDF 同样纳入版本管理
+!文档/*.pdf
 browser-profiles/
 device-pages/
 device-session*/
@@ -14,7 +16,10 @@ device-tools/inspect-device-capabilities.mjs
 
 # Local tooling
 .claude/
+.impeccable/
 node_modules/
 *.log
 # DOCX→PDF 中间产物（export-docx-pdf.ps1 输出，convert.mjs 的输入）
 docs-tools/converted/
+# 与 ETMS API.docx 重复且无法解析的历史附件，仅保留本地，不入库
+文档/etms api.doc
