@@ -7,7 +7,7 @@ const project = 'C:\\Users\\EDY\\Desktop\\sk基本操作\\skyline-page-assistant
 let topModelText = 'MP 664 eSIM V8.5';
 let softwareVersion = '';
 const menuPages = [
-  'goip_imei', 'user_management', 'eims_settings', 'goip_sms_ctl', 'call_dur_ctl',
+  'goip_imei', 'user_management', 'eims_settings', 'goip_sms_ctl', 'protocol_config', 'call_dur_ctl',
   'goip_calls_ctl', 'goip_talks_ctl', 'call_ctrl_setting', 'save_reboot'
 ];
 const sections = ['Settings', 'SMS', 'System'].map((name) => `
@@ -15,7 +15,7 @@ const sections = ['Settings', 'SMS', 'System'].map((name) => `
     <div class="menuHdr" onclick="const sub=this.nextElementSibling;sub.style.display=sub.style.display==='none'?'block':'none'">${name}</div>
     <div class="menuSub" style="display:none">
       ${menuPages.filter((page) => {
-        const section = page === 'save_reboot' ? 'System' : ((/^(?:goip_imei|call_dur_ctl|goip_calls_ctl|goip_talks_ctl|call_ctrl_setting)$/.test(page)) ? 'Settings' : 'SMS');
+        const section = page === 'save_reboot' ? 'System' : ((/^(?:goip_imei|protocol_config|call_dur_ctl|goip_calls_ctl|goip_talks_ctl|call_ctrl_setting)$/.test(page)) ? 'Settings' : 'SMS');
         return section === name;
       }).map((page) => `<li><a href="${page}_cn.html" target="right" onclick="return true">${page}</a></li>`).join('')}
     </div>
@@ -61,6 +61,23 @@ const eimsPage = `<!doctype html><html><head><meta charset="utf-8"></head><body>
 </tbody></table>
 <div class="infoBoxBodyBtns"><input type="submit" value="确定" onclick="return false;"/><input type="reset" value="重置"/></div>
 </div></div></form></body></html>`;
+const sipPage = `<!doctype html><html><head><meta charset="utf-8"></head><body>
+<form name="form1"><div class="infoBox" id="SipOtherConfigBox"><div class="infoBoxBody" id="ID_SipOtherConfigBox_Body">
+<table><tbody>
+<tr><td>协议模式</td><td><select name="sip_reg" id="ID_sip_reg"><option value="0">Point-to-Point</option><option value="1" selected>Registration</option><option value="2">Multiple Port Support</option></select></td></tr>
+<tr id="ID_RegTel"><td>号码</td><td><input name="sip_name(1)" value="1001"></td></tr>
+<tr id="ID_RegAcct"><td>账号</td><td><input name="sip_id(1)" value="sip-user-must-stay"></td></tr>
+<tr id="ID_RegPwd"><td>密码</td><td><input type="password" name="sip_pwd(1)" value="sip-secret-must-not-leak"></td></tr>
+<tr id="shared-server-row"><td>SIP 服务器</td><td><input name="sip_domain" value="sip.example.com"></td></tr>
+<tr><td>服务器端口</td><td><input name="sip_svrport" value="5060"></td></tr>
+</tbody></table><div class="infoBoxBodyBtns"><input id="sip-basic-submit" type="submit" value="确定" onclick="window.__sipBasicSubmits=(window.__sipBasicSubmits||0)+1;return false;"></div>
+</div></div></form>
+<form name="form2"><div class="infoBox" id="SipAccountsBox"><div class="infoBoxBody" id="ID_SipAccountsBox_Body">
+<table id="ID_TabSipAccounts"><thead><tr><th>端口</th><th>状态</th></tr></thead><tbody>
+<tr id="sip-account-row"><td>1</td><td><input name="sip_port_svr(1)" value="per-port.example.com"></td><td title="OK">OK</td></tr>
+<tr class="lastTr"><td>copy</td></tr>
+</tbody></table><div class="infoBoxBodyBtns"><input id="sip-account-submit" type="submit" value="确定" onclick="window.__sipAccountSubmits=(window.__sipAccountSubmits||0)+1;return false;"></div>
+</div></div></form></body></html>`;
 const pages = {
   '/main_cn.html': '<!doctype html><html><head><meta charset="utf-8"><style>html,body,iframe{margin:0;width:100%;height:100%;border:0}</style></head><body><iframe src="mainindex_cn.html"></iframe></body></html>',
   '/mainindex_cn.html': `<!doctype html><html><frameset cols="*,1050,*"><frame name="top" src="main_top_cn.html"><frameset rows="96,*"><frame src="about:blank"><frameset cols="190,*"><frame name="left" src="main_left_cn.html"><frame name="right" src="initial_config_cn.html"></frameset></frameset><frame src="about:blank"></frameset></html>`,
@@ -73,6 +90,7 @@ menuPages.filter((page) => page !== 'goip_imei').forEach((page) => {
 });
 pages['/user_management_cn.html'] = etmsPage;
 pages['/eims_settings_cn.html'] = eimsPage;
+pages['/protocol_config_cn.html'] = sipPage;
 
 const server = http.createServer((request, response) => {
   if (request.url === '/main_top_cn.html') {
@@ -143,6 +161,7 @@ try {
   await evaluate(await readFile(`${project}\\core\\imei.js`, 'utf8'));
   await evaluate(await readFile(`${project}\\core\\etms.js`, 'utf8'));
   await evaluate(await readFile(`${project}\\core\\eims.js`, 'utf8'));
+  await evaluate(await readFile(`${project}\\core\\sip.js`, 'utf8'));
   await evaluate(await readFile(`${project}\\core\\modules.js`, 'utf8'));
   await evaluate(await readFile(`${project}\\core\\device-profile.js`, 'utf8'));
   await evaluate(await readFile(`${project}\\core\\docs-data.js`, 'utf8'));
@@ -214,12 +233,12 @@ try {
       if (['eims_settings_cn.html', 'goip_sms_ctl_cn.html'].includes(link.getAttribute('href'))) link.closest('li').classList.add('MenuOff');
     });
   })()`);
-  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 10 && ${shadow}.getElementById('profile-status').textContent === '自动：语音设备（GoIP）'`);
+  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 11 && ${shadow}.getElementById('profile-status').textContent === '自动：语音设备（GoIP）'`);
   const automaticVoice = await evaluate(`(() => ({
     modules: ${shadow}.querySelectorAll('[data-module-id]').length,
     smsEntries: ${shadow}.querySelectorAll('[data-module-id="etms-registration"], [data-module-id="eims-settings"], [data-module-id="sms-control"]').length,
-    voiceEntries: ${shadow}.querySelectorAll('[data-module-id="call-duration"], [data-module-id="call-count"], [data-module-id="talk-numbers"], [data-module-id="call-control"]').length,
-    voiceNames: Array.from(${shadow}.querySelectorAll('[data-module-id="call-duration"], [data-module-id="call-count"], [data-module-id="talk-numbers"], [data-module-id="call-control"]'), (row) => row.querySelector('strong').textContent),
+    voiceEntries: ${shadow}.querySelectorAll('[data-module-id="sip-registration"], [data-module-id="call-duration"], [data-module-id="call-count"], [data-module-id="talk-numbers"], [data-module-id="call-control"]').length,
+    voiceNames: Array.from(${shadow}.querySelectorAll('[data-module-id="sip-registration"], [data-module-id="call-duration"], [data-module-id="call-count"], [data-module-id="talk-numbers"], [data-module-id="call-control"]'), (row) => row.querySelector('strong').textContent),
     status: ${shadow}.getElementById('profile-status').textContent
   }))()`);
 
@@ -306,12 +325,74 @@ try {
   await evaluate(`document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentWindow.location.href = 'initial_config_cn.html'`);
   await waitFor(`${rightPath} === '/initial_config_cn.html'`);
 
+  // SIP 注册：真实页面分步指导。共享/多端口步骤只定位对应字段，绝不代填或代点 Submit。
+  await evaluate(`${shadow}.querySelector('[data-module-id="sip-registration"]').click()`);
+  await waitFor(`${rightPath} === '/protocol_config_cn.html' && !${shadow}.getElementById('sip-workspace').hidden`);
+  const sipAttached = await evaluate(`(() => ({
+    title: ${shadow}.getElementById('view-title').textContent,
+    current: ${shadow}.getElementById('sip-current').textContent,
+    steps: ${shadow}.querySelectorAll('[data-sip-step]').length,
+    panelHasAccountInputs: Boolean(${shadow}.querySelector('#sip-workspace input, #sip-workspace select')),
+    panelText: ${shadow}.getElementById('sip-workspace').textContent
+  }))()`);
+  const sipSharedTargets = [];
+  for (const step of [3, 4, 5, 6]) {
+    await evaluate(`${shadow}.querySelector('[data-sip-step="${step}"]').click()`);
+    sipSharedTargets.push(await evaluate(`(() => {
+      const right = document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument;
+      const el = right.querySelector('.skyline-page-assistant-highlight');
+      return el?.id || el?.closest('tr')?.id || el?.closest('table')?.id || null;
+    })()`));
+  }
+  await evaluate(`(() => {
+    const right = document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument;
+    right.getElementById('ID_sip_reg').value = '2';
+  })()`);
+  await waitFor(`${shadow}.getElementById('sip-current').textContent.includes('多端口注册')`);
+  const sipPerPortTargets = [];
+  for (const step of [3, 4, 5]) {
+    await evaluate(`${shadow}.querySelector('[data-sip-step="${step}"]').click()`);
+    sipPerPortTargets.push(await evaluate(`(() => {
+      const right = document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument;
+      const el = right.querySelector('.skyline-page-assistant-highlight');
+      return el?.id || el?.closest('tr')?.id || el?.closest('table')?.id || null;
+    })()`));
+  }
+  const sipUnchanged = await evaluate(`(() => {
+    const right = document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument;
+    return {
+      basicSubmitClicks: right.defaultView.__sipBasicSubmits || 0,
+      accountSubmitClicks: right.defaultView.__sipAccountSubmits || 0,
+      account: right.querySelector('[name="sip_id(1)"]').value,
+      password: right.querySelector('[name="sip_pwd(1)"]').value,
+      server: right.querySelector('[name="sip_domain"]').value,
+      reminderCount: globalThis.__rebootReminders.length
+    };
+  })()`);
+  await evaluate(`(() => {
+    const left = document.querySelector('iframe').contentDocument.querySelector('frame[name="left"]').contentDocument;
+    globalThis.__sipSaveRebootClicks = 0;
+    left.querySelector('a[href="save_reboot_cn.html"]').addEventListener('click', () => { globalThis.__sipSaveRebootClicks += 1; });
+    ${shadow}.getElementById('reboot-guide').click();
+  })()`);
+  const sipRebootGuide = await evaluate(`(() => {
+    const left = document.querySelector('iframe').contentDocument.querySelector('frame[name="left"]').contentDocument;
+    return {
+      badge: left.querySelector('.skyline-page-assistant-step-badge')?.textContent || null,
+      result: ${shadow}.getElementById('result').textContent,
+      saveRebootClicks: globalThis.__sipSaveRebootClicks,
+      path: ${rightPath}
+    };
+  })()`);
+  await evaluate(`document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentWindow.location.href = 'initial_config_cn.html'`);
+  await waitFor(`${rightPath} === '/initial_config_cn.html'`);
+
   softwareVersion = '516-609-924-941-100-000';
   await evaluate(`(() => {
     const top = document.querySelector('iframe').contentDocument.querySelector('frame[name="top"]').contentDocument;
     top.querySelector('.top_info_link').textContent = 'TOP 192.168.90.242';
   })()`);
-  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 10 && ${shadow}.getElementById('profile-status').textContent === '自动：语音设备（516）'`);
+  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 11 && ${shadow}.getElementById('profile-status').textContent === '自动：语音设备（516）'`);
   const softwareFallback = await evaluate(`(() => ({
     modules: ${shadow}.querySelectorAll('[data-module-id]').length,
     status: ${shadow}.getElementById('profile-status').textContent
@@ -322,7 +403,7 @@ try {
     select.value = 'voice';
     select.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
-  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 10 && globalThis.__profilePreference === 'voice'`);
+  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 11 && globalThis.__profilePreference === 'voice'`);
   const manualVoice = await evaluate(`(() => ({
     modules: ${shadow}.querySelectorAll('[data-module-id]').length,
     status: ${shadow}.getElementById('profile-status').textContent,
@@ -369,7 +450,7 @@ try {
     select.value = 'auto';
     select.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
-  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 10 && ${shadow}.getElementById('profile-status').textContent === '自动：未识别' && globalThis.__profilePreference === 'auto'`);
+  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 11 && ${shadow}.getElementById('profile-status').textContent === '自动：未识别' && globalThis.__profilePreference === 'auto'`);
   const unknownFallback = await evaluate(`(() => ({
     ids: Array.from(${shadow}.querySelectorAll('[data-module-id]'), (button) => button.dataset.moduleId),
     status: ${shadow}.getElementById('profile-status').textContent
@@ -699,7 +780,7 @@ try {
   assert.equal(initial.modules, 6);
   assert.equal(initial.profile, '自动：短信设备（MP）', '右上角 MP 型号应优先识别为短信设备');
   assert.equal(initial.preference, 'auto');
-  assert.deepEqual(automaticVoice, { modules: 10, smsEntries: 3, voiceEntries: 4, voiceNames: ['呼叫时长限制', '呼叫次数限制', '通话次数限制', '呼叫流量限制'], status: '自动：语音设备（GoIP）' });
+  assert.deepEqual(automaticVoice, { modules: 11, smsEntries: 3, voiceEntries: 5, voiceNames: ['SIP 注册', '呼叫时长限制', '呼叫次数限制', '通话次数限制', '呼叫流量限制'], status: '自动：语音设备（GoIP）' });
   assert.deepEqual(voiceHelpCollapsed, {
     callHeight: 34,
     talkHeight: 34,
@@ -734,13 +815,32 @@ try {
   assert.deepEqual(callCountNavigation, { path: '/goip_calls_ctl_cn.html', body: 'goip_calls_ctl', result: '已点击真实“呼叫次数限制”菜单，等待功能页面返回。' }, '呼叫次数限制必须打开 Call Num Control');
   assert.deepEqual(callDurationNavigation, { path: '/call_dur_ctl_cn.html', body: 'call_dur_ctl', result: '已点击真实“呼叫时长限制”菜单，等待功能页面返回。' }, '呼叫时长限制必须保持 Call Duration Limit 页面映射');
   assert.deepEqual(callControlNavigation, { path: '/call_ctrl_setting_cn.html', body: 'call_ctrl_setting', result: '已点击真实“呼叫流量限制”菜单，等待功能页面返回。' }, '呼叫流量限制必须保持 Call Ctrl Settings 页面映射');
-  assert.deepEqual(softwareFallback, { modules: 10, status: '自动：语音设备（516）' });
+  assert.equal(sipAttached.title, 'SIP 注册指导');
+  assert.match(sipAttached.current, /Registration \/ 注册/);
+  assert.equal(sipAttached.steps, 6);
+  assert.equal(sipAttached.panelHasAccountInputs, false, 'SIP 指导面板不得生成自己的账号表单');
+  assert.doesNotMatch(sipAttached.panelText, /sip-user-must-stay|sip-secret-must-not-leak|sip\.example\.com/, '面板不得读取并显示真实 SIP 账号、密码或服务器');
+  assert.deepEqual(sipSharedTargets, ['ID_RegAcct', 'shared-server-row', 'sip-basic-submit', 'sip-account-row']);
+  assert.deepEqual(sipPerPortTargets, ['ID_TabSipAccounts', 'sip-account-row', 'sip-account-submit']);
+  assert.deepEqual(sipUnchanged, {
+    basicSubmitClicks: 0,
+    accountSubmitClicks: 0,
+    account: 'sip-user-must-stay',
+    password: 'sip-secret-must-not-leak',
+    server: 'sip.example.com',
+    reminderCount: 0
+  }, 'SIP 指导不得改值、代点 Submit 或生成保存重启提醒');
+  assert.match(sipRebootGuide.badge, /^第 6 步 · 点击 Save and Reboot/);
+  assert.match(sipRebootGuide.result, /状态 OK 才确认注册成功/);
+  assert.equal(sipRebootGuide.saveRebootClicks, 0, 'SIP 保存重启只能定位菜单，不能点击真实链接');
+  assert.equal(sipRebootGuide.path, '/protocol_config_cn.html');
+  assert.deepEqual(softwareFallback, { modules: 11, status: '自动：语音设备（516）' });
   assert.deepEqual(unknownFallback, {
     // 功能表按设备真实菜单位置分组（移动/短信/语音/系统设置），DOM 顺序为分组后的顺序
-    ids: ['imei', 'eims-settings', 'sms-control', 'call-duration', 'call-count', 'talk-numbers', 'call-control', 'etms-registration', 'save-reboot', 'docs-center'],
+    ids: ['imei', 'eims-settings', 'sms-control', 'sip-registration', 'call-duration', 'call-count', 'talk-numbers', 'call-control', 'etms-registration', 'save-reboot', 'docs-center'],
     status: '自动：未识别'
   });
-  assert.deepEqual(manualVoice, { modules: 10, status: '手动：语音设备', saved: 'voice' });
+  assert.deepEqual(manualVoice, { modules: 11, status: '手动：语音设备', saved: 'voice' });
   assert.deepEqual(manualSms, { modules: 6, status: '手动：短信设备', saved: 'sms' });
   assert.deepEqual(restoredAuto, { modules: 6, status: '自动：短信设备（MP）', saved: 'auto' });
   assert.equal(initial.viewportWidth, 1600);
@@ -830,8 +930,8 @@ try {
   assert.deepEqual(autoGuideRestored, { wsVisible: true, imeiVisible: true, saved: true, rebootCardHidden: true, reminderCount: 0 }, '重新开启后被动进入功能页应恢复自动展开；仅打开页面不得重新生成已清除提醒');
   assert.equal(enBadge, 'Step 1 · Confirm "Specified IMEI prefix" mode', '切英文后页面步骤徽标应立即显示英文');
   assert.match(zhBadge, /^第 1 步 · 确认/, '切回中文后页面步骤徽标应立即恢复中文');
-  console.log(JSON.stringify({ initial, automaticVoice, softwareFallback, unknownFallback, manualVoice, manualSms, restoredAuto, imeiAttached, guarded, attemptedNavigation, imeiRebootCard, imeiRebootLater, imeiReminderCenter, etmsNavigation, etmsAttached, etmsHelpCollapsed, etmsHelpExpanded, etmsHelpEnglish, etmsHelpReclosed, etmsAsyncStatus, etmsEmptyPassword, etmsPreview, etmsResult, etmsReminderDedup, eimsNavigation, eimsAttached, eimsWrongType, eimsEmptyPassword, eimsPreview, eimsAwaitingReboot, eimsRebootGuide, eimsResult, rebootCenterZh, rebootCenterEn, rebootCleared, reboot, autoGuideOff, explicitOpen, autoGuideRestored, enBadge, zhBadge, screenshot: screenshotPath, voiceHelpScreenshot: voiceHelpScreenshotPath }, null, 2));
-  console.log('PASS: 设备识别与手动切换、语音次数限制短句与手册规则共享说明、ETMS/EIMS 真实表单直填注册指导/确认后代操作、EIMS 保存重启等待与回读、全局操作、预览保护、保存重启仅定位、提交后统一完成卡、全局待保存重启提醒中心、稍后处理、模块去重、双语、手动确认清除、自动弹出指导开关、页面徽标双语和表单说明按需展开均符合预期。');
+  console.log(JSON.stringify({ initial, automaticVoice, softwareFallback, unknownFallback, sipAttached, sipSharedTargets, sipPerPortTargets, sipRebootGuide, manualVoice, manualSms, restoredAuto, imeiAttached, guarded, attemptedNavigation, imeiRebootCard, imeiRebootLater, imeiReminderCenter, etmsNavigation, etmsAttached, etmsHelpCollapsed, etmsHelpExpanded, etmsHelpEnglish, etmsHelpReclosed, etmsAsyncStatus, etmsEmptyPassword, etmsPreview, etmsResult, etmsReminderDedup, eimsNavigation, eimsAttached, eimsWrongType, eimsEmptyPassword, eimsPreview, eimsAwaitingReboot, eimsRebootGuide, eimsResult, rebootCenterZh, rebootCenterEn, rebootCleared, reboot, autoGuideOff, explicitOpen, autoGuideRestored, enBadge, zhBadge, screenshot: screenshotPath, voiceHelpScreenshot: voiceHelpScreenshotPath }, null, 2));
+  console.log('PASS: 设备识别与手动切换、SIP 共享/多端口仅定位指导、语音次数限制短句与手册规则共享说明、ETMS/EIMS 真实表单直填注册指导/确认后代操作、EIMS 保存重启等待与回读、全局操作、预览保护、保存重启仅定位、提交后统一完成卡、全局待保存重启提醒中心、稍后处理、模块去重、双语、手动确认清除、自动弹出指导开关、页面徽标双语和表单说明按需展开均符合预期。');
 } finally {
   socket.close();
   await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`);

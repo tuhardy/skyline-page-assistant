@@ -70,6 +70,23 @@
       ],
       ref: { docId: 'voice-manual-cn', section: '短信设置' }
     },
+    'sip-registration': {
+      zh: [
+        '共享账号选“注册”；每端口独立账号选“多端口注册”；“点对点”不需要账号密码，不属于本流程。',
+        '共享账号在基本设置填写账号、密码、SIP 服务器和端口；号码通常留空或与 SIP ID 一致。独立账号在 SIP 账号表逐端口填写。',
+        'SIP 服务器端口默认为 5060，以软交换实际配置为准；代理和加密选项无明确需求时保持原值。',
+        '核对所在整张表后，手动点击对应区块的真实 Submit；助手不代填、不代提交，也不读取账号或密码。',
+        '保存并重启后回到 SIP 账号表核对状态；OK 才确认注册成功，0 或其他错误码不能当作成功。'
+      ],
+      en: [
+        'Choose Registration for a shared account or Multiple Port Support for per-port accounts; Point-to-Point needs no account credentials and is not this flow.',
+        'For a shared account, fill account, password, SIP server and port under Basic Settings; Phone Number is usually empty or the SIP ID. For per-port accounts, use the SIP Accounts table.',
+        'The SIP server port defaults to 5060 but must match the softswitch; leave proxy and encryption options unchanged unless required.',
+        'Review the entire form, then manually click the real Submit in that section; the assistant never fills or submits forms and never reads accounts or passwords.',
+        'After saving and rebooting, return to the SIP Accounts table and check Status; only OK confirms registration, while 0 or another error code does not.'
+      ],
+      ref: { docId: 'voice-manual-cn', section: 'SIP设置' }
+    },
     'call-duration': {
       zh: [
         '按每张 SIM 卡限制通话时长，常用于包月或限时 SIM 卡。',

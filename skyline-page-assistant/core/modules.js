@@ -35,6 +35,13 @@
       pages: ['goip_sms_ctl_en.html', 'goip_sms_ctl_cn.html']
     },
     {
+      id: 'sip-registration',
+      name: 'SIP 注册',
+      capability: 'guide',
+      family: 'voice',
+      pages: ['protocol_config_en.html', 'protocol_config_cn.html']
+    },
+    {
       id: 'call-duration',
       name: '呼叫时长限制',
       capability: 'navigation',

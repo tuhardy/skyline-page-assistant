@@ -6,9 +6,10 @@
   const deviceProfile = globalThis.SkylineDeviceProfile;
   const etms = globalThis.SkylineEtms;
   const eims = globalThis.SkylineEims;
+  const sip = globalThis.SkylineSip;
   const isMainPage = /^\/main_(?:en|cn)\.html$/.test(location.pathname);
   const isDirectImeiPage = /^\/goip_imei_(?:en|cn)\.html$/.test(location.pathname);
-  if (!imei || !moduleRegistry || !etms || !eims || (isMainPage && !deviceProfile) || (!isMainPage && !isDirectImeiPage) || window !== window.top) return;
+  if (!imei || !moduleRegistry || !etms || !eims || !sip || (isMainPage && !deviceProfile) || (!isMainPage && !isDirectImeiPage) || window !== window.top) return;
 
   const STORAGE_KEY = 'skyline.imei.pending';
   const ETMS_STORAGE_KEY = 'skyline.etms.pending';
@@ -61,10 +62,18 @@
     '等待 EIMS 注册状态': 'Waiting for EIMS registration status',
     '已调用真实 Submit': 'Real Submit invoked',
     'EIMS 注册': 'EIMS Registration',
+    '确认 SIP 基本设置': 'Confirm SIP Basic Settings',
+    '选择注册或多端口注册': 'Select Registration or Multiple Port Support',
+    '在真实表单填写 SIP 账号和密码': 'Fill SIP account and password in the real form',
+    '填写 SIP 服务器和端口': 'Fill SIP server and port',
+    '核对整张表后手动点击真实 Submit': 'Review the whole form, then manually click the real Submit',
+    '在 SIP 账号表核对注册状态': 'Check registration status in SIP Accounts',
+    'SIP 注册': 'SIP Registration',
     '点击 Save and Reboot；进入后仍需单独确认': 'Click Save and Reboot; a separate confirmation is still required',
     '打开IMEI 修改': 'Open IMEI Change',
     '打开ETMS 注册': 'Open ETMS Registration',
     '打开EIMS 注册': 'Open EIMS Registration',
+    '打开SIP 注册': 'Open SIP Registration',
     '打开SMS 控制': 'Open SMS Control',
     '打开呼叫时长限制': 'Open Call Duration Limit',
     '打开呼叫次数限制': 'Open Call Num Control',
@@ -472,7 +481,7 @@
       panel.setResult('failure', '未找到该内置功能模块。');
       return;
     }
-    if (module.capability === 'guide') {
+    if (module.id === 'save-reboot') {
       locateReboot();
       return;
     }
@@ -719,6 +728,34 @@
     if (current) panel.refreshEimsCurrent(current);
   }
 
+  function readSipPage() {
+    const current = sip.readCurrent(pageDocument);
+    if (!current) throw new Error('未找到 SIP 基本设置和 SIP 账号表。');
+    panel.setSipPage(current);
+    return current;
+  }
+
+  function highlightSipStep(step, scroll = true) {
+    const current = sip.readCurrent(pageDocument);
+    panel.setSipStep(step);
+    const labels = {
+      1: '确认 SIP 基本设置',
+      2: '选择注册或多端口注册',
+      3: '在真实表单填写 SIP 账号和密码',
+      4: '填写 SIP 服务器和端口',
+      5: '核对整张表后手动点击真实 Submit',
+      6: '在 SIP 账号表核对注册状态'
+    };
+    // 只定位真实字段或按钮，绝不改写值，也绝不调用 Submit.click()。
+    highlight(sip.stepTarget(current, step), step, labels[step] || 'SIP 注册', scroll);
+  }
+
+  function refreshSipPage() {
+    if (!pageDocument || !activeModule || activeModule.id !== 'sip-registration') return;
+    const current = sip.readCurrent(pageDocument);
+    if (current) panel.refreshSipCurrent(current);
+  }
+
   function scheduleEimsVerification(targetDocument, delay) {
     if (eimsVerificationTimer) clearTimeout(eimsVerificationTimer);
     const sequence = ++eimsVerificationSequence;
@@ -940,6 +977,13 @@
         panel.setResult('failure', error.message);
       });
     },
+    onSipStep(step) {
+      if (!pageDocument || !activeModule || activeModule.id !== 'sip-registration') {
+        openModule('sip-registration');
+        return;
+      }
+      highlightSipStep(step);
+    },
     onTargetChange() {
       panel.setStep(2);
       const control = selectedControl();
@@ -1137,7 +1181,17 @@
       panel.showModules(activeModule && activeModule.id, activeModule);
       panel.setResult('info', '已返回功能列表，真实功能页面保持不变。');
     },
-    onRebootGuide: locateReboot
+    onRebootGuide() {
+      if (activeModule && activeModule.id === 'sip-registration') {
+        panel.setSipStep(6);
+        locateReboot({
+          badgeStep: 6,
+          message: '已定位真实 Save and Reboot 菜单。请手动保存重启；设备恢复后回到 SIP 账号表，状态 OK 才确认注册成功。'
+        });
+        return;
+      }
+      locateReboot();
+    }
   });
 
   syncProfile();
@@ -1308,6 +1362,23 @@
     });
   }
 
+  function attachSipPage(targetDocument, targetWindow) {
+    clearHighlight();
+    pageDocument = targetDocument;
+    pageWindow = targetWindow;
+    controls = [];
+    activeModule = moduleRegistry.getModule('sip-registration');
+    submitting = false;
+    etmsSubmitting = false;
+    eimsSubmitting = false;
+    panel.setBusy(false);
+    installAssistantStyles(pageDocument);
+    readSipPage();
+    panel.setResult('info', '已识别 SIP 注册真实表单。助手只读取协议模式并定位步骤；请自行填写、提交并核对状态。');
+    panel.toggle(true);
+    if (panel.isWorkspaceVisible()) highlightSipStep(1, false);
+  }
+
   function detachPage() {
     const discardedPreview = Boolean((panel.plan && !panel.plan.attempted) || (panel.etmsPlan && !panel.etmsPlan.attempted) || (panel.eimsPlan && !panel.eimsPlan.attempted));
     clearHighlight();
@@ -1354,17 +1425,21 @@
       const isImei = imei.isSupportedPage(targetWindow.location, targetDocument) && imei.hasImeiControls(targetDocument);
       const isEtms = !isImei && etms.isSupportedPage(targetWindow.location, targetDocument);
       const isEims = !isImei && !isEtms && eims.isSupportedPage(targetWindow.location, targetDocument);
-      const nextModuleId = isImei ? 'imei' : (isEtms ? 'etms-registration' : (isEims ? 'eims-settings' : null));
+      const isSip = !isImei && !isEtms && !isEims && sip.isSupportedPage(targetWindow.location, targetDocument);
+      const nextModuleId = isImei ? 'imei' : (isEtms ? 'etms-registration' : (isEims ? 'eims-settings' : (isSip ? 'sip-registration' : null)));
       if (nextModuleId) {
         if (pageDocument !== targetDocument) {
           if (pageDocument && activeModule && activeModule.id !== nextModuleId) detachPage();
           if (isImei) attachPage(targetDocument, targetWindow);
           else if (isEtms) attachEtmsPage(targetDocument, targetWindow);
-          else attachEimsPage(targetDocument, targetWindow);
+          else if (isEims) attachEimsPage(targetDocument, targetWindow);
+          else attachSipPage(targetDocument, targetWindow);
         } else if (isEtms) {
           refreshEtmsStatus();
         } else if (isEims) {
           refreshEimsStatus();
+        } else if (isSip) {
+          refreshSipPage();
         }
       } else {
         activeModule = moduleRegistry.matchLocation(targetWindow.location);

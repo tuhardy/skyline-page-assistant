@@ -56,6 +56,13 @@
       path: { zh: '短信设置 → SMS 控制', en: 'SMS Settings → SMS Control' },
       desc: { zh: '按卡限制短信发送数量；达到限额可换卡。', en: 'Limit SMS counts per SIM; can switch SIM at the limit.' }
     },
+    'sip-registration': {
+      group: 'voice',
+      label: { zh: 'SIP', en: 'SIP' },
+      name: { zh: 'SIP 注册', en: 'SIP Registration' },
+      path: { zh: '网关设置 → SIP 设置', en: 'Gateway Settings → SIP Settings' },
+      desc: { zh: '共享或多端口 SIP 注册分步指导；只定位，不代填或提交。', en: 'Guided shared or per-port SIP registration; locate only, never fill or submit.' }
+    },
     'call-duration': {
       group: 'voice',
       label: { zh: '时长', en: 'Time' },
@@ -122,6 +129,8 @@
       subtitleEtmsFrame: 'ETMS 注册 · 功能页模式',
       subtitleEimsMain: 'EIMS 注册 · 顶层页面模式',
       subtitleEimsFrame: 'EIMS 注册 · 功能页模式',
+      subtitleSipMain: 'SIP 注册 · 顶层页面模式',
+      subtitleSipFrame: 'SIP 注册 · 功能页模式',
       fabAria: '打开助手功能扇形',
       fabClose: '收起',
       minimizeTitle: '收起为圆形',
@@ -130,6 +139,7 @@
       liveImei: '已连接真实页面',
       liveEtms: '已连接 ETMS 页面',
       liveEims: '已连接 EIMS 页面',
+      liveSip: '已连接 SIP 页面',
       selectModule: '请选择功能',
       navOnlySuffix: ' · 仅导航',
       typeLabel: '设备类型',
@@ -171,6 +181,7 @@
       tagAct: '代操作',
       tagNav: '仅导航',
       tagLoc: '仅定位',
+      tagGuide: '指导',
       groupMobile: '移动设置',
       groupSms: '短信设置',
       groupVoice: '语音设置',
@@ -221,6 +232,15 @@
         ['回读注册状态', '设备重启完成并回到本页后，等待真实注册状态显示 OK。']
       ],
       eimsTabLabels: ['区块', '类型', '填写', '提交', '重启', '状态'],
+      sipSteps: [
+        ['确认基本设置', '核对真实页面为“网关设置 → SIP 设置”，共享账号在基本设置操作。'],
+        ['选择协议模式', '共享账号选“注册”；每端口独立账号选“多端口注册”；“点对点”不属于本流程。'],
+        ['填写 SIP 账号', '共享账号填写账号和密码，号码通常留空或与 SIP ID 一致；多端口模式在 SIP 账号表逐端口填写。'],
+        ['填写 SIP 服务器', '填写软交换 IP 或域名及 SIP 端口（常用默认 5060，以服务器为准）；代理和加密无需求时保持原值。'],
+        ['手动提交真实表单', '核对所在整张表后，由你点击对应区块的真实 Submit；助手只定位，不代填、不代提交。'],
+        ['保存重启并查状态', '保存并重启后回到 SIP 账号表查看状态；OK 才确认成功，0 或其他错误码需继续排查。']
+      ],
+      sipTabLabels: ['区块', '模式', '账号', '服务器', '提交', '状态'],
       modeLabels: { 0: '指定 IMEI 前缀', 1: '自定义范围', 3: '从 ESPS 服务器获取', 4: '从 ETMS 服务器获取' },
       modeUnknown: (mode) => `未知模式 (${mode})`,
       stepCount: (step, total) => `第 ${step} 步，共 ${total} 步`,
@@ -289,6 +309,11 @@
       resultEimsPreview: 'EIMS 预览尚未提交。',
       eimsNoForm: '当前：未读取到 EIMS 注册表单',
       currentEims: (type, server, protocol, username, status) => `当前：${type} · ${server}${protocol ? ` · ${protocol}` : ''} · ${username} · 状态 ${status}`,
+      sipFormTitle: 'SIP 注册（仅指导）',
+      sipNotice: '共享账号使用基本设置，多端口注册使用 SIP 账号表。账号、密码和服务器均由你直接在真实表单填写；助手只读取协议模式并定位步骤，不读取、显示或保存账号、密码和服务器，不点击真实 Submit，也不生成保存重启提醒。',
+      sipNoForm: '当前：未读取到 SIP 注册表单',
+      currentSip: (mode) => `当前协议模式：${mode}。请按步骤在真实表单操作；状态以 SIP 账号表为准。`,
+      sipValue: (mode) => `${mode} · 仅指导`,
       regValue: (type, status) => `${type} · 状态 ${status}`,
       statusEmpty: '空',
       typeUnknown: (type) => `未知 (${type})`,
@@ -339,6 +364,8 @@
       subtitleEtmsFrame: 'ETMS registration · frame page',
       subtitleEimsMain: 'EIMS registration · top page',
       subtitleEimsFrame: 'EIMS registration · frame page',
+      subtitleSipMain: 'SIP registration · top page',
+      subtitleSipFrame: 'SIP registration · frame page',
       fabAria: 'Open the assistant fan',
       fabClose: 'Close',
       minimizeTitle: 'Collapse to the circle',
@@ -347,6 +374,7 @@
       liveImei: 'Connected to the real page',
       liveEtms: 'Connected to the ETMS page',
       liveEims: 'Connected to the EIMS page',
+      liveSip: 'Connected to the SIP page',
       selectModule: 'Select a module',
       navOnlySuffix: ' · Navigate only',
       typeLabel: 'Device type',
@@ -388,6 +416,7 @@
       tagAct: 'Assisted',
       tagNav: 'Navigate',
       tagLoc: 'Locate',
+      tagGuide: 'Guide',
       groupMobile: 'Mobile Setting',
       groupSms: 'SMS Settings',
       groupVoice: 'Voice Settings',
@@ -438,6 +467,15 @@
         ['Read back status', 'After the device reboots and you return, wait for the real status to read OK.']
       ],
       eimsTabLabels: ['Block', 'Type', 'Fill', 'Submit', 'Reboot', 'Status'],
+      sipSteps: [
+        ['Confirm Basic Settings', 'Open the real Gateway Settings → SIP Settings page; shared accounts are configured under Basic Settings.'],
+        ['Select protocol mode', 'Choose Registration for a shared account or Multiple Port Support for per-port accounts; Point-to-Point is not this flow.'],
+        ['Fill SIP account', 'For a shared account, enter account and password; Phone Number is usually empty or the SIP ID. In per-port mode, use the SIP Accounts table.'],
+        ['Fill SIP server', 'Enter the softswitch IP/domain and SIP port (commonly 5060, but use the server setting); leave proxy and encryption unchanged unless required.'],
+        ['Submit the real form manually', 'Review the entire form, then click the real Submit in that section yourself; the assistant only locates and never fills or submits.'],
+        ['Save, reboot & check status', 'After saving and rebooting, check Status in SIP Accounts; only OK confirms success, while 0 or another error code needs investigation.']
+      ],
+      sipTabLabels: ['Block', 'Mode', 'Account', 'Server', 'Submit', 'Status'],
       modeLabels: { 0: 'Specified IMEI prefix', 1: 'Custom range', 3: 'Fetch from ESPS server', 4: 'Fetch from ETMS server' },
       modeUnknown: (mode) => `Unknown mode (${mode})`,
       stepCount: (step, total) => `Step ${step} of ${total}`,
@@ -506,6 +544,11 @@
       resultEimsPreview: 'EIMS preview not submitted yet.',
       eimsNoForm: 'Current: the EIMS registration form was not found',
       currentEims: (type, server, protocol, username, status) => `Current: ${type} · ${server}${protocol ? ` · ${protocol}` : ''} · ${username} · Status ${status}`,
+      sipFormTitle: 'SIP Registration (Guide Only)',
+      sipNotice: 'Use Basic Settings for a shared account or SIP Accounts for per-port registration. Enter account, password and server directly in the real form. The assistant reads only the protocol mode and locates steps; it never reads, displays or stores account, password or server values, never clicks Submit, and creates no save/reboot reminder.',
+      sipNoForm: 'Current: the SIP registration form was not found',
+      currentSip: (mode) => `Current protocol mode: ${mode}. Follow the steps in the real form; confirm the result in SIP Accounts.`,
+      sipValue: (mode) => `${mode} · Guide only`,
       regValue: (type, status) => `${type} · Status ${status}`,
       statusEmpty: 'empty',
       typeUnknown: (type) => `Unknown (${type})`,
@@ -568,6 +611,9 @@
       this.eimsStep = 1;
       this.eimsPlan = null;
       this.eimsCurrent = null;
+      this.sipActive = false;
+      this.sipStep = 1;
+      this.sipCurrent = null;
       this.viewName = 'home';
       this.pageModule = null;
       this.lastProfile = null;
@@ -658,7 +704,7 @@
           .page-state { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; padding: 3px 8px; border: 1px solid #d5e0ee; background: #fff; font-size: 11.5px; }
           .live { flex: none; color: #14663b; font-weight: 600; }
           .live::before { content: "●"; margin-right: 4px; }
-          #module-page-value, #mode-value, #etms-current-value, #eims-current-value { overflow: hidden; color: #536176; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+          #module-page-value, #mode-value, #etms-current-value, #eims-current-value, #sip-current-value { overflow: hidden; color: #536176; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
           .d-search { margin-bottom: 6px; }
           .d-search input { width: 100%; height: 24px; padding: 0 8px; border: 1px solid #7491b5; background: #fff; font-size: 12px; }
           .d-search input:focus { outline: 1px solid #2b579a; }
@@ -1000,6 +1046,21 @@
               <button class="secondary" id="eims-cancel-preview" type="button" data-i18n="cancelPreview">取消预览</button>
             </section>
             </section>
+            <section class="workspace" id="sip-workspace" hidden>
+            <button class="link-button back-button" id="sip-back-modules" type="button" data-i18n="backModules">← 功能列表</button>
+            <div class="page-state"><span class="live" data-i18n="liveSip">已连接 SIP 页面</span><span id="sip-current-value" data-i18n="reading">正在读取…</span></div>
+            <nav class="steps" id="sip-steps" aria-label="SIP 注册步骤"></nav>
+            <section class="guide">
+              <span id="sip-step-count"></span><h2 id="sip-step-title"></h2><p id="sip-step-description"></p>
+              <div class="guide-actions"><button class="link-button" id="sip-locate" type="button" data-i18n="locate">定位本步</button><button class="link-button" id="sip-next-step" type="button">下一步 →</button></div>
+            </section>
+            <h3 class="form-title" data-i18n="sipFormTitle">SIP 注册（仅指导）</h3>
+            <div class="current" id="sip-current">当前：正在读取…</div>
+            <details class="form-help" id="sip-help">
+              <summary data-i18n="helpSummary">填写说明与隐私</summary>
+              <div class="notice" data-i18n="sipNotice"></div>
+            </details>
+            </section>
             <section class="workspace" id="docs-workspace" hidden>
             <button class="link-button back-button" id="docs-back-modules" type="button" data-i18n="backModules">← 功能列表</button>
             <div class="d-search"><input id="docs-search" type="search" data-i18n-ph="docsSearchPh" placeholder="搜索手册全文…"></div>
@@ -1076,6 +1137,7 @@
       this.etmsPreviewSection = this.shadow.getElementById('etms-preview');
       this.etmsExecuteButton = this.shadow.getElementById('etms-execute-button');
       this.eimsWorkspace = this.shadow.getElementById('eims-workspace');
+      this.sipWorkspace = this.shadow.getElementById('sip-workspace');
       this.docsWorkspace = this.shadow.getElementById('docs-workspace');
       this.docsSearch = this.shadow.getElementById('docs-search');
       this.docsContent = this.shadow.getElementById('docs-content');
@@ -1172,6 +1234,9 @@
       });
       this.shadow.getElementById('eims-locate').addEventListener('click', () => this.emit('onEimsStep', this.eimsStep));
       this.shadow.getElementById('eims-next-step').addEventListener('click', () => this.emit('onEimsStep', Math.min(this.T().eimsSteps.length, this.eimsStep + 1)));
+      this.shadow.getElementById('sip-back-modules').addEventListener('click', () => this.emit('onBackModules'));
+      this.shadow.getElementById('sip-locate').addEventListener('click', () => this.emit('onSipStep', this.sipStep));
+      this.shadow.getElementById('sip-next-step').addEventListener('click', () => this.emit('onSipStep', Math.min(this.T().sipSteps.length, this.sipStep + 1)));
       this.profilePreference.addEventListener('change', () => this.emit('onProfileChange', this.profilePreference.value));
       this.autoGuideToggle.addEventListener('change', () => this.setAutoGuidePref(this.autoGuideToggle.checked));
       this.moduleList.addEventListener('click', (event) => {
@@ -1713,6 +1778,8 @@
       this.setEtmsStep(this.etmsStep);
       this.renderEimsStepTabs();
       this.setEimsStep(this.eimsStep);
+      this.renderSipStepTabs();
+      this.setSipStep(this.sipStep);
       if (this.controls.length) {
         this.renderModeValue();
         this.updateCurrentValue();
@@ -1720,6 +1787,7 @@
       }
       if (this.etmsActive) this.updateEtmsCurrent();
       if (this.eimsActive) this.updateEimsCurrent();
+      if (this.sipActive) this.updateSipCurrent();
       if (this.plan) {
         if (this.plan.kind === 'batch') this.fillBatchPreview(this.plan);
         else this.fillSinglePreview(this.plan);
@@ -1744,11 +1812,12 @@
 
     renderSubtitle() {
       const T = this.T();
+      const workspaceNames = { imei: 'Imei', 'etms-registration': 'Etms', 'eims-settings': 'Eims', 'sip-registration': 'Sip' };
       const key = this.viewName === 'home'
         ? 'subtitleHome'
         : this.viewName === DOC_CENTER_ID
           ? 'subtitleDocs'
-          : `subtitle${this.viewName === 'imei' ? 'Imei' : (this.viewName === 'etms-registration' ? 'Etms' : 'Eims')}${this.isMainPage ? 'Main' : 'Frame'}`;
+          : `subtitle${workspaceNames[this.viewName] || 'Home'}${this.isMainPage ? 'Main' : 'Frame'}`;
       this.shadow.getElementById('shell-subtitle').textContent = T[key] || T.subtitleHome;
     }
 
@@ -1915,7 +1984,9 @@
       const module = this.modules.find((item) => item.id === id);
       const capability = module ? module.capability : 'navigation';
       if (capability === 'operation') return { className: 'act', labelKey: 'tagAct' };
-      if (capability === 'guide') return { className: 'loc', labelKey: 'tagLoc' };
+      if (capability === 'guide') return id === 'save-reboot'
+        ? { className: 'loc', labelKey: 'tagLoc' }
+        : { className: 'nav', labelKey: 'tagGuide' };
       if (capability === 'docs') return { className: 'doc', labelKey: 'tagDoc' };
       return { className: 'nav', labelKey: 'tagNav' };
     }
@@ -2184,6 +2255,7 @@
       this.pageModule = nextPageModule;
       this.etmsActive = false;
       this.eimsActive = false;
+      this.sipActive = false;
       // 被动同步（syncPage / syncProfile / detachPage）只更新状态，不打断文档阅读。
       if (this.viewName === DOC_CENTER_ID) {
         this.refreshModuleRows();
@@ -2204,6 +2276,7 @@
       this.imeiWorkspace.hidden = true;
       this.etmsWorkspace.hidden = true;
       this.eimsWorkspace.hidden = true;
+      this.sipWorkspace.hidden = true;
       this.docsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
@@ -2237,6 +2310,7 @@
     showImei() {
       this.etmsActive = false;
       this.eimsActive = false;
+      this.sipActive = false;
       // 被动页面附加不抢占文档视图；数据更新（setPage 等）照常进行。
       if (this.viewName === DOC_CENTER_ID) {
         this.renderRebootReminders();
@@ -2246,6 +2320,7 @@
       this.imeiWorkspace.hidden = false;
       this.etmsWorkspace.hidden = true;
       this.eimsWorkspace.hidden = true;
+      this.sipWorkspace.hidden = true;
       this.docsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
@@ -2256,6 +2331,7 @@
     showEtms() {
       this.etmsActive = true;
       this.eimsActive = false;
+      this.sipActive = false;
       if (this.viewName === DOC_CENTER_ID) {
         this.renderRebootReminders();
         return;
@@ -2264,6 +2340,7 @@
       this.imeiWorkspace.hidden = true;
       this.etmsWorkspace.hidden = false;
       this.eimsWorkspace.hidden = true;
+      this.sipWorkspace.hidden = true;
       this.docsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
@@ -2274,6 +2351,7 @@
     showEims() {
       this.etmsActive = false;
       this.eimsActive = true;
+      this.sipActive = false;
       if (this.viewName === DOC_CENTER_ID) {
         this.renderRebootReminders();
         return;
@@ -2282,6 +2360,27 @@
       this.imeiWorkspace.hidden = true;
       this.etmsWorkspace.hidden = true;
       this.eimsWorkspace.hidden = false;
+      this.sipWorkspace.hidden = true;
+      this.docsWorkspace.hidden = true;
+      this.renderViewTitle();
+      this.renderSubtitle();
+      this.renderRebootReminders();
+      this.autoShowWorkspace();
+    }
+
+    showSip() {
+      this.etmsActive = false;
+      this.eimsActive = false;
+      this.sipActive = true;
+      if (this.viewName === DOC_CENTER_ID) {
+        this.renderRebootReminders();
+        return;
+      }
+      this.beginGuideView('sip-registration');
+      this.imeiWorkspace.hidden = true;
+      this.etmsWorkspace.hidden = true;
+      this.eimsWorkspace.hidden = true;
+      this.sipWorkspace.hidden = false;
       this.docsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
@@ -2294,11 +2393,13 @@
     showDocs() {
       this.etmsActive = false;
       this.eimsActive = false;
+      this.sipActive = false;
       this.beginGuideView(DOC_CENTER_ID);
       this.guideVisible = true;
       this.imeiWorkspace.hidden = true;
       this.etmsWorkspace.hidden = true;
       this.eimsWorkspace.hidden = true;
+      this.sipWorkspace.hidden = true;
       this.docsWorkspace.hidden = false;
       this.renderViewTitle();
       this.renderSubtitle();
@@ -2650,6 +2751,56 @@
       const locked = Boolean(this.eimsPlan);
       this.eimsPreviewButton.disabled = this.busy || locked;
       this.eimsExecuteButton.disabled = this.busy || !this.eimsPlan;
+    }
+
+    setSipPage(current) {
+      this.sipCurrent = current || null;
+      this.showSip();
+      this.updateSipCurrent();
+    }
+
+    updateSipCurrent() {
+      const T = this.T();
+      const current = this.sipCurrent;
+      const mode = current ? current.modeLabel : T.typeUnrecognized;
+      writeText(this.shadow.getElementById('sip-current-value'), current ? T.sipValue(mode) : T.typeUnrecognized);
+      writeText(this.shadow.getElementById('sip-current'), current ? T.currentSip(mode) : T.sipNoForm);
+    }
+
+    refreshSipCurrent(current) {
+      if (!this.sipActive) return;
+      this.sipCurrent = current || null;
+      this.updateSipCurrent();
+    }
+
+    renderSipStepTabs() {
+      const T = this.T();
+      const container = this.shadow.getElementById('sip-steps');
+      container.replaceChildren();
+      T.sipSteps.forEach((_, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'step-tab';
+        button.dataset.sipStep = String(index + 1);
+        button.textContent = `${index + 1} ${T.sipTabLabels[index]}`;
+        button.addEventListener('click', () => this.emit('onSipStep', index + 1));
+        container.appendChild(button);
+      });
+    }
+
+    setSipStep(step) {
+      const T = this.T();
+      this.sipStep = Math.max(1, Math.min(T.sipSteps.length, Number(step) || 1));
+      const content = T.sipSteps[this.sipStep - 1];
+      writeText(this.shadow.getElementById('sip-step-count'), T.stepCount(this.sipStep, T.sipSteps.length));
+      writeText(this.shadow.getElementById('sip-step-title'), content[0]);
+      writeText(this.shadow.getElementById('sip-step-description'), content[1]);
+      writeText(this.shadow.getElementById('sip-next-step'), this.sipStep === T.sipSteps.length ? T.lastStep : T.nextStep);
+      this.shadow.getElementById('sip-next-step').disabled = this.sipStep === T.sipSteps.length;
+      this.shadow.querySelectorAll('[data-sip-step]').forEach((button) => {
+        if (Number(button.dataset.sipStep) === this.sipStep) button.setAttribute('aria-current', 'step');
+        else button.removeAttribute('aria-current');
+      });
     }
 
     replaceOptions(select, values, preferred, label) {
