@@ -36,7 +36,38 @@ async function evaluate(expression) {
 }
 async function metrics(width, height = 1000) {
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
-  await new Promise((resolve) => setTimeout(resolve, 60));
+  await evaluate(`new Promise((resolve) => setTimeout(resolve, 220))`);
+}
+async function mouseMove(x, y, buttons = 0) {
+  await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: buttons ? 'left' : 'none', buttons, pointerType: 'mouse' });
+}
+async function hover(selector) {
+  const point = await evaluate(`(() => {
+    const rect = ${selector}.getBoundingClientRect();
+    return { x: rect.left + Math.min(30, rect.width / 2), y: rect.top + rect.height / 2 };
+  })()`);
+  await mouseMove(point.x, point.y);
+  await evaluate(`new Promise((resolve) => setTimeout(resolve, 50))`);
+}
+async function drag(panelId, dx, dy) {
+  const point = await evaluate(`(() => {
+    const rect = ${shadow}.querySelector('[data-drag-handle="${panelId}"]').getBoundingClientRect();
+    return { x: rect.left + 30, y: rect.top + 13 };
+  })()`);
+  await mouseMove(point.x, point.y);
+  await call('Input.dispatchMouseEvent', { type: 'mousePressed', x: point.x, y: point.y, button: 'left', buttons: 1, clickCount: 1, pointerType: 'mouse' });
+  await mouseMove(point.x + dx, point.y + dy, 1);
+  await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: point.x + dx, y: point.y + dy, button: 'left', buttons: 0, clickCount: 1, pointerType: 'mouse' });
+  await evaluate(`new Promise((resolve) => setTimeout(resolve, 50))`);
+}
+async function rect(panelId) {
+  return evaluate(`(() => {
+    const r = ${shadow}.querySelector('[data-drag-handle="${panelId}"]').getBoundingClientRect();
+    return { left: r.left, top: r.top, width: r.width };
+  })()`);
+}
+function assertNear(actual, expected, message, tolerance = 2) {
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${message}: expected ${expected} ±${tolerance}, got ${actual}`);
 }
 async function screenshot(name) {
   const result = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
@@ -88,12 +119,13 @@ try {
     };
     createLayoutPanel();
   `);
-  await evaluate(`new Promise((resolve) => setTimeout(resolve, 20))`);
+  await evaluate(`new Promise((resolve) => setTimeout(resolve, 30))`);
 
   const initial = await evaluate(`(() => ({
     layout: smokePanel.uiPrefs.layout,
-    pinned: smokePanel.uiPrefs.navPinned,
-    pinPressed: ${shadow}.getElementById('nav-pin').getAttribute('aria-pressed'),
+    positions: smokePanel.uiPrefs.panelPositions,
+    moveMode: smokePanel.moveMode,
+    moveLabel: ${shadow}.getElementById('nav-move').textContent,
     navVisible: !${shadow}.getElementById('navigation-panel').hidden,
     guideVisible: !${shadow}.getElementById('guide-panel').hidden,
     previewVisible: !${shadow}.getElementById('module-preview').hidden,
@@ -102,144 +134,202 @@ try {
     duplicateIds: [...${shadow}.querySelectorAll('[id]')].map((node) => node.id).filter((id, index, ids) => ids.indexOf(id) !== index)
   }))()`);
   assert.deepEqual(initial, {
-    layout: 'drawer', pinned: true, pinPressed: 'true', navVisible: true,
-    guideVisible: false, previewVisible: true, rows: 10, maxRowHeight: 34, duplicateIds: []
+    layout: 'drawer', positions: {}, moveMode: false, moveLabel: '移动', navVisible: true,
+    guideVisible: false, previewVisible: false, rows: 10, maxRowHeight: 34, duplicateIds: []
   });
 
   await evaluate(`(() => {
     const input = ${shadow}.getElementById('module-search');
     input.value = '锁卡';
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    ${shadow}.querySelector('[data-module-id="call-count"]').dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
   })()`);
+  await hover(`${shadow}.querySelector('[data-module-id="call-count"]')`);
   const preview = await evaluate(`(() => ({
     visibleRows: [...${shadow}.querySelectorAll('[data-module-id]')].filter((row) => row.style.display !== 'none').length,
-    panelTitle: ${shadow}.querySelector('#module-preview .ttl').textContent,
     name: ${shadow}.getElementById('preview-name').textContent,
-    desc: ${shadow}.getElementById('preview-desc').textContent,
     rules: ${shadow}.querySelectorAll('#preview-help li').length,
     opens: globalThis.__layoutOpens.length
   }))()`);
-  assert.deepEqual(preview, {
-    visibleRows: 3,
-    panelTitle: '功能说明',
-    name: '呼叫次数限制',
-    desc: '未接通也计数；达到限额会锁卡。',
-    rules: 5,
-    opens: 0
-  });
-  const drawerHomeShot = await screenshot('navigation-drawer-home.png');
+  assert.deepEqual(preview, { visibleRows: 3, name: '呼叫次数限制', rules: 5, opens: 0 });
+  const previewShot = await screenshot('navigation-preview-before-drag.png');
+  await hover(`${shadow}.getElementById('module-preview')`);
+  await evaluate(`new Promise((resolve) => setTimeout(resolve, 300))`);
+  assert.equal(await evaluate(`${shadow}.getElementById('module-preview').hidden`), false, '说明卡上应允许查看和点击');
+  await mouseMove(800, 550);
+  await evaluate(`new Promise((resolve) => setTimeout(resolve, 320))`);
+  assert.equal(await evaluate(`${shadow}.getElementById('module-preview').hidden`), true, '离开列表和说明卡后应关闭');
 
   await evaluate(`(() => {
     const input = ${shadow}.getElementById('module-search');
     input.value = '注册';
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    ${shadow}.querySelector('[data-module-id="eims-settings"] .d-open').click();
   })()`);
-  const pinnedGuide = await evaluate(`(() => ({
+  await hover(`${shadow}.querySelector('[data-module-id="eims-settings"]')`);
+  await evaluate(`${shadow}.querySelector('[data-module-id="eims-settings"] .d-open').click()`);
+  const guidePriority = await evaluate(`(() => ({
     navVisible: !${shadow}.getElementById('navigation-panel').hidden,
-    homeVisible: !${shadow}.getElementById('module-home').hidden,
     guideVisible: !${shadow}.getElementById('guide-panel').hidden,
-    eimsVisible: !${shadow}.getElementById('eims-workspace').hidden,
+    previewHidden: ${shadow}.getElementById('module-preview').hidden,
     title: ${shadow}.getElementById('view-title').textContent,
-    query: ${shadow}.getElementById('module-search').value,
-    active: ${shadow}.querySelector('[data-module-id="eims-settings"]').classList.contains('active')
-  }))()`);
-  assert.deepEqual(pinnedGuide, {
-    navVisible: true, homeVisible: true, guideVisible: true, eimsVisible: true,
-    title: 'EIMS 注册指导', query: '注册', active: true
-  });
-  await evaluate(`${shadow}.querySelector('[data-module-id="etms-registration"]').dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))`);
-  assert.equal(await evaluate(`smokePanel.viewName`), 'eims-settings', '固定指导期间悬停不得覆盖当前指导');
-  const pinnedGuideShot = await screenshot('navigation-pinned-guide.png');
-
-  await evaluate(`${shadow}.querySelector('[data-module-id="etms-registration"] .d-open').click()`);
-  const continuous = await evaluate(`(() => ({
-    title: ${shadow}.getElementById('view-title').textContent,
-    etmsVisible: !${shadow}.getElementById('etms-workspace').hidden,
-    eimsHidden: ${shadow}.getElementById('eims-workspace').hidden,
-    navVisible: !${shadow}.getElementById('navigation-panel').hidden,
     query: ${shadow}.getElementById('module-search').value
   }))()`);
-  assert.deepEqual(continuous, {
-    title: 'ETMS 注册指导', etmsVisible: true, eimsHidden: true,
-    navVisible: true, query: '注册'
+  assert.deepEqual(guidePriority, {
+    navVisible: true, guideVisible: true, previewHidden: true,
+    title: 'EIMS 注册指导', query: '注册'
   });
+  await hover(`${shadow}.querySelector('[data-module-id="etms-registration"]')`);
+  assert.equal(await evaluate(`${shadow}.getElementById('module-preview').hidden`), true, '指导打开时悬停不得再显示预览');
+  assert.equal(await evaluate(`smokePanel.viewName`), 'eims-settings');
 
-  await evaluate(`${shadow}.querySelector('[data-layout-choice="inspector"]').click()`);
-  const inspectorGuide = await evaluate(`(() => ({
+  await evaluate(`${shadow}.getElementById('nav-move').click()`);
+  const moveMode = await evaluate(`(() => ({
+    active: smokePanel.moveMode,
+    resetVisible: !${shadow}.getElementById('reset-positions').hidden,
+    guideDoneVisible: !${shadow}.getElementById('guide-move').hidden,
+    handles: [...${shadow}.querySelectorAll('[data-drag-handle]')].map((handle) => handle.tabIndex)
+  }))()`);
+  assert.deepEqual(moveMode, { active: true, resetVisible: true, guideDoneVisible: true, handles: [0, 0, 0] });
+
+  const navBefore = await rect('navigation');
+  const guideBefore = await rect('guide');
+  await drag('navigation', 90, 45);
+  const navAfter = await rect('navigation');
+  const guideAfterNavDrag = await rect('guide');
+  assertNear(navAfter.left, navBefore.left + 90, '导航拖拽 X');
+  assertNear(navAfter.top, navBefore.top + 45, '导航拖拽 Y');
+  assertNear(guideAfterNavDrag.left, guideBefore.left, '导航拖拽不得改变指导 X', 0);
+  assertNear(guideAfterNavDrag.top, guideBefore.top, '导航拖拽不得改变指导 Y', 0);
+
+  await drag('guide', -120, 60);
+  const guideAfter = await rect('guide');
+  const navAfterGuideDrag = await rect('navigation');
+  assertNear(guideAfter.left, guideBefore.left - 120, '指导拖拽 X');
+  assertNear(guideAfter.top, guideBefore.top + 60, '指导拖拽 Y');
+  assertNear(navAfterGuideDrag.left, navAfter.left, '指导拖拽不得改变导航 X', 0);
+  assertNear(navAfterGuideDrag.top, navAfter.top, '指导拖拽不得改变导航 Y', 0);
+  const zOrder = await evaluate(`(() => ({
+    nav: Number(${shadow}.getElementById('navigation-panel').style.zIndex || 0),
+    guide: Number(${shadow}.getElementById('guide-panel').style.zIndex || 0)
+  }))()`);
+  assert.ok(zOrder.guide > zOrder.nav, '最后拖拽的面板应置顶');
+
+  await evaluate(`${shadow}.querySelector('[data-drag-handle="guide"]').focus()`);
+  await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
+  await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
+  const guideAfterKeyboard = await rect('guide');
+  assertNear(guideAfterKeyboard.left, guideAfter.left + 5, '方向键移动指导');
+  await evaluate(`${shadow}.getElementById('guide-move').click()`);
+  assert.equal(await evaluate(`smokePanel.moveMode`), false, '指导上的完成按钮应能退出移动模式');
+  assert.equal(await evaluate(`${shadow}.getElementById('guide-move').hidden`), true);
+  const draggedGuideShot = await screenshot('navigation-dragged-guide.png');
+  const savedPositions = await evaluate(`JSON.parse(JSON.stringify(globalThis.__layoutPrefs.panelPositions))`);
+  assert.deepEqual(Object.keys(savedPositions).sort(), ['guide', 'navigation']);
+
+  await evaluate(`(async () => {
+    smokePanel.host.remove();
+    createLayoutPanel();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    smokePanel.showEtms();
+  })()`);
+  const restored = await evaluate(`(() => ({
     layout: smokePanel.uiPrefs.layout,
-    saved: globalThis.__layoutPrefs.layout,
-    navHidden: ${shadow}.getElementById('navigation-panel').hidden,
-    guideVisible: !${shadow}.getElementById('guide-panel').hidden,
-    query: ${shadow}.getElementById('module-search').value
+    positions: smokePanel.uiPrefs.panelPositions,
+    navLeft: ${shadow}.getElementById('navigation-panel').getBoundingClientRect().left,
+    navTop: ${shadow}.getElementById('navigation-panel').getBoundingClientRect().top,
+    guideLeft: ${shadow}.getElementById('guide-panel').getBoundingClientRect().left,
+    guideTop: ${shadow}.getElementById('guide-panel').getBoundingClientRect().top
   }))()`);
-  assert.deepEqual(inspectorGuide, { layout: 'inspector', saved: 'inspector', navHidden: true, guideVisible: true, query: '注册' });
+  assert.equal(restored.layout, 'drawer');
+  assert.deepEqual(restored.positions, savedPositions);
+  assertNear(restored.navLeft, savedPositions.navigation.x, '刷新恢复导航 X');
+  assertNear(restored.navTop, savedPositions.navigation.y, '刷新恢复导航 Y');
+  assertNear(restored.guideLeft, savedPositions.guide.x, '刷新恢复指导 X');
+  assertNear(restored.guideTop, savedPositions.guide.y, '刷新恢复指导 Y');
 
   await evaluate(`${shadow}.getElementById('etms-back-modules').click()`);
-  const inspectorHome = await evaluate(`(() => {
-    const nav = ${shadow}.getElementById('navigation-panel').getBoundingClientRect();
-    const preview = ${shadow}.getElementById('module-preview').getBoundingClientRect();
-    return {
-      navVisible: !${shadow}.getElementById('navigation-panel').hidden,
-      guideHidden: ${shadow}.getElementById('guide-panel').hidden,
-      previewVisible: !${shadow}.getElementById('module-preview').hidden,
-      rightList: nav.left > preview.left,
-      query: ${shadow}.getElementById('module-search').value
-    };
-  })()`);
-  assert.deepEqual(inspectorHome, { navVisible: true, guideHidden: true, previewVisible: true, rightList: true, query: '注册' });
-  const inspectorHomeShot = await screenshot('navigation-inspector-home.png');
+  await hover(`${shadow}.querySelector('[data-module-id="etms-registration"]')`);
+  assert.equal(await evaluate(`${shadow}.getElementById('module-preview').hidden`), false);
+  await evaluate(`${shadow}.getElementById('nav-move').click()`);
+  await drag('preview', -80, 50);
+  const previewSaved = await evaluate(`smokePanel.uiPrefs.panelPositions.preview`);
+  assert.ok(previewSaved && Number.isFinite(previewSaved.x) && Number.isFinite(previewSaved.y), '说明面板坐标应独立保存');
+  await evaluate(`${shadow}.getElementById('nav-move').click()`);
+  const draggedPreviewShot = await screenshot('navigation-dragged-preview.png');
 
-  await evaluate(`${shadow}.querySelector('[data-layout-choice="drawer"]').click()`);
-  await evaluate(`${shadow}.getElementById('nav-pin').click()`);
+  const beforeModeSwitch = await evaluate(`JSON.parse(JSON.stringify(smokePanel.uiPrefs.panelPositions))`);
+  await evaluate(`${shadow}.querySelector('[data-layout-choice="inspector"]').click()`);
+  assert.deepEqual(await evaluate(`smokePanel.uiPrefs.panelPositions`), beforeModeSwitch, 'A/B 切换不得清空坐标');
   await evaluate(`${shadow}.querySelector('[data-module-id="eims-settings"] .d-open').click()`);
-  const unpinned = await evaluate(`(() => ({
-    pinned: smokePanel.uiPrefs.navPinned,
-    saved: globalThis.__layoutPrefs.navPinned,
-    navHidden: ${shadow}.getElementById('navigation-panel').hidden,
-    guideVisible: !${shadow}.getElementById('guide-panel').hidden,
-    handleVisible: !${shadow}.getElementById('drawer-handle').hidden
-  }))()`);
-  assert.deepEqual(unpinned, { pinned: false, saved: false, navHidden: true, guideVisible: true, handleVisible: true });
-  await evaluate(`${shadow}.getElementById('drawer-handle').click()`);
-  assert.equal(await evaluate(`${shadow}.getElementById('navigation-panel').hidden`), false, '左侧把手应能临时重新展开导航');
-  await evaluate(`${shadow}.getElementById('nav-pin').click()`);
-  assert.equal(await evaluate(`smokePanel.uiPrefs.navPinned`), true);
+  assert.equal(await evaluate(`${shadow}.getElementById('navigation-panel').hidden`), true, '紧凑列表进入指导后应收起导航');
+  assert.equal(await evaluate(`${shadow}.getElementById('module-preview').hidden`), true, '指导打开时预览不得出现');
+  const inspectorGuideLeft = await evaluate(`${shadow}.getElementById('guide-panel').getBoundingClientRect().left`);
+  assertNear(inspectorGuideLeft, beforeModeSwitch.guide.x, '紧凑列表沿用指导坐标');
+  await evaluate(`${shadow}.getElementById('eims-back-modules').click()`);
+  await evaluate(`${shadow}.querySelector('[data-layout-choice="drawer"]').click()`);
+  await evaluate(`${shadow}.querySelector('[data-module-id="eims-settings"] .d-open').click()`);
 
   await metrics(850, 900);
   const narrow = await evaluate(`(() => ({
     navHidden: ${shadow}.getElementById('navigation-panel').hidden,
     guideVisible: !${shadow}.getElementById('guide-panel').hidden,
-    pinDisabled: ${shadow}.getElementById('nav-pin').disabled,
-    preference: smokePanel.uiPrefs.navPinned,
+    guideLeft: ${shadow}.getElementById('guide-panel').getBoundingClientRect().left,
+    moveDisabled: ${shadow}.getElementById('nav-move').disabled,
+    moveMode: smokePanel.moveMode,
+    positions: smokePanel.uiPrefs.panelPositions,
     overflow: document.documentElement.scrollWidth > innerWidth
   }))()`);
-  assert.deepEqual(narrow, { navHidden: true, guideVisible: true, pinDisabled: true, preference: true, overflow: false });
+  assert.equal(narrow.navHidden, true);
+  assert.equal(narrow.guideVisible, true);
+  assertNear(narrow.guideLeft, 8, '窄屏恢复自适应指导位置');
+  assert.equal(narrow.moveDisabled, true);
+  assert.equal(narrow.moveMode, false);
+  assert.deepEqual(narrow.positions, beforeModeSwitch, '窄屏不得删除桌面坐标');
+  assert.equal(narrow.overflow, false);
   await metrics(1600);
-  assert.equal(await evaluate(`${shadow}.getElementById('navigation-panel').hidden`), false, '恢复宽屏后固定导航应恢复');
-
-  await evaluate(`(async () => {
-    smokePanel.setLayoutPref('inspector');
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    smokePanel.host.remove();
-    createLayoutPanel();
-    await new Promise((resolve) => setTimeout(resolve, 20));
-  })()`);
-  const restored = await evaluate(`(() => ({
-    layout: smokePanel.uiPrefs.layout,
-    pinned: smokePanel.uiPrefs.navPinned,
-    hostLayout: document.querySelector('#skyline-page-assistant-host').dataset.layout,
-    query: ${shadow}.getElementById('module-search').value
+  assertNear(await evaluate(`${shadow}.getElementById('guide-panel').getBoundingClientRect().left`), beforeModeSwitch.guide.x, '宽屏恢复指导坐标');
+  await metrics(1000);
+  const clampedOnResize = await evaluate(`(() => ({
+    left: ${shadow}.getElementById('guide-panel').getBoundingClientRect().left,
+    savedX: smokePanel.uiPrefs.panelPositions.guide.x
   }))()`);
-  assert.deepEqual(restored, { layout: 'inspector', pinned: true, hostLayout: 'inspector', query: '' });
+  assertNear(clampedOnResize.left, 652, '窗口缩小应把指导收回可见范围');
+  assert.equal(clampedOnResize.savedX, 652, '收回后的坐标应保存');
+  await metrics(1600);
+  assertNear(await evaluate(`${shadow}.getElementById('guide-panel').getBoundingClientRect().left`), 652, '扩大窗口后保留已收回的可见坐标');
+
+  const otherPrefs = await evaluate(`({ lang: smokePanel.uiPrefs.lang, pinned: [...smokePanel.uiPrefs.pinned] })`);
+  await evaluate(`${shadow}.getElementById('eims-back-modules').click()`);
+  await evaluate(`${shadow}.getElementById('nav-move').click()`);
+  await evaluate(`${shadow}.getElementById('reset-positions').click()`);
+  const reset = await evaluate(`(() => ({
+    positions: smokePanel.uiPrefs.panelPositions,
+    navLeft: ${shadow}.getElementById('navigation-panel').getBoundingClientRect().left,
+    lang: smokePanel.uiPrefs.lang,
+    pinned: [...smokePanel.uiPrefs.pinned],
+    moveMode: smokePanel.moveMode
+  }))()`);
+  assert.deepEqual(reset.positions, {});
+  assertNear(reset.navLeft, 16, '重置恢复抽屉默认位置');
+  assert.equal(reset.lang, otherPrefs.lang);
+  assert.deepEqual(reset.pinned, otherPrefs.pinned);
+  assert.equal(reset.moveMode, true, '重置后仍可继续移动');
+  await drag('navigation', -500, -500);
+  const clampedMinimum = await evaluate(`smokePanel.uiPrefs.panelPositions.navigation`);
+  assert.deepEqual(clampedMinimum, { x: 8, y: 8 }, '拖出左上角时标题栏应留在视口内');
+  await drag('navigation', 2000, 2000);
+  const clampedMaximum = await evaluate(`smokePanel.uiPrefs.panelPositions.navigation`);
+  assert.deepEqual(clampedMaximum, { x: 1328, y: 952 }, '拖出右下时仍应保留可拖标题栏');
+  await evaluate(`${shadow}.getElementById('reset-positions').click()`);
+  await evaluate(`${shadow}.getElementById('nav-move').click()`);
   assert.deepEqual(exceptions, []);
+
   console.log(JSON.stringify({
-    initial, preview, pinnedGuide, continuous, inspectorGuide, inspectorHome,
-    unpinned, narrow, restored, exceptions,
-    screenshots: [drawerHomeShot, pinnedGuideShot, inspectorHomeShot]
+    initial, preview, guidePriority, moveMode, navBefore, navAfter, guideBefore,
+    guideAfter, zOrder, savedPositions, restored, narrow, clampedOnResize,
+    reset, clampedMinimum, clampedMaximum, otherPrefs, exceptions,
+    screenshots: [previewShot, draggedGuideShot, draggedPreviewShot]
   }, null, 2));
-  console.log('PASS: 默认固定、紧凑单行、共享说明、连续切换、双布局、偏好恢复与窄屏降级均符合预期。');
+  console.log('PASS: 指导优先、预览关闭、三面板独立拖拽、键盘移动、位置恢复、A/B 保留、窄屏降级与重置均符合预期。');
 } finally {
   socket.close();
   await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`).catch(() => {});

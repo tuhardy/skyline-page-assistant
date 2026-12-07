@@ -39,8 +39,8 @@
     // 2. 点击进入文档中心：工作区展开，其他视图隐藏
     panel.openFromUi('docs-center');
     assert('文档中心工作区可见', !$('docs-workspace').hidden && !panel.wsElement.hidden);
-    const docked = panel.isNavigationPinEffective();
-    assert('导航固定状态与视口一致且其他工作区隐藏', $('module-home').hidden === !docked && $('navigation-panel').hidden === !docked && $('imei-workspace').hidden && $('etms-workspace').hidden && $('eims-workspace').hidden);
+    const docked = panel.canDockNavigation();
+    assert('导航保留与视口一致且其他工作区隐藏', $('module-home').hidden === !docked && $('navigation-panel').hidden === !docked && $('imei-workspace').hidden && $('etms-workspace').hidden && $('eims-workspace').hidden);
     assert('标题为文档中心', $('view-title').textContent === '设备文档中心');
 
     // 3. 库视图：voice 设备显示 8 篇（etms-api-en 属 sms 被过滤），unknown 显示 9 篇

@@ -6,6 +6,8 @@ const PROFILE_PREFERENCES = ['auto', 'sms', 'voice'];
 const UI_PREFS_KEY = 'skyline.ui.preferences';
 const UI_LANGS = ['auto', 'zh', 'en'];
 const UI_LAYOUTS = ['drawer', 'inspector'];
+const UI_PANEL_IDS = ['navigation', 'preview', 'guide'];
+const UI_COORDINATE_LIMIT = 10000;
 const REBOOT_REMINDER_KEY = 'skyline.reboot.reminders';
 const REBOOT_REMINDER_MODULES = ['imei', 'etms-registration', 'eims-settings'];
 
@@ -23,7 +25,22 @@ chrome.action.onClicked.addListener((tab) => {
 // Keep preferences behind a fixed-key broker. The only accepted values are
 // auto/sms/voice; device credentials, menus and configuration are never stored.
 // UI preferences are equally narrow: fan pin ids, language, auto-open guidance,
-// the navigation layout and whether the left navigation stays docked.
+// the navigation layout and three sets of numeric panel coordinates.
+function sanitizePanelPositions(value) {
+  const positions = {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return positions;
+  for (const id of UI_PANEL_IDS) {
+    const position = value[id];
+    if (!position || typeof position !== 'object' || Array.isArray(position)) continue;
+    if (!Number.isFinite(position.x) || !Number.isFinite(position.y)) continue;
+    positions[id] = {
+      x: Math.min(UI_COORDINATE_LIMIT, Math.max(0, Math.round(position.x))),
+      y: Math.min(UI_COORDINATE_LIMIT, Math.max(0, Math.round(position.y)))
+    };
+  }
+  return positions;
+}
+
 function sanitizeUiPrefs(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const pinned = Array.isArray(value.pinned)
@@ -32,8 +49,8 @@ function sanitizeUiPrefs(value) {
   const lang = UI_LANGS.includes(value.lang) ? value.lang : 'auto';
   const autoGuide = typeof value.autoGuide === 'boolean' ? value.autoGuide : true;
   const layout = UI_LAYOUTS.includes(value.layout) ? value.layout : 'drawer';
-  const navPinned = typeof value.navPinned === 'boolean' ? value.navPinned : true;
-  return { pinned, lang, autoGuide, layout, navPinned };
+  const panelPositions = sanitizePanelPositions(value.panelPositions);
+  return { pinned, lang, autoGuide, layout, panelPositions };
 }
 
 // 保存重启提醒只记录由真实 Submit 触发过的模块 id；来源取自真实 sender，

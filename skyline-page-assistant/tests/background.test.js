@@ -173,7 +173,7 @@ test('reboot reminders are origin-isolated, deduplicated and limited to assisted
   assert.equal(Object.hasOwn(background.data[key], 'http://192.0.2.1'), false);
 });
 
-test('UI preferences keep sanitized fan pins, language, guidance and navigation layout, isolated by origin', async () => {
+test('UI preferences sanitize fan pins, language, guidance, layout and three panel positions, isolated by origin', async () => {
   const background = createBackground();
   const key = 'skyline.ui.preferences';
   const firstOrigin = { url: 'http://192.0.2.1/main_en.html' };
@@ -181,24 +181,53 @@ test('UI preferences keep sanitized fan pins, language, guidance and navigation 
   const empty = await background.dispatch({ type: 'skyline.ui.get', key }, firstOrigin);
   assert.equal(empty.ok, true);
   assert.equal(empty.value, null);
+  const expectedFirst = {
+    pinned: ['imei', 'eims-settings', 'a', 'b'],
+    lang: 'en',
+    autoGuide: false,
+    layout: 'inspector',
+    panelPositions: {
+      navigation: { x: 120, y: 81 },
+      preview: { x: 0, y: 10000 }
+    }
+  };
   const saved = await background.dispatch({
     type: 'skyline.ui.set',
     key,
-    value: { pinned: ['imei', 'eims-settings', 'imei', 'bad id!', 'a', 'b', 'c'], lang: 'en', autoGuide: false, layout: 'inspector', navPinned: false, extra: 'dropped' }
+    value: {
+      pinned: ['imei', 'eims-settings', 'imei', 'bad id!', 'a', 'b', 'c'],
+      lang: 'en',
+      autoGuide: false,
+      layout: 'inspector',
+      navPinned: false,
+      panelPositions: {
+        navigation: { x: 120.4, y: 80.6 },
+        preview: { x: -20, y: 20000 },
+        guide: { x: 'bad', y: 20 },
+        extra: { x: 1, y: 2 }
+      },
+      extra: 'dropped'
+    }
   }, firstOrigin);
   assert.equal(saved.ok, true);
-  assert.deepEqual(JSON.parse(JSON.stringify(saved.value)), { pinned: ['imei', 'eims-settings', 'a', 'b'], lang: 'en', autoGuide: false, layout: 'inspector', navPinned: false });
+  assert.deepEqual(JSON.parse(JSON.stringify(saved.value)), expectedFirst);
   const first = await background.dispatch({ type: 'skyline.ui.get', key }, firstOrigin);
-  assert.deepEqual(JSON.parse(JSON.stringify(first.value)), { pinned: ['imei', 'eims-settings', 'a', 'b'], lang: 'en', autoGuide: false, layout: 'inspector', navPinned: false });
+  assert.deepEqual(JSON.parse(JSON.stringify(first.value)), expectedFirst);
   const second = await background.dispatch({ type: 'skyline.ui.get', key }, secondOrigin);
   assert.equal(second.value, null);
-  const oddLang = await background.dispatch({ type: 'skyline.ui.set', key, value: { pinned: [], lang: 'fr', autoGuide: 'yes', layout: 'other', navPinned: 'yes' } }, secondOrigin);
+  const oddLang = await background.dispatch({
+    type: 'skyline.ui.set',
+    key,
+    value: { pinned: [], lang: 'fr', autoGuide: 'yes', layout: 'other', navPinned: 'yes', panelPositions: 'bad' }
+  }, secondOrigin);
   assert.equal(oddLang.ok, true);
-  assert.deepEqual(JSON.parse(JSON.stringify(oddLang.value)), { pinned: [], lang: 'auto', autoGuide: true, layout: 'drawer', navPinned: true });
+  assert.deepEqual(JSON.parse(JSON.stringify(oddLang.value)), {
+    pinned: [], lang: 'auto', autoGuide: true, layout: 'drawer', panelPositions: {}
+  });
   const invalid = await background.dispatch({ type: 'skyline.ui.set', key, value: 'nope' }, firstOrigin);
   assert.equal(invalid.ok, false);
   assert.deepEqual(JSON.parse(JSON.stringify(background.data[key])), {
-    'http://192.0.2.1': { pinned: ['imei', 'eims-settings', 'a', 'b'], lang: 'en', autoGuide: false, layout: 'inspector', navPinned: false },
-    'http://192.0.2.2': { pinned: [], lang: 'auto', autoGuide: true, layout: 'drawer', navPinned: true }
+    'http://192.0.2.1': expectedFirst,
+    'http://192.0.2.2': { pinned: [], lang: 'auto', autoGuide: true, layout: 'drawer', panelPositions: {} }
   });
 });

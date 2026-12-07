@@ -481,7 +481,7 @@ try {
     result: ${shadow}.getElementById('result').textContent,
     previewHidden: ${shadow}.getElementById('etms-preview').hidden
   }))()`);
-  // 用户直接在左侧真实表单填写密码，扩展只检查非空、不读取内容
+  // 用户直接在设备真实表单填写密码，扩展只检查非空、不读取内容
   await evaluate(`(() => {
     const right = document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument;
     right.getElementById('ID_ermc_password').value = 'secret';
@@ -538,7 +538,7 @@ try {
     result: ${shadow}.getElementById('result').textContent,
     previewHidden: ${shadow}.getElementById('eims-preview').hidden
   }))()`);
-  // 用户直接在左侧真实表单选择 EIMS 并填写；密码框为空时预览必须失败
+  // 用户直接在设备真实表单选择 EIMS 并填写；密码框为空时预览必须失败
   await evaluate(`(() => {
     const right = document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument;
     right.getElementById('ID_esn_server_type').value = '1';
@@ -768,9 +768,9 @@ try {
   assert.deepEqual(etmsHelpCollapsed, { open: false, summary: '填写说明与隐私', compact: true }, '长说明默认收起，只占一行摘要');
   assert.equal(etmsHelpExpanded.open, true, '点击摘要后应展开说明');
   assert.equal(etmsHelpExpanded.expanded, true, '展开后完整说明应增加可见内容高度');
-  assert.match(etmsHelpExpanded.text, /左侧真实表单/, '中文说明必须指向助手左侧的真实表单');
+  assert.match(etmsHelpExpanded.text, /设备真实表单/, '中文说明必须指向助手左侧的真实表单');
   assert.equal(etmsHelpEnglish.summary, 'Form guidance & privacy');
-  assert.match(etmsHelpEnglish.text, /real form on the left/, '英文说明必须指向真实表单的正确方向');
+  assert.match(etmsHelpEnglish.text, /real device form/, '英文说明必须指向真实表单的正确方向');
   assert.equal(etmsHelpReclosed, false, '再次点击摘要应收起说明');
   assert.match(etmsAsyncStatus, /状态 OK/, '页面异步刷新 ETMS 状态后，工作区应自动同步显示，无需重新附加');
   assert.match(etmsEmptyPassword.result, /请先在真实表单中填写 ETMS 密码/);
@@ -831,7 +831,7 @@ try {
   assert.equal(enBadge, 'Step 1 · Confirm "Specified IMEI prefix" mode', '切英文后页面步骤徽标应立即显示英文');
   assert.match(zhBadge, /^第 1 步 · 确认/, '切回中文后页面步骤徽标应立即恢复中文');
   console.log(JSON.stringify({ initial, automaticVoice, softwareFallback, unknownFallback, manualVoice, manualSms, restoredAuto, imeiAttached, guarded, attemptedNavigation, imeiRebootCard, imeiRebootLater, imeiReminderCenter, etmsNavigation, etmsAttached, etmsHelpCollapsed, etmsHelpExpanded, etmsHelpEnglish, etmsHelpReclosed, etmsAsyncStatus, etmsEmptyPassword, etmsPreview, etmsResult, etmsReminderDedup, eimsNavigation, eimsAttached, eimsWrongType, eimsEmptyPassword, eimsPreview, eimsAwaitingReboot, eimsRebootGuide, eimsResult, rebootCenterZh, rebootCenterEn, rebootCleared, reboot, autoGuideOff, explicitOpen, autoGuideRestored, enBadge, zhBadge, screenshot: screenshotPath, voiceHelpScreenshot: voiceHelpScreenshotPath }, null, 2));
-  console.log('PASS: 设备识别与手动切换、语音次数限制短句与手册规则按需展开、ETMS/EIMS 真实表单直填注册指导/确认后代操作、EIMS 保存重启等待与回读、全局操作、预览保护、保存重启仅定位、提交后统一完成卡、全局待保存重启提醒中心、稍后处理、模块去重、双语、手动确认清除、自动弹出指导开关、页面徽标双语和表单说明按需展开均符合预期。');
+  console.log('PASS: 设备识别与手动切换、语音次数限制短句与手册规则共享说明、ETMS/EIMS 真实表单直填注册指导/确认后代操作、EIMS 保存重启等待与回读、全局操作、预览保护、保存重启仅定位、提交后统一完成卡、全局待保存重启提醒中心、稍后处理、模块去重、双语、手动确认清除、自动弹出指导开关、页面徽标双语和表单说明按需展开均符合预期。');
 } finally {
   socket.close();
   await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`);

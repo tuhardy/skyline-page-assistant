@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  /* 界面偏好：扇形项 + 语言 + 自动指导 + 导航布局/固定状态，走 background 固定键代理。 */
+  /* 界面偏好：扇形项 + 语言 + 自动指导 + 布局 + 三个面板坐标，走 background 固定键代理。 */
   const UI_PREFS_KEY = 'skyline.ui.preferences';
   const REBOOT_REMINDER_KEY = 'skyline.reboot.reminders';
   const REBOOT_REMINDER_MODULES = ['imei', 'etms-registration', 'eims-settings'];
@@ -151,11 +151,15 @@
       layoutLabel: '导航布局',
       layoutDrawer: '左侧抽屉',
       layoutInspector: '右侧列表',
-      navPin: '固定',
-      navPinned: '已固定',
-      navPinTitle: '取消固定：进入指导后自动收起左侧导航',
-      navUnpinTitle: '固定导航：进入指导后保留左侧列表，方便连续切换',
-      navPinNarrow: '已记住固定偏好，宽屏下生效；窄屏暂时自动收起',
+      movePanels: '移动',
+      finishMove: '完成',
+      movePanelsTitle: '拖动面板标题栏调整位置；也可用方向键移动',
+      movePanelsNarrow: '宽屏下可拖拽调整面板位置',
+      resetPositions: '重置位置',
+      positionsReset: '已恢复默认面板位置',
+      dragNavigation: '功能导航位置：拖拽或方向键移动',
+      dragPreview: '功能说明位置：拖拽或方向键移动',
+      dragGuide: '指导面板位置：拖拽或方向键移动',
       drawerHandle: '功能导航',
       modulePreviewTitle: '功能说明',
       previewOpen: '进入功能',
@@ -203,7 +207,7 @@
       etmsSteps: [
         ['确认 ETMS 区块', '只在“用户及设备管理”的设备网管区块操作。'],
         ['选择 ETMS', '在真实表单把网管类型选为 ETMS；NONE/ERMS 不是本流程。'],
-        ['填写注册信息', '直接在左侧真实表单填写服务器、端口、账号和密码。'],
+        ['填写注册信息', '直接在设备真实表单填写服务器、端口、账号和密码。'],
         ['预览并提交', '核对真实表单的非密码字段后，再确认真实 Submit。'],
         ['回读状态', '等待真实状态变为 OK；不打开外部注册链接。']
       ],
@@ -211,7 +215,7 @@
       eimsSteps: [
         ['确认 EIMS 区块', '只在“基本设置”的 EIMS 注册区块操作。'],
         ['选择 EIMS', '在真实表单把服务器类型选为 EIMS；NONE/EMDA 不是本流程。'],
-        ['填写注册信息', '直接在左侧真实表单填写服务器地址、UDP/TCP（如有）、用户名和密码。'],
+        ['填写注册信息', '直接在设备真实表单填写服务器地址、UDP/TCP（如有）、用户名和密码。'],
         ['预览并提交', '核对真实表单的非密码字段后，再确认真实 Submit。'],
         ['保存并重启', 'EIMS 注册状态必须保存并重启设备后才会显示；助手只定位真实菜单，不自动重启。'],
         ['回读注册状态', '设备重启完成并回到本页后，等待真实注册状态显示 OK。']
@@ -269,18 +273,18 @@
       resultAttemptedImei: '真实 Submit 已经尝试过，取消预览不能撤销设备修改。请等待回读或人工核对真实页面。',
       resultAttemptedReg: '真实 Submit 已经尝试过，取消预览不能撤销设备修改。请等待状态回读或人工核对真实页面。',
       etmsFormTitle: 'ETMS 注册',
-      etmsNotice: '请直接在左侧真实表单中选择 ETMS 类型，并填写服务器、端口、账号和密码；助手只读取非密码字段，密码只检查是否已填写。没有 ETMS 账号？请先在服务商处注册；助手不会打开外部注册链接。',
+      etmsNotice: '请直接在设备真实表单中选择 ETMS 类型，并填写服务器、端口、账号和密码；助手只读取非密码字段，密码只检查是否已填写。没有 ETMS 账号？请先在服务商处注册；助手不会打开外部注册链接。',
       readPreview: '读取真实表单并预览',
       etmsPreviewTitle: '核对 ETMS 注册',
-      etmsAutoNote: '将按左侧真实表单的当前值提交；密码只确认已填写，不读取、不显示、不保存。',
+      etmsAutoNote: '将按设备真实表单的当前值提交；密码只确认已填写，不读取、不显示、不保存。',
       execEtms: '确认并提交 ETMS 注册',
       resultEtmsPreview: 'ETMS 预览尚未提交。',
       etmsNoForm: '当前：未读取到 ETMS 设备网管表单',
       currentEtms: (type, server, port, account, status) => `当前：${type} · ${server}:${port} · ${account} · 状态 ${status}`,
       eimsFormTitle: 'EIMS 注册',
-      eimsNotice: '请直接在左侧真实表单中选择 EIMS 服务器类型，并填写服务器地址、UDP/TCP（如有）、用户名和密码；助手只读取非密码字段，密码只检查是否已填写。注册状态必须保存并重启设备后才会显示。',
+      eimsNotice: '请直接在设备真实表单中选择 EIMS 服务器类型，并填写服务器地址、UDP/TCP（如有）、用户名和密码；助手只读取非密码字段，密码只检查是否已填写。注册状态必须保存并重启设备后才会显示。',
       eimsPreviewTitle: '核对 EIMS 注册',
-      eimsAutoNote: '将按左侧真实表单的当前值提交；密码只确认已填写，不读取、不显示、不保存。提交后必须保存并重启设备，注册状态才会显示。',
+      eimsAutoNote: '将按设备真实表单的当前值提交；密码只确认已填写，不读取、不显示、不保存。提交后必须保存并重启设备，注册状态才会显示。',
       execEims: '确认并提交 EIMS 注册',
       resultEimsPreview: 'EIMS 预览尚未提交。',
       eimsNoForm: '当前：未读取到 EIMS 注册表单',
@@ -364,11 +368,15 @@
       layoutLabel: 'Navigation layout',
       layoutDrawer: 'Left drawer',
       layoutInspector: 'Right list',
-      navPin: 'Pin',
-      navPinned: 'Pinned',
-      navPinTitle: 'Unpin: collapse the left navigation when a guide opens',
-      navUnpinTitle: 'Pin: keep the left list open for continuous guide switching',
-      navPinNarrow: 'Pin preference saved; effective on wide screens, auto-collapsed here',
+      movePanels: 'Move',
+      finishMove: 'Done',
+      movePanelsTitle: 'Drag a panel header to reposition it; arrow keys also work',
+      movePanelsNarrow: 'Panel dragging is available on wide screens',
+      resetPositions: 'Reset positions',
+      positionsReset: 'Default panel positions restored',
+      dragNavigation: 'Navigation position: drag or use arrow keys',
+      dragPreview: 'Module details position: drag or use arrow keys',
+      dragGuide: 'Guide position: drag or use arrow keys',
       drawerHandle: 'Modules',
       modulePreviewTitle: 'Module details',
       previewOpen: 'Open module',
@@ -416,7 +424,7 @@
       etmsSteps: [
         ['Confirm ETMS block', 'Work only in the device-management block under User & Device.'],
         ['Select ETMS', 'Set the management type to ETMS in the real form; NONE/ERMS is not this flow.'],
-        ['Fill registration', 'Fill server, port, account and password in the real form on the left.'],
+        ['Fill registration', 'Fill server, port, account and password in the real device form.'],
         ['Preview & submit', 'Check the non-password fields, then confirm the real Submit.'],
         ['Read back status', 'Wait for the real status to become OK; no external registration links.']
       ],
@@ -482,18 +490,18 @@
       resultAttemptedImei: 'Real Submit was already attempted; canceling the preview cannot undo device changes. Wait for readback or verify on the real page.',
       resultAttemptedReg: 'Real Submit was already attempted; canceling the preview cannot undo device changes. Wait for the status readback or verify on the real page.',
       etmsFormTitle: 'ETMS Registration',
-      etmsNotice: 'Select the ETMS type in the real form on the left and fill in server, port, account and password; the assistant reads only non-password fields and only checks that the password is filled. No ETMS account? Register with your provider first; the assistant never opens external registration links.',
+      etmsNotice: 'Select the ETMS type in the real device form and fill in server, port, account and password; the assistant reads only non-password fields and only checks that the password is filled. No ETMS account? Register with your provider first; the assistant never opens external registration links.',
       readPreview: 'Read real form & preview',
       etmsPreviewTitle: 'Review ETMS registration',
-      etmsAutoNote: 'Submits the current values of the real form on the left; the password is only checked as filled — never read, shown or stored.',
+      etmsAutoNote: 'Submits the current values of the real device form; the password is only checked as filled — never read, shown or stored.',
       execEtms: 'Confirm & submit ETMS registration',
       resultEtmsPreview: 'ETMS preview not submitted yet.',
       etmsNoForm: 'Current: the ETMS form was not found',
       currentEtms: (type, server, port, account, status) => `Current: ${type} · ${server}:${port} · ${account} · Status ${status}`,
       eimsFormTitle: 'EIMS Registration',
-      eimsNotice: 'Select the EIMS server type in the real form on the left and fill in server address, UDP/TCP (if present), username and password; the assistant reads only non-password fields and only checks that the password is filled. The registration status appears only after saving and rebooting the device.',
+      eimsNotice: 'Select the EIMS server type in the real device form and fill in server address, UDP/TCP (if present), username and password; the assistant reads only non-password fields and only checks that the password is filled. The registration status appears only after saving and rebooting the device.',
       eimsPreviewTitle: 'Review EIMS registration',
-      eimsAutoNote: 'Submits the current values of the real form on the left; the password is only checked as filled — never read, shown or stored. Save and reboot the device for the status to appear.',
+      eimsAutoNote: 'Submits the current values of the real device form; the password is only checked as filled — never read, shown or stored. Save and reboot the device for the status to appear.',
       execEims: 'Confirm & submit EIMS registration',
       resultEimsPreview: 'EIMS preview not submitted yet.',
       eimsNoForm: 'Current: the EIMS registration form was not found',
@@ -563,11 +571,15 @@
       this.viewName = 'home';
       this.pageModule = null;
       this.lastProfile = null;
-      this.uiPrefs = { pinned: [...DEFAULT_PINNED], lang: 'auto', autoGuide: true, layout: 'drawer', navPinned: true };
+      this.uiPrefs = { pinned: [...DEFAULT_PINNED], lang: 'auto', autoGuide: true, layout: 'drawer', panelPositions: {} };
       this.previewModuleId = null;
-      this.previewVisible = true;
+      this.previewVisible = false;
+      this.previewHideTimer = null;
       this.guideVisible = false;
       this.navForceOpen = false;
+      this.moveMode = false;
+      this.activeDrag = null;
+      this.panelZIndex = 10;
       this.lang = this.detectPageLang();
       this.rebootReminderModules = [];
       this.dismissedRebootCards = new Set();
@@ -601,8 +613,8 @@
           .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
           /* ===== 双布局工作区（设备 infoBox 皮肤） =====
-             #ws 只负责整体显隐；导航、共享说明和指导是三个独立表面。
-             默认左导航固定，右侧面板在说明与指导之间切换；右侧列表模式则左右互换。 */
+             导航、临时说明和指导是三个独立表面；移动模式下可分别拖拽并保存坐标。
+             未自定义时使用 A/B 默认位置；指导打开时说明始终让位。 */
           .workspace-layer { display: contents; }
           .assistant-panel { position: absolute; top: 16px; z-index: 3; display: flex; flex-direction: column; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); pointer-events: auto; }
           .navigation-panel { bottom: 16px; left: 16px; width: 264px; }
@@ -620,16 +632,22 @@
           .ws-lang i { color: #7f9cc9; font-style: normal; }
           .hbtn { width: 22px; height: 22px; padding: 0; border: 0; color: #fff; background: transparent; font-size: 14px; font-weight: 600; line-height: 1; }
           .hbtn:hover { background: rgba(255,255,255,.16); }
-          .hbtn:focus-visible, .layout-button:focus-visible, .nav-pin:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+          .hbtn:focus-visible, .layout-button:focus-visible, .nav-move:focus-visible, .position-reset:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
           .body { min-height: 0; padding: 10px; overflow-y: auto; border: 1px solid #5480c3; border-top: none; background: #f9f9f9; }
           .navigation-panel .body { flex: 1; }
           .layout-bar { display: flex; align-items: center; gap: 5px; margin-bottom: 7px; }
           .layout-switch { display: inline-flex; flex: 1; min-width: 0; border: 1px solid #7491b5; background: #fff; }
           .layout-button { flex: 1; min-width: 0; min-height: 23px; padding: 2px 5px; border: 0; background: #fff; color: #536176; font-size: 10.5px; white-space: nowrap; }
           .layout-button[aria-pressed="true"] { background: #2b579a; color: #fff; }
-          .nav-pin { flex: none; min-width: 42px; height: 25px; padding: 2px 6px; border: 1px solid #2b579a; border-radius: 2px; background: #fff; color: #2b579a; font-size: 10.5px; }
-          .nav-pin[aria-pressed="true"] { background: #2b579a; color: #fff; font-weight: 600; }
-          :host([data-layout="inspector"]) .nav-pin { display: none; }
+          .nav-move { flex: none; min-width: 42px; height: 25px; padding: 2px 6px; border: 1px solid #2b579a; border-radius: 2px; background: #fff; color: #2b579a; font-size: 10.5px; }
+          .nav-move[aria-pressed="true"] { background: #2b579a; color: #fff; font-weight: 600; }
+          .position-reset { flex: none; padding: 2px 3px; border: 0; background: transparent; color: #2b579a; font-size: 10px; white-space: nowrap; }
+          .position-reset:hover { text-decoration: underline; }
+          .move-toggle { width: auto; min-width: 34px; padding: 0 5px; border: 1px solid rgba(255,255,255,.7); font-size: 10px; }
+          .ws-hdr[data-drag-handle] { touch-action: none; }
+          :host(.move-mode) .ws-hdr[data-drag-handle] { cursor: move; outline: 1px dashed rgba(255,255,255,.85); outline-offset: -3px; }
+          :host(.move-mode) .ws-hdr[data-drag-handle]:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+          .assistant-panel.dragging { user-select: none; box-shadow: 0 8px 24px rgba(20,50,90,.28); }
           .drawer-handle { position: absolute; top: 40%; left: 0; z-index: 4; width: 32px; min-height: 92px; padding: 9px 6px; border: 1px solid #274f8d; border-left: 0; border-radius: 0 4px 4px 0; background: #2b579a; color: #fff; box-shadow: 2px 4px 10px rgba(20,50,90,.2); font-size: 11px; letter-spacing: .12em; writing-mode: vertical-rl; pointer-events: auto; }
 
           /* 首页：设备类型 + 搜索 + 菜单镜像功能表 */
@@ -803,7 +821,7 @@
         </style>
         <div class="workspace-layer" id="ws" hidden>
         <section class="assistant-panel navigation-panel" id="navigation-panel" aria-label="SKYLINE 功能导航">
-          <header class="ws-hdr">
+          <header class="ws-hdr" data-drag-handle="navigation">
             <span class="ttl" data-i18n="viewHome">功能导航</span>
             <span class="ws-hright">
               <span class="ws-lang"><a id="nav-lang-zh" class="on" tabindex="0" role="button">中</a><i>|</i><a id="nav-lang-en" tabindex="0" role="button">EN</a></span>
@@ -818,7 +836,8 @@
                   <button class="layout-button" type="button" data-layout-choice="drawer" data-i18n="layoutDrawer" aria-pressed="true">左侧抽屉</button>
                   <button class="layout-button" type="button" data-layout-choice="inspector" data-i18n="layoutInspector" aria-pressed="false">右侧列表</button>
                 </div>
-                <button class="nav-pin" id="nav-pin" type="button" aria-pressed="true" data-i18n="navPinned">已固定</button>
+                <button class="nav-move" id="nav-move" type="button" aria-pressed="false" data-i18n="movePanels">移动</button>
+                <button class="position-reset" id="reset-positions" type="button" data-i18n="resetPositions" hidden>重置位置</button>
               </div>
               <div class="d-type"><span class="lb" data-i18n="typeLabel">设备类型</span><select id="profile-preference" aria-label="设备类型"><option value="auto" data-i18n="optAuto">自动</option><option value="sms" data-i18n="optSms">短信</option><option value="voice" data-i18n="optVoice">语音</option></select><span class="auto" id="profile-status" data-i18n="profileDetecting">自动：识别中</span></div>
               <div class="page-state"><span class="live" data-i18n="liveHome">已连接设备主页面</span><span id="module-page-value">请选择功能</span></div>
@@ -843,7 +862,7 @@
           </div>
         </section>
         <aside class="assistant-panel preview-panel" id="module-preview" aria-label="功能说明" hidden>
-          <header class="ws-hdr">
+          <header class="ws-hdr" data-drag-handle="preview">
             <span class="ttl" data-i18n="modulePreviewTitle">功能说明</span>
             <span class="ws-hright"><span class="d-tag nav" id="preview-tag"></span><button class="hbtn" id="preview-close" type="button" data-i18n-title="closePreview" title="关闭功能说明">×</button></span>
           </header>
@@ -857,10 +876,11 @@
           </div>
         </aside>
         <section class="assistant-panel guide-panel" id="guide-panel" aria-label="SKYLINE 页面助手" hidden>
-          <header class="ws-hdr">
+          <header class="ws-hdr" data-drag-handle="guide">
             <span class="ttl" id="view-title">功能导航</span>
             <span class="sr-only" id="shell-subtitle">全局助手 · 顶层页面模式</span>
             <span class="ws-hright">
+              <button class="hbtn move-toggle" id="guide-move" type="button" data-i18n="finishMove" hidden>完成</button>
               <span class="ws-lang"><a id="lang-zh" class="on" tabindex="0" role="button">中</a><i>|</i><a id="lang-en" tabindex="0" role="button">EN</a></span>
               <button class="hbtn" id="minimize" type="button" data-i18n-title="minimizeTitle" title="收起为圆形">－</button>
               <button class="hbtn" id="hide" type="button" data-i18n-title="hideTitle" title="关闭（点击扩展图标可重新打开）">×</button>
@@ -935,7 +955,7 @@
               <div class="current" id="etms-current">当前：正在读取…</div>
               <details class="form-help" id="etms-help">
                 <summary data-i18n="helpSummary">填写说明与隐私</summary>
-                <div class="notice" data-i18n="etmsNotice">请直接在左侧真实表单中选择 ETMS 类型，并填写服务器、端口、账号和密码；助手只读取非密码字段，密码只检查是否已填写。没有 ETMS 账号？请先在服务商处注册；助手不会打开外部注册链接。</div>
+                <div class="notice" data-i18n="etmsNotice">请直接在设备真实表单中选择 ETMS 类型，并填写服务器、端口、账号和密码；助手只读取非密码字段，密码只检查是否已填写。没有 ETMS 账号？请先在服务商处注册；助手不会打开外部注册链接。</div>
               </details>
               <button class="primary" id="etms-preview-button" data-etms-operation type="submit" data-i18n="readPreview">读取真实表单并预览</button>
             </form>
@@ -964,7 +984,7 @@
               <div class="current" id="eims-current">当前：正在读取…</div>
               <details class="form-help" id="eims-help">
                 <summary data-i18n="helpSummary">填写说明与隐私</summary>
-                <div class="notice" data-i18n="eimsNotice">请直接在左侧真实表单中选择 EIMS 服务器类型，并填写服务器地址、UDP/TCP（如有）、用户名和密码；助手只读取非密码字段，密码只检查是否已填写。注册状态必须保存并重启设备后才会显示。</div>
+                <div class="notice" data-i18n="eimsNotice">请直接在设备真实表单中选择 EIMS 服务器类型，并填写服务器地址、UDP/TCP（如有）、用户名和密码；助手只读取非密码字段，密码只检查是否已填写。注册状态必须保存并重启设备后才会显示。</div>
               </details>
               <button class="primary" id="eims-preview-button" data-eims-operation type="submit" data-i18n="readPreview">读取真实表单并预览</button>
             </form>
@@ -1019,7 +1039,18 @@
       this.guideFooter = this.shadow.getElementById('guide-footer');
       this.previewPanel = this.shadow.getElementById('module-preview');
       this.drawerHandle = this.shadow.getElementById('drawer-handle');
-      this.navPinButton = this.shadow.getElementById('nav-pin');
+      this.navMoveButton = this.shadow.getElementById('nav-move');
+      this.guideMoveButton = this.shadow.getElementById('guide-move');
+      this.resetPositionsButton = this.shadow.getElementById('reset-positions');
+      this.panelElements = {
+        navigation: this.navigationPanel,
+        preview: this.previewPanel,
+        guide: this.guidePanel
+      };
+      this.dragHandles = {};
+      this.shadow.querySelectorAll('[data-drag-handle]').forEach((handle) => {
+        this.dragHandles[handle.dataset.dragHandle] = handle;
+      });
       this.fabZone = this.shadow.getElementById('fab-zone');
       this.fab = this.shadow.getElementById('fab');
       this.fabLabel = this.shadow.getElementById('fab-label');
@@ -1075,14 +1106,25 @@
       this.shadow.querySelectorAll('[data-layout-choice]').forEach((button) => {
         button.addEventListener('click', () => this.setLayoutPref(button.dataset.layoutChoice));
       });
-      this.navPinButton.addEventListener('click', () => this.setNavPinned(!this.uiPrefs.navPinned));
+      this.navMoveButton.addEventListener('click', () => this.setMoveMode(!this.moveMode));
+      this.guideMoveButton.addEventListener('click', () => this.setMoveMode(false));
+      this.resetPositionsButton.addEventListener('click', () => this.resetPanelPositions());
+      Object.entries(this.dragHandles).forEach(([id, handle]) => {
+        handle.addEventListener('pointerdown', (event) => this.startPanelDrag(id, event));
+        handle.addEventListener('pointermove', (event) => this.movePanelDrag(id, event));
+        handle.addEventListener('pointerup', (event) => this.finishPanelDrag(id, event));
+        handle.addEventListener('pointercancel', (event) => this.finishPanelDrag(id, event));
+        handle.addEventListener('keydown', (event) => this.movePanelWithKeyboard(id, event));
+      });
       this.drawerHandle.addEventListener('click', () => {
         this.navForceOpen = true;
         this.syncLayout();
       });
-      this.shadow.getElementById('preview-close').addEventListener('click', () => {
-        this.previewVisible = false;
-        this.syncLayout();
+      this.shadow.getElementById('preview-close').addEventListener('click', () => this.hidePreview());
+      this.previewPanel.addEventListener('mouseenter', () => this.cancelPreviewHide());
+      this.previewPanel.addEventListener('mouseleave', () => this.schedulePreviewHide());
+      this.previewPanel.addEventListener('focusout', (event) => {
+        if (!this.previewPanel.contains(event.relatedTarget)) this.schedulePreviewHide(0);
       });
       this.shadow.getElementById('preview-open').addEventListener('click', () => {
         if (this.previewModuleId) this.openFromUi(this.previewModuleId);
@@ -1150,6 +1192,10 @@
       this.moduleList.addEventListener('focusin', (event) => {
         const row = event.target.closest('[data-module-id]');
         if (row) this.previewModule(row.dataset.moduleId);
+      });
+      this.moduleList.addEventListener('mouseleave', () => this.schedulePreviewHide());
+      this.moduleList.addEventListener('focusout', (event) => {
+        if (!this.moduleList.contains(event.relatedTarget)) this.schedulePreviewHide(0);
       });
       this.moduleList.addEventListener('keydown', (event) => {
         const current = event.target.closest('.d-open');
@@ -1247,13 +1293,21 @@
         if (this.plan.kind === 'batch') this.emit('onBatchCancel', this.plan);
         else this.clearPreview();
       });
-      this._onKeydown = (event) => { if (event.key === 'Escape') this.closeFan(); };
+      this._onKeydown = (event) => {
+        if (event.key !== 'Escape') return;
+        this.closeFan();
+        if (this.moveMode) this.setMoveMode(false);
+      };
       this._onDocumentClick = (event) => {
+        if (event.target !== this.host) this.hidePreview();
         if (this.fabZone.classList.contains('open') && event.target !== this.host) this.closeFan();
       };
       this._onResize = () => {
         this.navForceOpen = false;
+        if (!this.canUseCustomPositions()) this.moveMode = false;
         this.syncLayout();
+        clearTimeout(this._positionResizeTimer);
+        this._positionResizeTimer = setTimeout(() => this.saveUiPrefs(), 180);
       };
       document.addEventListener('keydown', this._onKeydown);
       document.addEventListener('click', this._onDocumentClick);
@@ -1277,6 +1331,8 @@
     /* 文档中心是面板私有视图：不经过 controller，不触碰真实菜单与导航，
        也不清除任何模块的预览状态；其余入口仍走原有 onModuleOpen 通道。 */
     openFromUi(id) {
+      // 点击是明确导航动作：预览立即让位；指导打开后不再被预览覆盖。
+      this.hidePreview();
       if (id === DOC_CENTER_ID) {
         this.showDocs();
         return;
@@ -1303,6 +1359,20 @@
       }
     }
 
+    sanitizePanelPositions(value) {
+      const positions = {};
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return positions;
+      for (const id of Object.keys(this.panelElements)) {
+        const position = value[id];
+        if (!position || typeof position !== 'object' || !Number.isFinite(position.x) || !Number.isFinite(position.y)) continue;
+        positions[id] = {
+          x: Math.min(10000, Math.max(0, Math.round(position.x))),
+          y: Math.min(10000, Math.max(0, Math.round(position.y)))
+        };
+      }
+      return positions;
+    }
+
     /* 界面偏好：默认立即生效（固定 4 项 + 跟随页面语言），异步读取已保存值；
        读取失败（如无代理环境）时保持默认，不影响任何业务功能。 */
     loadUiPrefs() {
@@ -1316,7 +1386,7 @@
         }
         if (typeof value.autoGuide === 'boolean') this.uiPrefs.autoGuide = value.autoGuide;
         if (value.layout === 'drawer' || value.layout === 'inspector') this.uiPrefs.layout = value.layout;
-        if (typeof value.navPinned === 'boolean') this.uiPrefs.navPinned = value.navPinned;
+        this.uiPrefs.panelPositions = this.sanitizePanelPositions(value.panelPositions);
         this.autoGuideToggle.checked = this.uiPrefs.autoGuide !== false;
         const nextLang = this.uiPrefs.lang === 'auto' ? this.detectPageLang() : this.uiPrefs.lang;
         if (nextLang !== this.lang) {
@@ -1326,6 +1396,8 @@
         this.renderFan();
         this.refreshPinButtons();
         this.syncLayout();
+        // 同时完成旧固定字段迁移和窗口缩小后的坐标回收。
+        this.saveUiPrefs();
       }).catch(() => {});
     }
 
@@ -1335,7 +1407,7 @@
         lang: this.uiPrefs.lang,
         autoGuide: this.uiPrefs.autoGuide !== false,
         layout: this.uiPrefs.layout,
-        navPinned: this.uiPrefs.navPinned !== false
+        panelPositions: this.sanitizePanelPositions(this.uiPrefs.panelPositions)
       }).catch(() => {});
     }
 
@@ -1472,23 +1544,141 @@
       if (this.uiPrefs.layout === layout) return;
       this.uiPrefs.layout = layout;
       this.navForceOpen = false;
+      this.hidePreview();
       this.saveUiPrefs();
       this.syncLayout();
     }
 
-    setNavPinned(on) {
-      this.uiPrefs.navPinned = Boolean(on);
-      this.navForceOpen = false;
-      this.saveUiPrefs();
+    canUseCustomPositions() {
+      return window.innerWidth > 900;
+    }
+
+    canDockNavigation() {
+      return this.isMainPage && this.uiPrefs.layout === 'drawer' && this.canUseCustomPositions();
+    }
+
+    setMoveMode(on) {
+      const next = Boolean(on) && this.canUseCustomPositions();
+      if (!next && this.activeDrag) this.finishActiveDrag();
+      this.moveMode = next;
+      this.closeFan();
       this.syncLayout();
     }
 
-    canPinNavigation() {
-      return this.isMainPage && this.uiPrefs.layout === 'drawer' && window.innerWidth > 900;
+    resetPanelPositions() {
+      this.uiPrefs.panelPositions = {};
+      Object.values(this.panelElements).forEach((panel) => { panel.style.zIndex = ''; });
+      this.saveUiPrefs();
+      this.syncLayout();
+      this.showFanNotice(this.T().positionsReset);
     }
 
-    isNavigationPinEffective() {
-      return this.uiPrefs.navPinned !== false && this.canPinNavigation();
+    clampPanelPosition(id, x, y) {
+      const panel = this.panelElements[id];
+      const fallbackWidth = id === 'guide' ? 340 : (id === 'preview' ? 320 : 280);
+      const width = panel.offsetWidth || fallbackWidth;
+      const maxX = Math.max(8, window.innerWidth - width - 8);
+      const maxY = Math.max(8, window.innerHeight - 48);
+      return {
+        x: Math.round(Math.min(maxX, Math.max(8, x))),
+        y: Math.round(Math.min(maxY, Math.max(8, y)))
+      };
+    }
+
+    applyPanelPosition(id) {
+      const panel = this.panelElements[id];
+      const saved = this.uiPrefs.panelPositions[id];
+      if (!this.canUseCustomPositions() || !saved) {
+        panel.style.left = '';
+        panel.style.top = '';
+        panel.style.right = '';
+        panel.style.bottom = '';
+        return;
+      }
+      const position = this.clampPanelPosition(id, saved.x, saved.y);
+      this.uiPrefs.panelPositions[id] = position;
+      panel.style.left = `${position.x}px`;
+      panel.style.top = `${position.y}px`;
+      panel.style.right = 'auto';
+      panel.style.bottom = 'auto';
+    }
+
+    applyPanelPositions() {
+      Object.keys(this.panelElements).forEach((id) => this.applyPanelPosition(id));
+    }
+
+    bringPanelToFront(id) {
+      this.panelElements[id].style.zIndex = String(++this.panelZIndex);
+    }
+
+    startPanelDrag(id, event) {
+      if (!this.moveMode || !this.canUseCustomPositions() || event.button !== 0) return;
+      if (event.target.closest('button, a, input, select')) return;
+      event.preventDefault();
+      const handle = this.dragHandles[id];
+      const panel = this.panelElements[id];
+      const rect = panel.getBoundingClientRect();
+      this.uiPrefs.panelPositions[id] = { x: rect.left, y: rect.top };
+      this.applyPanelPosition(id);
+      this.activeDrag = {
+        id,
+        pointerId: event.pointerId,
+        offsetX: event.clientX - rect.left,
+        offsetY: event.clientY - rect.top
+      };
+      panel.classList.add('dragging');
+      this.bringPanelToFront(id);
+      handle.focus({ preventScroll: true });
+      handle.setPointerCapture(event.pointerId);
+    }
+
+    movePanelDrag(id, event) {
+      const drag = this.activeDrag;
+      if (!drag || drag.id !== id || drag.pointerId !== event.pointerId) return;
+      event.preventDefault();
+      this.uiPrefs.panelPositions[id] = this.clampPanelPosition(
+        id,
+        event.clientX - drag.offsetX,
+        event.clientY - drag.offsetY
+      );
+      this.applyPanelPosition(id);
+    }
+
+    finishActiveDrag() {
+      const drag = this.activeDrag;
+      if (!drag) return;
+      const handle = this.dragHandles[drag.id];
+      this.panelElements[drag.id].classList.remove('dragging');
+      try {
+        if (handle.hasPointerCapture(drag.pointerId)) handle.releasePointerCapture(drag.pointerId);
+      } catch (_) {}
+      this.activeDrag = null;
+      this.saveUiPrefs();
+    }
+
+    finishPanelDrag(id, event) {
+      if (!this.activeDrag || this.activeDrag.id !== id || this.activeDrag.pointerId !== event.pointerId) return;
+      this.finishActiveDrag();
+    }
+
+    movePanelWithKeyboard(id, event) {
+      if (!this.moveMode || !this.canUseCustomPositions()) return;
+      const directions = {
+        ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]
+      };
+      const direction = directions[event.key];
+      if (!direction) return;
+      event.preventDefault();
+      const rect = this.panelElements[id].getBoundingClientRect();
+      const step = event.shiftKey ? 25 : 5;
+      this.uiPrefs.panelPositions[id] = this.clampPanelPosition(
+        id,
+        rect.left + direction[0] * step,
+        rect.top + direction[1] * step
+      );
+      this.applyPanelPosition(id);
+      this.bringPanelToFront(id);
+      this.saveUiPrefs();
     }
 
     /* 语言切换只重渲染面板自有文案；controller 产生的业务消息保持原样。 */
@@ -1589,17 +1779,20 @@
       if (!this.navigationPanel) return;
       const T = this.T();
       const drawer = this.uiPrefs.layout === 'drawer';
-      const pinned = this.isNavigationPinEffective();
+      const docked = this.canDockNavigation();
+      if (!this.canUseCustomPositions()) this.moveMode = false;
+      const moveActive = this.moveMode && this.canUseCustomPositions();
       this.host.dataset.layout = drawer ? 'drawer' : 'inspector';
+      this.host.classList.toggle('move-mode', moveActive);
 
-      // 指导期间只有固定的左侧抽屉保留导航；用户也可用左侧把手临时展开。
-      // 整体 #ws 的 hidden 继续保持原有语义，窄屏只临时取消固定效果，不改偏好。
-      const navAllowed = this.isMainPage && (!this.guideVisible || (drawer && (pinned || this.navForceOpen)));
+      // 抽屉模式宽屏保留导航；紧凑列表进入指导后收起。窄屏可用把手临时展开。
+      const navAllowed = this.isMainPage && (!this.guideVisible || (drawer && (docked || this.navForceOpen)));
       this.navigationPanel.hidden = !navAllowed;
       this.moduleHome.hidden = !navAllowed;
       this.guidePanel.hidden = !this.guideVisible;
       this.previewPanel.hidden = !this.isMainPage || this.guideVisible || !this.previewVisible || !this.previewModuleId;
       this.drawerHandle.hidden = this.wsElement.hidden || !this.isMainPage || !drawer || !this.guideVisible || navAllowed;
+      this.applyPanelPositions();
 
       // 状态消息跟随当前可见表面移动，保持原有 #result API 与业务文本不变。
       const resultParent = this.guideVisible ? this.body : this.navigationBody;
@@ -1612,12 +1805,18 @@
       this.shadow.querySelector('.layout-switch').setAttribute('aria-label', T.layoutLabel);
       this.previewPanel.setAttribute('aria-label', T.modulePreviewTitle);
       this.shadow.getElementById('preview-close').setAttribute('aria-label', T.closePreview);
-      this.navPinButton.textContent = this.uiPrefs.navPinned !== false ? T.navPinned : T.navPin;
-      this.navPinButton.setAttribute('aria-pressed', String(this.uiPrefs.navPinned !== false));
-      this.navPinButton.disabled = drawer && !this.canPinNavigation();
-      this.navPinButton.title = !this.canPinNavigation()
-        ? T.navPinNarrow
-        : (this.uiPrefs.navPinned !== false ? T.navPinTitle : T.navUnpinTitle);
+      this.navMoveButton.textContent = moveActive ? T.finishMove : T.movePanels;
+      this.navMoveButton.setAttribute('aria-pressed', String(moveActive));
+      this.navMoveButton.disabled = !this.canUseCustomPositions();
+      this.navMoveButton.title = this.canUseCustomPositions() ? T.movePanelsTitle : T.movePanelsNarrow;
+      this.resetPositionsButton.hidden = !moveActive;
+      this.guideMoveButton.hidden = !moveActive;
+      const dragLabels = { navigation: T.dragNavigation, preview: T.dragPreview, guide: T.dragGuide };
+      Object.entries(this.dragHandles).forEach(([id, handle]) => {
+        handle.tabIndex = moveActive ? 0 : -1;
+        if (moveActive) handle.setAttribute('aria-label', dragLabels[id]);
+        else handle.removeAttribute('aria-label');
+      });
     }
 
     setWsVisible(visible) {
@@ -1625,6 +1824,8 @@
       this.fabZone.classList.toggle('has-active', Boolean(visible));
       this.syncLayout();
       if (!visible) {
+        this.hidePreview();
+        this.setMoveMode(false);
         this.closeFan();
         // 工作区收起时，真实页面上的自动指导标记（高亮框/步骤徽标）一并清除。
         this.emit('onGuidanceHidden');
@@ -1887,13 +2088,38 @@
     refreshModuleRows() {
       this.moduleList.querySelectorAll('[data-module-id]').forEach((row) => {
         row.classList.toggle('active', row.dataset.moduleId === this.activeModuleId);
-        row.classList.toggle('previewing', row.dataset.moduleId === this.previewModuleId);
+        row.classList.toggle('previewing', this.previewVisible && row.dataset.moduleId === this.previewModuleId);
       });
     }
 
+    cancelPreviewHide() {
+      if (this.previewHideTimer) clearTimeout(this.previewHideTimer);
+      this.previewHideTimer = null;
+    }
+
+    hidePreview() {
+      this.cancelPreviewHide();
+      if (!this.previewVisible) return;
+      this.previewVisible = false;
+      this.refreshModuleRows();
+      this.syncLayout();
+    }
+
+    schedulePreviewHide(delay = 250) {
+      this.cancelPreviewHide();
+      this.previewHideTimer = setTimeout(() => {
+        this.previewHideTimer = null;
+        // 留出时间移动到说明卡；鼠标或键盘仍在卡内时不关闭。
+        const active = this.shadow.activeElement;
+        if (this.previewPanel.matches(':hover') || (active && this.previewPanel.contains(active))) return;
+        this.hidePreview();
+      }, delay);
+    }
+
     previewModule(id) {
-      // 指导打开后，悬停导航只负责定位，不覆盖右侧当前步骤；点击才切换功能。
-      if (this.guideVisible || !this.moduleMeta(id)) return;
+      // 指导和移动操作优先：指导显示时不再出现预览，拖拽时也不临时弹出。
+      if (this.guideVisible || this.moveMode || !this.moduleMeta(id)) return;
+      this.cancelPreviewHide();
       this.previewModuleId = id;
       this.previewVisible = true;
       this.renderPreview();
@@ -1973,7 +2199,8 @@
       this.guideVisible = false;
       this.navForceOpen = false;
       if (activeId && this.moduleMeta(activeId)) this.previewModuleId = activeId;
-      if (activeId) this.previewVisible = true;
+      this.cancelPreviewHide();
+      this.previewVisible = false;
       this.imeiWorkspace.hidden = true;
       this.etmsWorkspace.hidden = true;
       this.eimsWorkspace.hidden = true;
@@ -1999,6 +2226,8 @@
 
     beginGuideView(id) {
       if (this.viewName !== id) this.navForceOpen = false;
+      this.cancelPreviewHide();
+      this.previewVisible = false;
       this.viewName = id;
       this.activeModuleId = id;
       this.previewModuleId = id;
@@ -2627,6 +2856,8 @@
       const shouldShow = typeof show === 'boolean' ? show : this.host.hidden;
       this.host.hidden = !shouldShow;
       if (!shouldShow) {
+        this.hidePreview();
+        this.setMoveMode(false);
         this.closeFan();
         this.emit('onGuidanceHidden');
       }
