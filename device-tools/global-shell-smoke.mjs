@@ -303,6 +303,13 @@ try {
     body: document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument.body.textContent,
     result: ${shadow}.getElementById('result').textContent
   }))()`);
+  const fixedAfterNavigation = await evaluate(`(() => ({
+    fixed: ${shadow}.querySelector('.d-row.previewing')?.dataset.moduleId || null,
+    name: ${shadow}.getElementById('preview-name').textContent,
+    previewHidden: ${shadow}.getElementById('module-preview').hidden,
+    manualLink: Boolean(${shadow}.querySelector('#preview-help .link-button')),
+    path: ${rightPath}
+  }))()`);
   await evaluate(`${shadow}.querySelector('[data-module-id="call-count"]').click()`);
   await waitFor(`${rightPath} === '/goip_calls_ctl_cn.html' && ${rightBody}`);
   const callCountNavigation = await evaluate(`(() => ({
@@ -551,7 +558,10 @@ try {
   await waitFor(`!${shadow}.getElementById('module-home').hidden`);
   const attemptedNavigation = await evaluate(`(() => ({
     path: ${rightPath},
-    homeVisible: !${shadow}.getElementById('module-home').hidden
+    homeVisible: !${shadow}.getElementById('module-home').hidden,
+    previewHidden: ${shadow}.getElementById('module-preview').hidden,
+    previewName: ${shadow}.getElementById('preview-name').textContent,
+    manualLink: Boolean(${shadow}.querySelector('#preview-help .link-button'))
   }))()`);
   const imeiReminderCenter = await evaluate(`(() => ({
     visible: !${shadow}.getElementById('reboot-center').hidden,
@@ -854,6 +864,7 @@ try {
     assert.match(text, /5 dials, 2 connected → Call \+5, Talk \+2/);
   }
   assert.deepEqual(talkNumberNavigation, { path: '/goip_talks_ctl_cn.html', body: 'goip_talks_ctl', result: '已点击真实“通话次数限制”菜单，等待功能页面返回。' }, '通话次数限制必须使用真实 Talk Number Settings 页面映射');
+  assert.deepEqual(fixedAfterNavigation, { fixed: 'talk-numbers', name: '通话次数限制', previewHidden: false, manualLink: true, path: '/goip_talks_ctl_cn.html' }, '仅导航功能完成真实导航后，固定说明和手册入口必须保留');
   assert.deepEqual(callCountNavigation, { path: '/goip_calls_ctl_cn.html', body: 'goip_calls_ctl', result: '已点击真实“呼叫次数限制”菜单，等待功能页面返回。' }, '呼叫次数限制必须打开 Call Num Control');
   assert.deepEqual(callDurationNavigation, { path: '/call_dur_ctl_cn.html', body: 'call_dur_ctl', result: '已点击真实“呼叫时长限制”菜单，等待功能页面返回。' }, '呼叫时长限制必须保持 Call Duration Limit 页面映射');
   assert.deepEqual(callControlNavigation, { path: '/call_ctrl_setting_cn.html', body: 'call_ctrl_setting', result: '已点击真实“呼叫流量限制”菜单，等待功能页面返回。' }, '呼叫流量限制必须保持 Call Ctrl Settings 页面映射');
@@ -922,7 +933,7 @@ try {
   assert.deepEqual(imeiRebootLater.saved, ['imei'], '稍后处理不得清除后台提醒');
   assert.equal(imeiRebootLater.markVisible, true);
   assert.equal(imeiRebootLater.mark, '1');
-  assert.deepEqual(attemptedNavigation, { path: '/goip_imei_cn.html', homeVisible: true }, '已尝试 Submit 后应允许保留待回读记录并切换页面');
+  assert.deepEqual(attemptedNavigation, { path: '/goip_imei_cn.html', homeVisible: true, previewHidden: false, previewName: 'IMEI 修改', manualLink: true }, '返回功能列表后保留固定说明与手册入口，同时允许已尝试 Submit 的页面切换');
   assert.deepEqual(imeiReminderCenter, { visible: true, title: '待保存重启 · 1 项', names: 'IMEI 修改', cardHidden: true });
   assert.deepEqual(etmsNavigation, { path: '/user_management_cn.html', active: true, moduleName: 'ETMS 注册' });
   assert.equal(etmsAttached.workspaceVisible, true, 'ETMS 页面应进入独立工作区');
@@ -993,8 +1004,8 @@ try {
   assert.deepEqual(autoGuideRestored, { wsVisible: true, imeiVisible: true, saved: true, rebootCardHidden: true, reminderCount: 0 }, '重新开启后被动进入功能页应恢复自动展开；仅打开页面不得重新生成已清除提醒');
   assert.equal(enBadge, 'Step 1 · Confirm "Specified IMEI prefix" mode', '切英文后页面步骤徽标应立即显示英文');
   assert.match(zhBadge, /^第 1 步 · 确认/, '切回中文后页面步骤徽标应立即恢复中文');
-  console.log(JSON.stringify({ initial, automaticVoice, softwareFallback, unknownFallback, sipAttached, sipSharedTargets, sipP2pState, sipP2pTargets, sipPhoneBookGuide, sipP2pRebootGuide, sipPerPortState, sipPerPortTargets, sipRebootGuide, manualVoice, manualSms, restoredAuto, imeiAttached, guarded, attemptedNavigation, imeiRebootCard, imeiRebootLater, imeiReminderCenter, etmsNavigation, etmsAttached, etmsHelpCollapsed, etmsHelpExpanded, etmsHelpEnglish, etmsHelpReclosed, etmsAsyncStatus, etmsEmptyPassword, etmsPreview, etmsResult, etmsReminderDedup, eimsNavigation, eimsAttached, eimsWrongType, eimsEmptyPassword, eimsPreview, eimsAwaitingReboot, eimsRebootGuide, eimsResult, rebootCenterZh, rebootCenterEn, rebootCleared, reboot, autoGuideOff, explicitOpen, autoGuideRestored, enBadge, zhBadge, screenshot: screenshotPath, voiceHelpScreenshot: voiceHelpScreenshotPath }, null, 2));
-  console.log('PASS: 设备识别与手动切换、SIP 注册/多端口/点对点、Ready 与 Phone Book 仅定位指导、语音次数限制短句与手册规则共享说明、ETMS/EIMS 真实表单直填注册指导/确认后代操作、EIMS 保存重启等待与回读、全局操作、预览保护、保存重启仅定位、提交后统一完成卡、全局待保存重启提醒中心、稍后处理、模块去重、双语、手动确认清除、自动弹出指导开关、页面徽标双语和表单说明按需展开均符合预期。');
+  console.log(JSON.stringify({ initial, automaticVoice, fixedAfterNavigation, softwareFallback, unknownFallback, sipAttached, sipSharedTargets, sipP2pState, sipP2pTargets, sipPhoneBookGuide, sipP2pRebootGuide, sipPerPortState, sipPerPortTargets, sipRebootGuide, manualVoice, manualSms, restoredAuto, imeiAttached, guarded, attemptedNavigation, imeiRebootCard, imeiRebootLater, imeiReminderCenter, etmsNavigation, etmsAttached, etmsHelpCollapsed, etmsHelpExpanded, etmsHelpEnglish, etmsHelpReclosed, etmsAsyncStatus, etmsEmptyPassword, etmsPreview, etmsResult, etmsReminderDedup, eimsNavigation, eimsAttached, eimsWrongType, eimsEmptyPassword, eimsPreview, eimsAwaitingReboot, eimsRebootGuide, eimsResult, rebootCenterZh, rebootCenterEn, rebootCleared, reboot, autoGuideOff, explicitOpen, autoGuideRestored, enBadge, zhBadge, screenshot: screenshotPath, voiceHelpScreenshot: voiceHelpScreenshotPath }, null, 2));
+  console.log('PASS: 设备识别与手动切换、SIP 注册/多端口/点对点、Ready 与 Phone Book 仅定位指导、语音次数限制短句与手册规则共享说明、仅导航固定说明与说明/指导标签、ETMS/EIMS 真实表单直填注册指导/确认后代操作、EIMS 保存重启等待与回读、全局操作、预览保护、保存重启仅定位、提交后统一完成卡、全局待保存重启提醒中心、稍后处理、模块去重、双语、手动确认清除、自动弹出指导开关、页面徽标双语和表单说明按需展开均符合预期。');
 } finally {
   socket.close();
   await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`);

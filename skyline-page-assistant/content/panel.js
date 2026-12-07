@@ -174,7 +174,10 @@
       modulePreviewTitle: '功能说明',
       previewOpen: '进入功能',
       previewOpenDocs: '打开文档中心',
-      previewHint: '悬停只查看说明，点击后才打开真实功能。',
+      previewOpenGuide: '进入操作指导',
+      workspaceDetails: '功能说明',
+      workspaceGuide: '操作指导',
+      previewHint: '悬停仅临时预览；点击功能固定说明。固定后可切换页面，移走悬停会恢复固定内容。',
       manualSummary: '手册摘要',
       closePreview: '关闭功能说明',
       helpSummary: '填写说明与隐私',
@@ -435,7 +438,10 @@
       modulePreviewTitle: 'Module details',
       previewOpen: 'Open module',
       previewOpenDocs: 'Open Document Center',
-      previewHint: 'Hover only previews details; click to open the real module.',
+      previewOpenGuide: 'Open guided steps',
+      workspaceDetails: 'Module details',
+      workspaceGuide: 'Guided steps',
+      previewHint: 'Hover previews temporarily; click a module to pin its details. Leaving a hover restores the pinned module.',
       manualSummary: 'Manual summary',
       closePreview: 'Close module details',
       helpSummary: 'Form guidance & privacy',
@@ -671,6 +677,9 @@
       this.lastProfile = null;
       this.uiPrefs = { pinned: [...DEFAULT_PINNED], lang: 'auto', autoGuide: true, layout: 'drawer', panelPositions: {} };
       this.previewModuleId = null;
+      this.fixedModuleId = null;
+      this.previewTemporary = false;
+      this.workspaceTab = 'details';
       this.previewVisible = false;
       this.previewHideTimer = null;
       this.guideVisible = false;
@@ -716,10 +725,17 @@
           .workspace-layer { display: contents; }
           .assistant-panel { position: absolute; top: 16px; z-index: 3; display: flex; flex-direction: column; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); pointer-events: auto; }
           .navigation-panel { bottom: 16px; left: 16px; width: 264px; }
-          .preview-panel { right: 16px; width: 320px; }
-          .guide-panel { right: 16px; width: 340px; }
           :host([data-layout="inspector"]) .navigation-panel { right: 16px; left: auto; width: 280px; }
-          :host([data-layout="inspector"]) .preview-panel { right: auto; left: 16px; }
+          .preview-panel { right: 16px; width: 340px; }
+          .guide-panel { right: 16px; width: 340px; }
+          :host([data-layout="inspector"]) .preview-panel,
+          :host([data-layout="inspector"]) .guide-panel { right: auto; left: 16px; }
+          .workspace-tabs { display: flex; flex: none; padding: 0 8px; border-bottom: 1px solid #5480c3; background: #fff; }
+          .workspace-tabs button { flex: 1; min-height: 32px; padding: 5px 8px; border: 0; border-bottom: 2px solid transparent; background: #fff; color: #536176; font-size: 12px; }
+          .workspace-tabs button:hover { color: #2b579a; background: #f0f5fb; }
+          .workspace-tabs button[aria-pressed="true"] { border-bottom-color: #2b579a; color: #1d3f72; font-weight: 650; }
+          .workspace-tabs button:focus-visible { outline: 2px solid #2b579a; outline-offset: -2px; }
+          .workspace-tabs button:disabled { color: #536176; background: #f9f9f9; }
           .ws-hdr { display: flex; flex: none; align-items: center; justify-content: space-between; min-height: 26px; padding-left: 8px; padding-right: 2px; border-radius: 4px 4px 0 0; background: #3061AC; color: #fff; font-size: 13px; font-weight: 600; }
           .ws-hdr .ttl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
           .ws-hright { display: flex; align-items: center; gap: 2px; flex: none; }
@@ -908,8 +924,9 @@
           @media (prefers-reduced-motion: reduce) { .fab, .fan-item { transition: none; } }
           @media (max-width: 900px) {
             .navigation-panel, :host([data-layout="inspector"]) .navigation-panel { inset: 8px; width: auto; max-width: none; }
-            .guide-panel { top: 8px; right: 8px; width: calc(100vw - 16px); max-width: none; max-height: calc(100vh - 16px); }
-            .preview-panel { display: none !important; }
+            .guide-panel, .preview-panel,
+            :host([data-layout="inspector"]) .guide-panel,
+            :host([data-layout="inspector"]) .preview-panel { top: 8px; right: 8px; left: auto; width: calc(100vw - 16px); max-width: none; max-height: calc(100vh - 16px); }
           }
           @media (max-width: 420px) {
             .fab-zone { right: 16px; bottom: 16px; }
@@ -964,13 +981,18 @@
             <span class="ttl" data-i18n="modulePreviewTitle">功能说明</span>
             <span class="ws-hright"><span class="d-tag nav" id="preview-tag"></span><button class="hbtn" id="preview-close" type="button" data-i18n-title="closePreview" title="关闭功能说明">×</button></span>
           </header>
-          <div class="body">
+          <nav class="workspace-tabs" aria-label="功能说明与操作指导">
+            <button type="button" data-workspace-tab="details" data-i18n="workspaceDetails" aria-pressed="true">功能说明</button>
+            <button type="button" data-workspace-tab="guide" data-i18n="workspaceGuide" aria-pressed="false">操作指导</button>
+          </nav>
+          <div class="body" id="preview-body">
             <h2 class="preview-name" id="preview-name"></h2>
             <p class="preview-path" id="preview-path"></p>
             <p class="preview-desc" id="preview-desc"></p>
             <div class="preview-help" id="preview-help" hidden></div>
             <button class="primary" id="preview-open" type="button" data-i18n="previewOpen">进入功能</button>
             <p class="preview-hint" data-i18n="previewHint">悬停只查看说明，点击后才打开真实功能。</p>
+            <div class="footer" id="preview-footer"><p class="privacy" data-i18n="privacy">仅本机处理</p></div>
           </div>
         </aside>
         <section class="assistant-panel guide-panel" id="guide-panel" aria-label="SKYLINE 页面助手" hidden>
@@ -984,6 +1006,10 @@
               <button class="hbtn" id="hide" type="button" data-i18n-title="hideTitle" title="关闭（点击扩展图标可重新打开）">×</button>
             </span>
           </header>
+          <nav class="workspace-tabs" aria-label="功能说明与操作指导">
+            <button type="button" data-workspace-tab="details" data-i18n="workspaceDetails" aria-pressed="false">功能说明</button>
+            <button type="button" data-workspace-tab="guide" data-i18n="workspaceGuide" aria-pressed="true">操作指导</button>
+          </nav>
           <div class="body" id="assistant-body">
             <section class="workspace" id="imei-workspace" hidden>
             <button class="link-button back-button" id="back-modules" type="button" data-i18n="backModules">← 功能列表</button>
@@ -1151,6 +1177,8 @@
       this.guidePanel = this.shadow.getElementById('guide-panel');
       this.guideFooter = this.shadow.getElementById('guide-footer');
       this.previewPanel = this.shadow.getElementById('module-preview');
+      this.previewBody = this.shadow.getElementById('preview-body');
+      this.previewFooter = this.shadow.getElementById('preview-footer');
       this.drawerHandle = this.shadow.getElementById('drawer-handle');
       this.navMoveButton = this.shadow.getElementById('nav-move');
       this.guideMoveButton = this.shadow.getElementById('guide-move');
@@ -1234,15 +1262,16 @@
         this.navForceOpen = true;
         this.syncLayout();
       });
-      this.shadow.getElementById('preview-close').addEventListener('click', () => this.hidePreview());
+      this.shadow.querySelectorAll('[data-workspace-tab]').forEach((button) => {
+        button.addEventListener('click', () => this.showWorkspaceTab(button.dataset.workspaceTab));
+      });
+      this.shadow.getElementById('preview-close').addEventListener('click', () => this.closeModulePreview());
       this.previewPanel.addEventListener('mouseenter', () => this.cancelPreviewHide());
       this.previewPanel.addEventListener('mouseleave', () => this.schedulePreviewHide());
       this.previewPanel.addEventListener('focusout', (event) => {
         if (!this.previewPanel.contains(event.relatedTarget)) this.schedulePreviewHide(0);
       });
-      this.shadow.getElementById('preview-open').addEventListener('click', () => {
-        if (this.previewModuleId) this.openFromUi(this.previewModuleId);
-      });
+      this.shadow.getElementById('preview-open').addEventListener('click', () => this.openPreviewTarget());
       this.fab.addEventListener('click', () => {
         if (this.fabZone.classList.contains('open')) this.closeFan();
         else this.openFan();
@@ -1445,16 +1474,82 @@
       return typeof root.SkylineDocs === 'object' && root.SkylineDocs ? root.SkylineDocs : null;
     }
 
-    /* 文档中心是面板私有视图：不经过 controller，不触碰真实菜单与导航，
-       也不清除任何模块的预览状态；其余入口仍走原有 onModuleOpen 通道。 */
+    /* 文档中心仍不触碰设备。普通模块点击后，固定对象与临时悬停分离：
+       仅导航功能直接固定说明；指导功能在真实页面附加后进入指导标签。 */
     openFromUi(id) {
-      // 点击是明确导航动作：预览立即让位；指导打开后不再被预览覆盖。
-      this.hidePreview();
+      this.cancelPreviewHide();
       if (id === DOC_CENTER_ID) {
+        this.previewVisible = false;
+        this.previewTemporary = false;
         this.showDocs();
         return;
       }
+      const module = this.modules.find((item) => item.id === id);
+      this.fixedModuleId = id;
+      this.previewModuleId = id;
+      this.previewTemporary = false;
+      if (module && module.capability === 'navigation') {
+        this.workspaceTab = 'details';
+        this.guideVisible = false;
+        this.previewVisible = true;
+        this.renderPreview();
+        this.setWsVisible(true);
+      } else {
+        this.workspaceTab = 'guide';
+        this.previewVisible = false;
+        this.guideVisible = false;
+        this.syncLayout();
+      }
       this.emit('onModuleOpen', id);
+    }
+
+    isGuidedView(id) {
+      return ['imei', 'etms-registration', 'eims-settings', 'sip-registration'].includes(id);
+    }
+
+    openPreviewTarget() {
+      const id = this.previewModuleId;
+      if (!id) return;
+      if (id === this.viewName && this.isGuidedView(id)) {
+        this.showWorkspaceTab('guide');
+        return;
+      }
+      this.openFromUi(id);
+    }
+
+    showWorkspaceTab(tab) {
+      if (tab === 'guide') {
+        if (!this.isGuidedView(this.viewName)) return;
+        this.workspaceTab = 'guide';
+        this.previewVisible = false;
+        this.previewTemporary = false;
+        this.guideVisible = true;
+      } else {
+        if (!this.fixedModuleId && this.isGuidedView(this.viewName)) this.fixedModuleId = this.viewName;
+        if (!this.fixedModuleId) return;
+        this.workspaceTab = 'details';
+        this.guideVisible = false;
+        this.previewVisible = true;
+        this.previewTemporary = false;
+        this.previewModuleId = this.fixedModuleId;
+        this.renderPreview();
+      }
+      this.refreshModuleRows();
+      this.setWsVisible(true);
+    }
+
+    closeModulePreview() {
+      // 指导模块的说明关闭后回到指导标签；仅导航/临时说明则直接关闭并取消固定。
+      if (this.isGuidedView(this.viewName)) {
+        this.showWorkspaceTab('guide');
+        return;
+      }
+      this.fixedModuleId = null;
+      this.previewModuleId = null;
+      this.previewTemporary = false;
+      this.previewVisible = false;
+      this.refreshModuleRows();
+      this.syncLayout();
     }
 
     /* 主动离开文档视图（返回功能列表 / 主动模块导航）时由 controller 调用：
@@ -1504,6 +1599,8 @@
         if (typeof value.autoGuide === 'boolean') this.uiPrefs.autoGuide = value.autoGuide;
         if (value.layout === 'drawer' || value.layout === 'inspector') this.uiPrefs.layout = value.layout;
         this.uiPrefs.panelPositions = this.sanitizePanelPositions(value.panelPositions);
+        // 说明/指导已合并为标签视图，共用 guide 坐标；旧 preview 坐标只读迁移后丢弃。
+        delete this.uiPrefs.panelPositions.preview;
         this.autoGuideToggle.checked = this.uiPrefs.autoGuide !== false;
         const nextLang = this.uiPrefs.lang === 'auto' ? this.detectPageLang() : this.uiPrefs.lang;
         if (nextLang !== this.lang) {
@@ -1704,7 +1801,8 @@
 
     applyPanelPosition(id) {
       const panel = this.panelElements[id];
-      const saved = this.uiPrefs.panelPositions[id];
+      const preferenceId = id === 'preview' ? 'guide' : id;
+      const saved = this.uiPrefs.panelPositions[preferenceId];
       if (!this.canUseCustomPositions() || !saved) {
         panel.style.left = '';
         panel.style.top = '';
@@ -1713,7 +1811,7 @@
         return;
       }
       const position = this.clampPanelPosition(id, saved.x, saved.y);
-      this.uiPrefs.panelPositions[id] = position;
+      this.uiPrefs.panelPositions[preferenceId] = position;
       panel.style.left = `${position.x}px`;
       panel.style.top = `${position.y}px`;
       panel.style.right = 'auto';
@@ -1735,7 +1833,7 @@
       const handle = this.dragHandles[id];
       const panel = this.panelElements[id];
       const rect = panel.getBoundingClientRect();
-      this.uiPrefs.panelPositions[id] = { x: rect.left, y: rect.top };
+      this.uiPrefs.panelPositions[id === 'preview' ? 'guide' : id] = { x: rect.left, y: rect.top };
       this.applyPanelPosition(id);
       this.activeDrag = {
         id,
@@ -1753,7 +1851,7 @@
       const drag = this.activeDrag;
       if (!drag || drag.id !== id || drag.pointerId !== event.pointerId) return;
       event.preventDefault();
-      this.uiPrefs.panelPositions[id] = this.clampPanelPosition(
+      this.uiPrefs.panelPositions[id === 'preview' ? 'guide' : id] = this.clampPanelPosition(
         id,
         event.clientX - drag.offsetX,
         event.clientY - drag.offsetY
@@ -1788,7 +1886,7 @@
       event.preventDefault();
       const rect = this.panelElements[id].getBoundingClientRect();
       const step = event.shiftKey ? 25 : 5;
-      this.uiPrefs.panelPositions[id] = this.clampPanelPosition(
+      this.uiPrefs.panelPositions[id === 'preview' ? 'guide' : id] = this.clampPanelPosition(
         id,
         rect.left + direction[0] * step,
         rect.top + direction[1] * step
@@ -1906,18 +2004,20 @@
       this.host.dataset.layout = drawer ? 'drawer' : 'inspector';
       this.host.classList.toggle('move-mode', moveActive);
 
-      // 抽屉模式宽屏保留导航；紧凑列表进入指导后收起。窄屏可用把手临时展开。
-      const navAllowed = this.isMainPage && (!this.guideVisible || (drawer && (docked || this.navForceOpen)));
+      // 说明与指导共用一块可切换表面；仅导航的固定说明不会收起功能列表。
+      const unifiedVisible = this.guideVisible || this.previewVisible;
+      const navAllowed = this.isMainPage && (!unifiedVisible || this.previewVisible || (drawer && (docked || this.navForceOpen)));
       this.navigationPanel.hidden = !navAllowed;
       this.moduleHome.hidden = !navAllowed;
       this.guidePanel.hidden = !this.guideVisible;
       this.previewPanel.hidden = !this.isMainPage || this.guideVisible || !this.previewVisible || !this.previewModuleId;
-      this.drawerHandle.hidden = this.wsElement.hidden || !this.isMainPage || !drawer || !this.guideVisible || navAllowed;
+      this.drawerHandle.hidden = this.wsElement.hidden || !this.isMainPage || !drawer || !unifiedVisible || navAllowed;
       this.applyPanelPositions();
+      this.syncWorkspaceTabs();
 
       // 状态消息跟随当前可见表面移动，保持原有 #result API 与业务文本不变。
-      const resultParent = this.guideVisible ? this.body : this.navigationBody;
-      const resultAnchor = this.guideVisible ? this.guideFooter : this.navigationFooter;
+      const resultParent = this.guideVisible ? this.body : (this.previewVisible ? this.previewBody : this.navigationBody);
+      const resultAnchor = this.guideVisible ? this.guideFooter : (this.previewVisible ? this.previewFooter : this.navigationFooter);
       if (this.resultElement.parentElement !== resultParent) resultParent.insertBefore(this.resultElement, resultAnchor);
 
       this.shadow.querySelectorAll('[data-layout-choice]').forEach((button) => {
@@ -1937,6 +2037,19 @@
         handle.tabIndex = moveActive ? 0 : -1;
         if (moveActive) handle.setAttribute('aria-label', dragLabels[id]);
         else handle.removeAttribute('aria-label');
+      });
+    }
+
+    syncWorkspaceTabs() {
+      const guided = this.isGuidedView(this.viewName);
+      const visible = this.viewName !== DOC_CENTER_ID && (guided || Boolean(this.fixedModuleId));
+      this.shadow.querySelectorAll('.workspace-tabs').forEach((tabs) => {
+        tabs.hidden = !visible;
+        const details = tabs.querySelector('[data-workspace-tab="details"]');
+        const guide = tabs.querySelector('[data-workspace-tab="guide"]');
+        details.setAttribute('aria-pressed', String(this.previewVisible && !this.guideVisible));
+        guide.setAttribute('aria-pressed', String(this.guideVisible));
+        guide.disabled = !guided;
       });
     }
 
@@ -2222,8 +2335,17 @@
 
     hidePreview() {
       this.cancelPreviewHide();
-      if (!this.previewVisible) return;
-      this.previewVisible = false;
+      if (!this.previewVisible && !this.previewTemporary) return;
+      if (this.previewTemporary && this.fixedModuleId) {
+        // 临时悬停结束：只恢复显示内容，不改变固定对象或真实页面。
+        this.previewModuleId = this.fixedModuleId;
+        this.previewTemporary = false;
+        this.previewVisible = true;
+        this.renderPreview();
+      } else {
+        this.previewVisible = Boolean(this.fixedModuleId && this.workspaceTab === 'details');
+        this.previewTemporary = false;
+      }
       this.refreshModuleRows();
       this.syncLayout();
     }
@@ -2232,7 +2354,7 @@
       this.cancelPreviewHide();
       this.previewHideTimer = setTimeout(() => {
         this.previewHideTimer = null;
-        // 留出时间移动到说明卡；鼠标或键盘仍在卡内时不关闭。
+        // 鼠标或键盘进入说明面板时保留临时内容；离开面板后再恢复固定对象。
         const active = this.shadow.activeElement;
         if (this.previewPanel.matches(':hover') || (active && this.previewPanel.contains(active))) return;
         this.hidePreview();
@@ -2240,9 +2362,11 @@
     }
 
     previewModule(id) {
-      // 指导和移动操作优先：指导显示时不再出现预览，拖拽时也不临时弹出。
+      // 指导标签和移动操作优先；固定说明允许其他功能临时覆盖，随后恢复。
       if (this.guideVisible || this.moveMode || !this.moduleMeta(id)) return;
       this.cancelPreviewHide();
+      this.workspaceTab = 'details';
+      this.previewTemporary = this.fixedModuleId !== id;
       this.previewModuleId = id;
       this.previewVisible = true;
       this.renderPreview();
@@ -2266,7 +2390,9 @@
       const previewTag = this.shadow.getElementById('preview-tag');
       previewTag.className = `d-tag ${tag.className}`;
       writeText(previewTag, T[tag.labelKey]);
-      writeText(this.shadow.getElementById('preview-open'), available === DOC_CENTER_ID ? T.previewOpenDocs : T.previewOpen);
+      writeText(this.shadow.getElementById('preview-open'), available === DOC_CENTER_ID
+        ? T.previewOpenDocs
+        : (available === this.viewName && this.isGuidedView(available) ? T.previewOpenGuide : T.previewOpen));
 
       const container = this.shadow.getElementById('preview-help');
       container.replaceChildren();
@@ -2322,9 +2448,12 @@
       this.viewName = 'home';
       this.guideVisible = false;
       this.navForceOpen = false;
-      if (activeId && this.moduleMeta(activeId)) this.previewModuleId = activeId;
+      const keepFixedDetails = Boolean(this.fixedModuleId && this.workspaceTab === 'details');
+      if (keepFixedDetails) this.previewModuleId = this.fixedModuleId;
+      else if (activeId && this.moduleMeta(activeId)) this.previewModuleId = activeId;
       this.cancelPreviewHide();
-      this.previewVisible = false;
+      this.previewTemporary = false;
+      this.previewVisible = keepFixedDetails;
       this.imeiWorkspace.hidden = true;
       this.etmsWorkspace.hidden = true;
       this.eimsWorkspace.hidden = true;
@@ -2353,6 +2482,11 @@
       if (this.viewName !== id) this.navForceOpen = false;
       this.cancelPreviewHide();
       this.previewVisible = false;
+      this.previewTemporary = false;
+      if (this.isMainPage && this.isGuidedView(id)) {
+        this.fixedModuleId = id;
+        this.workspaceTab = 'guide';
+      }
       this.viewName = id;
       this.activeModuleId = id;
       this.previewModuleId = id;

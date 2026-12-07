@@ -1245,6 +1245,7 @@
       if (!canLeaveCurrentPage()) return;
       clearHighlight();
       panel.leaveDocs();
+      if (panel.fixedModuleId) panel.showWorkspaceTab('details');
       panel.showModules(activeModule && activeModule.id, activeModule);
       panel.setResult('info', '已返回功能列表，真实功能页面保持不变。');
     },

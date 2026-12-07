@@ -154,7 +154,11 @@ try {
   const previewShot = await screenshot('navigation-preview-before-drag.png');
   await hover(`${shadow}.getElementById('module-preview')`);
   await evaluate(`new Promise((resolve) => setTimeout(resolve, 300))`);
-  assert.equal(await evaluate(`${shadow}.getElementById('module-preview').hidden`), false, '说明卡上应允许查看和点击');
+  const previewCardState = await evaluate(`(() => ({
+    hidden: ${shadow}.getElementById('module-preview').hidden,
+    module: smokePanel.previewModuleId
+  }))()`);
+  assert.deepEqual(previewCardState, { hidden: false, module: 'call-count' }, '鼠标进入说明卡后应保留内容并可点击');
   await mouseMove(800, 550);
   await evaluate(`new Promise((resolve) => setTimeout(resolve, 320))`);
   assert.equal(await evaluate(`${shadow}.getElementById('module-preview').hidden`), true, '离开列表和说明卡后应关闭');
@@ -251,8 +255,9 @@ try {
   assert.equal(await evaluate(`${shadow}.getElementById('module-preview').hidden`), false);
   await evaluate(`${shadow}.getElementById('nav-move').click()`);
   await drag('preview', -80, 50);
-  const previewSaved = await evaluate(`smokePanel.uiPrefs.panelPositions.preview`);
-  assert.ok(previewSaved && Number.isFinite(previewSaved.x) && Number.isFinite(previewSaved.y), '说明面板坐标应独立保存');
+  const previewSaved = await evaluate(`smokePanel.uiPrefs.panelPositions.guide`);
+  assert.ok(previewSaved && Number.isFinite(previewSaved.x) && Number.isFinite(previewSaved.y), '说明与指导应共享同一面板坐标');
+  assert.equal(await evaluate(`smokePanel.uiPrefs.panelPositions.preview`), undefined, '旧独立说明坐标不再写入');
   await evaluate(`${shadow}.getElementById('nav-move').click()`);
   const draggedPreviewShot = await screenshot('navigation-dragged-preview.png');
 
@@ -321,15 +326,115 @@ try {
   assert.deepEqual(clampedMaximum, { x: 1328, y: 952 }, '拖出右下时仍应保留可拖标题栏');
   await evaluate(`${shadow}.getElementById('reset-positions').click()`);
   await evaluate(`${shadow}.getElementById('nav-move').click()`);
+  await evaluate(`(() => {
+    const input = ${shadow}.getElementById('module-search');
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    globalThis.__layoutOpens = [];
+  })()`);
+  await mouseMove(800, 550);
+  await evaluate(`new Promise((resolve) => setTimeout(resolve, 320))`);
+
+  // 方案三专项：最后一次点击固定；悬停只临时覆盖，进入/离开说明卡后恢复。
+  await evaluate(`${shadow}.querySelector('[data-module-id="call-count"] .d-open').click()`);
+  const fixedNavigation = await evaluate(`({
+    fixed: smokePanel.fixedModuleId,
+    module: smokePanel.previewModuleId,
+    previewHidden: ${shadow}.getElementById('module-preview').hidden,
+    guideHidden: ${shadow}.getElementById('guide-panel').hidden,
+    opens: globalThis.__layoutOpens.length
+  })`);
+  await hover(`${shadow}.querySelector('[data-module-id="call-duration"]')`);
+  await evaluate(`smokePanel.showModules('call-count', SkylineModules.getModule('call-count'))`);
+  const temporaryNavigation = await evaluate(`({
+    fixed: smokePanel.fixedModuleId,
+    module: smokePanel.previewModuleId,
+    temporary: smokePanel.previewTemporary,
+    previewHidden: ${shadow}.getElementById('module-preview').hidden
+  })`);
+  await hover(`${shadow}.getElementById('module-preview')`);
+  await evaluate(`new Promise((resolve) => setTimeout(resolve, 300))`);
+  const temporaryOnCard = await evaluate(`({
+    module: smokePanel.previewModuleId,
+    fixed: smokePanel.fixedModuleId,
+    temporary: smokePanel.previewTemporary,
+    hidden: ${shadow}.getElementById('module-preview').hidden
+  })`);
+  await mouseMove(800, 550);
+  await evaluate(`new Promise((resolve) => setTimeout(resolve, 320))`);
+  const restoredNavigation = await evaluate(`({
+    module: smokePanel.previewModuleId,
+    fixed: smokePanel.fixedModuleId,
+    temporary: smokePanel.previewTemporary,
+    hidden: ${shadow}.getElementById('module-preview').hidden
+  })`);
+  assert.deepEqual(fixedNavigation, { fixed: 'call-count', module: 'call-count', previewHidden: false, guideHidden: true, opens: 1 });
+  assert.deepEqual(temporaryNavigation, { fixed: 'call-count', module: 'call-duration', temporary: true, previewHidden: false });
+  assert.deepEqual(temporaryOnCard, { module: 'call-duration', fixed: 'call-count', temporary: true, hidden: false }, '移入说明卡时不得恢复成固定对象');
+  assert.deepEqual(restoredNavigation, { module: 'call-count', fixed: 'call-count', temporary: false, hidden: false }, '移走后恢复最后点击的固定说明');
+  await evaluate(`(() => {
+    globalThis.__fixedManualOpens = [];
+    window.open = (url, target) => { globalThis.__fixedManualOpens.push({ url, target }); return null; };
+    ${shadow}.querySelector('#preview-help .link-button').click();
+  })()`);
+  const fixedManualClick = await evaluate(`({
+    opened: globalThis.__fixedManualOpens,
+    fixed: smokePanel.fixedModuleId,
+    module: smokePanel.previewModuleId,
+    hidden: ${shadow}.getElementById('module-preview').hidden,
+    moduleOpens: globalThis.__layoutOpens.length
+  })`);
+  assert.equal(fixedManualClick.opened.length, 1);
+  assert.match(fixedManualClick.opened[0].url, /^chrome-extension:\/\/smoke\/manuals\/.+#page=\d+$/);
+  assert.equal(fixedManualClick.opened[0].target, 'skyline-manual');
+  assert.deepEqual({ fixed: fixedManualClick.fixed, module: fixedManualClick.module, hidden: fixedManualClick.hidden, moduleOpens: fixedManualClick.moduleOpens }, { fixed: 'call-count', module: 'call-count', hidden: false, moduleOpens: 1 }, '手册跳转不得关闭或替换固定说明');
+
+  // 指导/说明标签复用当前模块；切换不重新导航，步骤与业务状态保持。
+  await evaluate(`${shadow}.querySelector('[data-module-id="eims-settings"] .d-open').click()`);
+  await evaluate(`smokePanel.setEimsStep(4)`);
+  const beforeWorkspaceTabs = await evaluate(`({
+    fixed: smokePanel.fixedModuleId,
+    guideHidden: ${shadow}.getElementById('guide-panel').hidden,
+    previewHidden: ${shadow}.getElementById('module-preview').hidden,
+    step: smokePanel.eimsStep,
+    opens: globalThis.__layoutOpens.length
+  })`);
+  await evaluate(`${shadow}.querySelector('#guide-panel [data-workspace-tab="details"]').click()`);
+  const unifiedDetails = await evaluate(`({
+    module: smokePanel.previewModuleId,
+    fixed: smokePanel.fixedModuleId,
+    guideHidden: ${shadow}.getElementById('guide-panel').hidden,
+    previewHidden: ${shadow}.getElementById('module-preview').hidden,
+    step: smokePanel.eimsStep,
+    openLabel: ${shadow}.getElementById('preview-open').textContent,
+    manualLink: Boolean(${shadow}.querySelector('#preview-help .link-button')),
+    opens: globalThis.__layoutOpens.length
+  })`);
+  const unifiedDetailsShot = await screenshot('unified-details.png');
+  await evaluate(`${shadow}.getElementById('preview-open').click()`);
+  const unifiedGuide = await evaluate(`({
+    guideHidden: ${shadow}.getElementById('guide-panel').hidden,
+    previewHidden: ${shadow}.getElementById('module-preview').hidden,
+    step: smokePanel.eimsStep,
+    opens: globalThis.__layoutOpens.length
+  })`);
+  assert.deepEqual(beforeWorkspaceTabs, { fixed: 'eims-settings', guideHidden: false, previewHidden: true, step: 4, opens: 2 });
+  assert.deepEqual(unifiedDetails, {
+    module: 'eims-settings', fixed: 'eims-settings', guideHidden: true, previewHidden: false,
+    step: 4, openLabel: '进入操作指导', manualLink: true, opens: 2
+  });
+  assert.deepEqual(unifiedGuide, { guideHidden: false, previewHidden: true, step: 4, opens: 2 }, '标签往返不得重导航或丢步骤');
+  const unifiedGuideShot = await screenshot('unified-guide.png');
   assert.deepEqual(exceptions, []);
 
   console.log(JSON.stringify({
     initial, preview, guidePriority, moveMode, navBefore, navAfter, guideBefore,
     guideAfter, zOrder, savedPositions, restored, narrow, clampedOnResize,
-    reset, clampedMinimum, clampedMaximum, otherPrefs, exceptions,
-    screenshots: [previewShot, draggedGuideShot, draggedPreviewShot]
+    reset, clampedMinimum, clampedMaximum, otherPrefs, fixedNavigation, temporaryNavigation,
+    temporaryOnCard, restoredNavigation, fixedManualClick, beforeWorkspaceTabs, unifiedDetails, unifiedGuide, exceptions,
+    screenshots: [previewShot, draggedGuideShot, draggedPreviewShot, unifiedDetailsShot, unifiedGuideShot]
   }, null, 2));
-  console.log('PASS: 指导优先、预览关闭、三面板独立拖拽、键盘移动、位置恢复、A/B 保留、窄屏降级与重置均符合预期。');
+  console.log('PASS: 指导优先、固定说明、悬停临时覆盖与恢复、说明/指导标签无重导航切换、共享坐标、键盘移动、位置恢复、A/B 保留、窄屏降级与重置均符合预期。');
 } finally {
   socket.close();
   await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`).catch(() => {});

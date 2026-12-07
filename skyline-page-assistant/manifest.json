@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SKYLINE 真实页面助手",
-  "version": "0.14.0",
-  "description": "识别短信/语音设备并提供双布局可拖拽面板、IMEI/ETMS/EIMS 代操作、SIP 注册/多端口/点对点分支指导（中继、Phone Book、Ready 验收）和离线文档中心。",
+  "version": "0.15.0",
+  "description": "识别短信/语音设备并提供双布局可拖拽面板、固定功能说明与操作指导标签、IMEI/ETMS/EIMS 代操作、SIP 三模式指导和离线文档中心。",
   "permissions": ["storage"],
   "web_accessible_resources": [
     {
