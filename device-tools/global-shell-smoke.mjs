@@ -547,26 +547,6 @@ try {
       reminderCount: globalThis.__rebootReminders.length
     };
   })()`);
-  await evaluate(`${shadow}.querySelector('[data-sms-test-step="5"]').click()`);
-  await waitFor(`${rightPath} === '/goip_sms_stat_cn.html' && !${shadow}.getElementById('sms-test-workspace').hidden && ${shadow}.querySelectorAll('[data-sms-test-step]').length === 2`);
-  const smsStatsAttached = await evaluate(`({
-    path: ${rightPath},
-    current: ${shadow}.getElementById('sms-test-current').textContent,
-    steps: ${shadow}.querySelectorAll('[data-sms-test-step]').length
-  })`);
-  const smsStatsTargets = [];
-  for (const step of [1, 2]) {
-    await evaluate(`${shadow}.querySelector('[data-sms-test-step="${step}"]').click()`);
-    smsStatsTargets.push(await evaluate(`(() => {
-      const right = ${rightDocument};
-      const el = right.querySelector('.skyline-page-assistant-highlight');
-      return el?.id || el?.closest('tr')?.id || null;
-    })()`));
-  }
-  const smsStatsUnchanged = await evaluate(`(() => {
-    const right = ${rightDocument};
-    return { clearClicks: right.defaultView.__smsStatsClearClicks || 0, path: right.location.pathname };
-  })()`);
   await evaluate(`${shadow}.querySelector('#guide-panel [data-workspace-tab="details"]').click()`);
   const smsTestDetails = await evaluate(`({
     name: ${shadow}.getElementById('preview-name').textContent,
@@ -579,11 +559,24 @@ try {
     guideHidden: ${shadow}.getElementById('guide-panel').hidden,
     path: ${rightPath}
   })`);
+  await evaluate(`${shadow}.querySelector('[data-sms-test-step="5"]').click()`);
+  await waitFor(`${rightPath} === '/goip_sms_stat_cn.html' && ${shadow}.getElementById('result').textContent.includes('已打开短信统计页面')`);
+  const smsStatsSimple = await evaluate(`({
+    path: ${rightPath},
+    workspaceHidden: ${shadow}.getElementById('sms-test-workspace').hidden,
+    guideHidden: ${shadow}.getElementById('guide-panel').hidden,
+    previewHidden: ${shadow}.getElementById('module-preview').hidden,
+    result: ${shadow}.getElementById('result').textContent
+  })`);
+  const smsStatsUnchanged = await evaluate(`(() => {
+    const right = ${rightDocument};
+    return { clearClicks: right.defaultView.__smsStatsClearClicks || 0, path: right.location.pathname };
+  })()`);
   await evaluate(`${shadow}.getElementById('lang-en').click()`);
   const smsTestEnglish = await evaluate(`({
-    title: ${shadow}.getElementById('view-title').textContent,
-    step: ${shadow}.getElementById('sms-test-step-title').textContent,
-    badge: ${rightDocument}.querySelector('.skyline-page-assistant-step-badge')?.textContent || null
+    workspaceHidden: ${shadow}.getElementById('sms-test-workspace').hidden,
+    guideHidden: ${shadow}.getElementById('guide-panel').hidden,
+    previewHidden: ${shadow}.getElementById('module-preview').hidden
   })`);
   await evaluate(`${shadow}.getElementById('lang-zh').click()`);
   await evaluate(`document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentWindow.location.href = 'initial_config_cn.html'`);
@@ -1032,11 +1025,13 @@ try {
     sent: '2', failed: '23', reminderCount: 0
   }, '短信指导不得代发、清空计数、修改内容或生成重启提醒');
   assert.deepEqual(smsTestDetails, { name: '测试短信', previewHidden: false, guideHidden: true });
-  assert.deepEqual(smsStatsAttached, { path: '/goip_sms_stat_cn.html', current: '已识别真实短信统计表。时间范围、Total 和各端口数值请在真实页面核对，助手不读取这些值。', steps: 2 });
-  assert.deepEqual(smsStatsTargets, ['sms-stats-range-row', 'sms-stats-total-row']);
+  assert.deepEqual(smsStatsSimple, {
+    path: '/goip_sms_stat_cn.html', workspaceHidden: true, guideHidden: true, previewHidden: true,
+    result: '已打开短信统计页面。请选择时间范围，核对各端口发送成功、失败及成功率；ClearData 请手动操作。'
+  }, '统计页只保留真实表格和一句提示，不再展开第二套指导表单');
   assert.deepEqual(smsStatsUnchanged, { clearClicks: 0, path: '/goip_sms_stat_cn.html' }, '短信统计只能定位和核对，不得自动 ClearData');
-  assert.deepEqual(smsTestReturned, { step: '第 2 步，共 2 步', guideHidden: false, path: '/goip_sms_stat_cn.html' });
-  assert.deepEqual(smsTestEnglish, { title: 'Test SMS Guide', step: 'Verify port statistics', badge: 'Step 2 · Verify port statistics' });
+  assert.deepEqual(smsTestReturned, { step: '第 4 步，共 5 步', guideHidden: false, path: '/goip_sms_cn.html' });
+  assert.deepEqual(smsTestEnglish, { workspaceHidden: true, guideHidden: true, previewHidden: true }, '语言切换不得重新展开统计步骤面板');
   assert.equal(initial.viewportWidth, 1600);
   assert.ok(initial.panelRight <= initial.viewportWidth && initial.panelRight >= initial.viewportWidth - 40, '面板必须位于顶层视口右侧空白边缘');
   assert.deepEqual(imeiAttached, { path: '/goip_imei_cn.html', ports: 1, homeHidden: false }, '默认固定时进入指导仍保留左侧功能导航');
@@ -1124,7 +1119,7 @@ try {
   assert.deepEqual(autoGuideRestored, { wsVisible: true, imeiVisible: true, saved: true, rebootCardHidden: true, reminderCount: 0 }, '重新开启后被动进入功能页应恢复自动展开；仅打开页面不得重新生成已清除提醒');
   assert.equal(enBadge, 'Step 1 · Confirm "Specified IMEI prefix" mode', '切英文后页面步骤徽标应立即显示英文');
   assert.match(zhBadge, /^第 1 步 · 确认/, '切回中文后页面步骤徽标应立即恢复中文');
-  console.log(JSON.stringify({ initial, automaticVoice, fixedAfterNavigation, softwareFallback, unknownFallback, sipAttached, sipSharedTargets, sipP2pState, sipP2pTargets, sipPhoneBookGuide, sipP2pRebootGuide, sipPerPortState, sipPerPortTargets, sipRebootGuide, manualVoice, manualSms, restoredAuto, smsTestInitialForm, smsTestAttached, smsTestTargets, smsStatsAttached, smsStatsTargets, smsTestDetails, smsTestReturned, smsTestEnglish, imeiAttached, guarded, attemptedNavigation, imeiRebootCard, imeiRebootLater, imeiReminderCenter, etmsNavigation, etmsAttached, etmsHelpCollapsed, etmsHelpExpanded, etmsHelpEnglish, etmsHelpReclosed, etmsAsyncStatus, etmsEmptyPassword, etmsPreview, etmsResult, etmsReminderDedup, eimsNavigation, eimsAttached, eimsWrongType, eimsEmptyPassword, eimsPreview, eimsAwaitingReboot, eimsRebootGuide, eimsResult, rebootCenterZh, rebootCenterEn, rebootCleared, reboot, autoGuideOff, explicitOpen, autoGuideRestored, enBadge, zhBadge, screenshot: screenshotPath, voiceHelpScreenshot: voiceHelpScreenshotPath }, null, 2));
+  console.log(JSON.stringify({ initial, automaticVoice, fixedAfterNavigation, softwareFallback, unknownFallback, sipAttached, sipSharedTargets, sipP2pState, sipP2pTargets, sipPhoneBookGuide, sipP2pRebootGuide, sipPerPortState, sipPerPortTargets, sipRebootGuide, manualVoice, manualSms, restoredAuto, smsTestInitialForm, smsTestAttached, smsTestTargets, smsStatsSimple, smsTestDetails, smsTestReturned, smsTestEnglish, imeiAttached, guarded, attemptedNavigation, imeiRebootCard, imeiRebootLater, imeiReminderCenter, etmsNavigation, etmsAttached, etmsHelpCollapsed, etmsHelpExpanded, etmsHelpEnglish, etmsHelpReclosed, etmsAsyncStatus, etmsEmptyPassword, etmsPreview, etmsResult, etmsReminderDedup, eimsNavigation, eimsAttached, eimsWrongType, eimsEmptyPassword, eimsPreview, eimsAwaitingReboot, eimsRebootGuide, eimsResult, rebootCenterZh, rebootCenterEn, rebootCleared, reboot, autoGuideOff, explicitOpen, autoGuideRestored, enBadge, zhBadge, screenshot: screenshotPath, voiceHelpScreenshot: voiceHelpScreenshotPath }, null, 2));
   console.log('PASS: 设备识别与手动切换、测试短信首屏定位、短信统计核对与不代发、SIP 注册/多端口/点对点、Ready 与 Phone Book 仅定位指导、语音次数限制短句与手册规则共享说明、仅导航固定说明与说明/指导标签、ETMS/EIMS 真实表单直填注册指导/确认后代操作、EIMS 保存重启等待与回读、全局操作、预览保护、保存重启仅定位、提交后统一完成卡、全局待保存重启提醒中心、稍后处理、模块去重、双语、手动确认清除、自动弹出指导开关、页面徽标双语和表单说明按需展开均符合预期。');
 } finally {
   socket.close();

@@ -100,8 +100,8 @@ test('recognizes statistics only after real data rows load and locates range and
   const doc = { querySelector: (selector) => selector === '#SmsStatBox' ? box : null };
   const current = smsTest.readStatsCurrent(doc);
   assert.deepEqual(Object.keys(current), ['elements']);
-  assert.equal(smsTest.statsStepTarget(current, 1), rangeRow);
-  assert.equal(smsTest.statsStepTarget(current, 2), totalRow);
+  assert.equal(current.elements.rangeRow, rangeRow);
+  assert.equal(current.elements.totalRow, totalRow);
   assert.equal(smsTest.isSupportedStatsPage({ pathname: '/goip_sms_stat_en.html' }, doc), true);
   assert.equal(smsTest.isSupportedStatsPage({ pathname: '/goip_sms_stat_cn.html' }, doc), true);
   assert.equal(smsTest.isSupportedStatsPage({ pathname: '/goip_sms_en.html' }, doc), false);

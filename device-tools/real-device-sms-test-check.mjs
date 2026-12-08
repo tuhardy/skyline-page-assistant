@@ -179,7 +179,7 @@ try {
   assert.deepEqual(unchanged, { clicks: { send: 0, clear: 0 }, path: '/goip_sms_en.html' });
 
   await evaluate(`${shadow}.querySelector('[data-sms-test-step="5"]').click()`);
-  await waitFor(`${rightPath} === '/goip_sms_stat_en.html' && ${shadow}.querySelectorAll('[data-sms-test-step]').length === 2`, 'statistics guide');
+  await waitFor(`${rightPath} === '/goip_sms_stat_en.html' && ${shadow}.getElementById('result').textContent.includes('已打开短信统计页面')`, 'statistics page with a simple note');
   await evaluate(`(() => {
     const right = ${rightDocument};
     right.defaultView.__smsStatsClearClicks = 0;
@@ -187,46 +187,36 @@ try {
       button.addEventListener('click', () => { right.defaultView.__smsStatsClearClicks += 1; });
     });
   })()`);
-  const statsAttached = await evaluate(`({
+  const statsSimple = await evaluate(`({
     path: ${rightPath},
-    current: ${shadow}.getElementById('sms-test-current').textContent,
-    steps: ${shadow}.querySelectorAll('[data-sms-test-step]').length
+    workspaceHidden: ${shadow}.getElementById('sms-test-workspace').hidden,
+    guideHidden: ${shadow}.getElementById('guide-panel').hidden,
+    previewHidden: ${shadow}.getElementById('module-preview').hidden,
+    result: ${shadow}.getElementById('result').textContent
   })`);
-  const statsTargets = [];
-  for (const step of [1, 2]) {
-    await evaluate(`${shadow}.querySelector('[data-sms-test-step="${step}"]').click()`);
-    statsTargets.push(await evaluate(`(() => {
-      const right = ${rightDocument};
-      const el = right.querySelector('.skyline-page-assistant-highlight');
-      return {
-        containsRange: Boolean(el && (el.matches('#ID_SmsStatisticsBox_Select') || el.querySelector('#ID_SmsStatisticsBox_Select'))),
-        inStatsTable: Boolean(el && (el.matches('#ID_TabSmsStat') || el.closest('#ID_TabSmsStat'))),
-        badge: right.querySelector('.skyline-page-assistant-step-badge')?.textContent || null
-      };
-    })()`));
-  }
   const statsUnchanged = await evaluate(`({
     clearClicks: ${rightDocument}.defaultView.__smsStatsClearClicks || 0,
     path: ${rightPath}
   })`);
-  assert.deepEqual(statsAttached, { path: '/goip_sms_stat_en.html', current: 'The real SMS statistics table is recognized. Check the range, Total and per-port values on the device page; the assistant never reads those values.', steps: 2 });
-  assert.equal(statsTargets[0].containsRange, true);
-  assert.equal(statsTargets[1].inStatsTable, true);
+  assert.deepEqual(statsSimple, {
+    path: '/goip_sms_stat_en.html', workspaceHidden: true, guideHidden: true, previewHidden: true,
+    result: '已打开短信统计页面。请选择时间范围，核对各端口发送成功、失败及成功率；ClearData 请手动操作。'
+  }, 'statistics must show only the real table and a simple note');
   assert.deepEqual(statsUnchanged, { clearClicks: 0, path: '/goip_sms_stat_en.html' });
 
   const english = await evaluate(`(() => ({
     title: ${shadow}.getElementById('view-title').textContent,
-    step: ${shadow}.getElementById('sms-test-step-title').textContent,
+    workspaceHidden: ${shadow}.getElementById('sms-test-workspace').hidden,
+    guideHidden: ${shadow}.getElementById('guide-panel').hidden,
+    previewHidden: ${shadow}.getElementById('module-preview').hidden,
     badge: ${rightDocument}.querySelector('.skyline-page-assistant-step-badge')?.textContent || null
   }))()`);
-  assert.equal(english.title, 'Test SMS Guide');
-  assert.equal(english.step, 'Verify port statistics');
-  assert.equal(english.badge, 'Step 2 · Verify port statistics');
+  assert.deepEqual(english, { title: 'Modules', workspaceHidden: true, guideHidden: true, previewHidden: true, badge: null });
   await sleep(500);
   const screenshot = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
   await writeFile(new URL('./real-device-sms-test-check.png', import.meta.url), Buffer.from(screenshot.data, 'base64'));
-  console.log(JSON.stringify({ initialForm, attached, targets, unchanged, statsAttached, statsTargets, statsUnchanged, english, events, screenshot: 'device-tools/real-device-sms-test-check.png' }, null, 2));
-  console.log('PASS: initial SMS form is visible, statistics range and Total are located, and Send/Clear/ClearData remain untouched.');
+  console.log(JSON.stringify({ initialForm, attached, targets, unchanged, statsSimple, statsUnchanged, english, events, screenshot: 'device-tools/real-device-sms-test-check.png' }, null, 2));
+  console.log('PASS: initial SMS form is visible and statistics opens with only a simple note; Send/Clear/ClearData remain untouched.');
 } catch (error) {
   let context = null;
   try {

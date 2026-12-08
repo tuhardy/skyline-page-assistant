@@ -81,13 +81,6 @@
     };
   }
 
-  function statsStepTarget(current, step) {
-    if (!current) return null;
-    if (step === 1) return current.elements.rangeRow;
-    if (step === 2) return current.elements.totalRow || current.elements.table;
-    return null;
-  }
-
   function isSupportedStatsPage(locationLike, doc) {
     return /^\/goip_sms_stat_(?:en|cn)\.html$/.test(locationLike && locationLike.pathname)
       && Boolean(readStatsCurrent(doc));
@@ -104,7 +97,6 @@
     isSupportedStatsPage,
     readCurrent,
     readStatsCurrent,
-    statsStepTarget,
     stepAction,
     stepTarget
   };

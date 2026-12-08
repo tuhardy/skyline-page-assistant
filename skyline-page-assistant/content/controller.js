@@ -86,9 +86,6 @@
     '核对成功/失败计数': 'Verify success and failure counts',
     '测试短信': 'Test SMS',
     '打开短信统计': 'Open SMS Statistics',
-    '选择统计范围': 'Choose statistics range',
-    '核对端口统计': 'Verify port statistics',
-    '短信统计': 'SMS Statistics',
     'SIP 注册': 'SIP Registration',
     '点击 Save and Reboot；进入后仍需单独确认': 'Click Save and Reboot; a separate confirmation is still required',
     '打开IMEI 修改': 'Open IMEI Change',
@@ -883,20 +880,6 @@
     highlight(smsTest.stepTarget(current, step), step, labels[step] || '测试短信', scroll);
   }
 
-  function readSmsStatsPage() {
-    const current = smsTest.readStatsCurrent(pageDocument);
-    if (!current) throw new Error('真实短信统计表尚未加载完成。');
-    panel.setSmsStatsPage(current);
-    return current;
-  }
-
-  function highlightSmsStatsStep(step, scroll = true) {
-    const current = smsTest.readStatsCurrent(pageDocument);
-    panel.setSmsTestStep(step);
-    const labels = { 1: '选择统计范围', 2: '核对端口统计' };
-    highlight(smsTest.statsStepTarget(current, step), step, labels[step] || '短信统计', scroll);
-  }
-
   function scheduleEimsVerification(targetDocument, delay) {
     if (eimsVerificationTimer) clearTimeout(eimsVerificationTimer);
     const sequence = ++eimsVerificationSequence;
@@ -1131,13 +1114,6 @@
         return;
       }
       highlightSmsTestStep(step);
-    },
-    onSmsStatsStep(step) {
-      if (!pageDocument || !activeModule || activeModule.id !== 'sms-test') {
-        openSmsStatistics();
-        return;
-      }
-      highlightSmsStatsStep(step);
     },
     onTargetChange() {
       panel.setStep(2);
@@ -1559,11 +1535,11 @@
     etmsSubmitting = false;
     eimsSubmitting = false;
     panel.setBusy(false);
-    installAssistantStyles(pageDocument);
-    readSmsStatsPage();
-    panel.setResult('info', '已识别真实短信统计表。请选择统计范围并核对 Total 和各端口结果；助手不读取具体计数，也不会点击 ClearData。');
+    if (!smsTest.readStatsCurrent(pageDocument)) throw new Error('真实短信统计表尚未加载完成。');
+    // 统计页只需要直接查看真实表格：保留功能导航与一句提示，不再展开第二套步骤表单。
+    panel.showModules('sms-test', moduleRegistry.getModule('sms-test'));
+    panel.setResult('info', '已打开短信统计页面。请选择时间范围，核对各端口发送成功、失败及成功率；ClearData 请手动操作。');
     panel.toggle(true);
-    if (panel.isWorkspaceVisible()) highlightSmsStatsStep(1);
   }
 
   function detachPage() {

@@ -366,13 +366,6 @@
       smsTestNoForm: '当前：未读取到真实 Send SMS 区块',
       currentSmsTest: '已识别真实 Send SMS 区块。端口、号码、内容和发送计数均请在真实页面核对，助手不读取这些值。',
       smsTestValue: '仅指导 · 不代发',
-      smsStatsSteps: [
-        ['选择统计范围', '按最近一小时、最近两小时、今天或累计查看；可用 ShowCur/显示当前 或 ShowAll/显示所有，以真实统计返回为准。'],
-        ['核对端口统计', '查看 Total 和各端口的接收、发送成功/失败、未发送、正在发送及成功率，并与收件端实际接收比对。ClearData 只清统计，助手不代点。']
-      ],
-      smsStatsTabLabels: ['范围', '统计'],
-      smsStatsNoForm: '当前：未读取到真实短信统计表',
-      currentSmsStats: '已识别真实短信统计表。时间范围、Total 和各端口数值请在真实页面核对，助手不读取这些值。',
       regValue: (type, status) => `${type} · 状态 ${status}`,
       statusEmpty: '空',
       typeUnknown: (type) => `未知 (${type})`,
@@ -653,13 +646,6 @@
       smsTestNoForm: 'Current: the real Send SMS section was not found',
       currentSmsTest: 'The real Send SMS section is recognized. Check ports, recipients, content and result counts on the device page; the assistant never reads those values.',
       smsTestValue: 'Guide only · Never auto-send',
-      smsStatsSteps: [
-        ['Choose statistics range', 'View the last hour, last two hours, today or total. Use ShowCur/ShowAll and the real returned statistics to check current or complete results.'],
-        ['Verify port statistics', 'Review Total and per-port received, sent success/failure, unsent, sending and success rate against actual recipients. ClearData only clears statistics and is never automated.']
-      ],
-      smsStatsTabLabels: ['Range', 'Statistics'],
-      smsStatsNoForm: 'Current: the real SMS statistics table was not found',
-      currentSmsStats: 'The real SMS statistics table is recognized. Check the range, Total and per-port values on the device page; the assistant never reads those values.',
       regValue: (type, status) => `${type} · Status ${status}`,
       statusEmpty: 'empty',
       typeUnknown: (type) => `Unknown (${type})`,
@@ -728,7 +714,6 @@
       this.smsTestActive = false;
       this.smsTestStep = 1;
       this.smsTestCurrent = null;
-      this.smsTestKind = 'send';
       this.viewName = 'home';
       this.pageModule = null;
       this.lastProfile = null;
@@ -3123,18 +3108,10 @@
     }
 
     currentSmsTestSteps() {
-      return this.smsTestKind === 'stats' ? this.T().smsStatsSteps : this.T().smsTestSteps;
+      return this.T().smsTestSteps;
     }
 
     setSmsTestPage(current) {
-      this.smsTestKind = 'send';
-      this.smsTestCurrent = current || null;
-      this.showSmsTest();
-      this.updateSmsTestCurrent();
-    }
-
-    setSmsStatsPage(current) {
-      this.smsTestKind = 'stats';
       this.smsTestCurrent = current || null;
       this.showSmsTest();
       this.updateSmsTestCurrent();
@@ -3142,15 +3119,7 @@
 
     updateSmsTestCurrent() {
       const T = this.T();
-      if (this._smsTestRenderedKind !== this.smsTestKind) {
-        this._smsTestRenderedKind = this.smsTestKind;
-        this.smsTestStep = 1;
-        this.renderSmsTestStepTabs();
-      }
-      const text = this.smsTestCurrent
-        ? (this.smsTestKind === 'stats' ? T.currentSmsStats : T.currentSmsTest)
-        : (this.smsTestKind === 'stats' ? T.smsStatsNoForm : T.smsTestNoForm);
-      writeText(this.shadow.getElementById('sms-test-current'), text);
+      writeText(this.shadow.getElementById('sms-test-current'), this.smsTestCurrent ? T.currentSmsTest : T.smsTestNoForm);
       writeText(this.shadow.getElementById('sms-test-current-value'), T.smsTestValue);
       this.setSmsTestStep(this.smsTestStep);
     }
@@ -3158,17 +3127,15 @@
     renderSmsTestStepTabs() {
       const T = this.T();
       const container = this.shadow.getElementById('sms-test-steps');
-      const stats = this.smsTestKind === 'stats';
       const steps = this.currentSmsTestSteps();
-      const labels = stats ? T.smsStatsTabLabels : T.smsTestTabLabels;
       container.replaceChildren();
       steps.forEach((_, index) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'step-tab';
         button.dataset.smsTestStep = String(index + 1);
-        button.textContent = `${index + 1} ${labels[index]}`;
-        button.addEventListener('click', () => this.emit(stats ? 'onSmsStatsStep' : 'onSmsTestStep', index + 1));
+        button.textContent = `${index + 1} ${T.smsTestTabLabels[index]}`;
+        button.addEventListener('click', () => this.emit('onSmsTestStep', index + 1));
         container.appendChild(button);
       });
     }
