@@ -28,6 +28,13 @@
       pages: ['eims_settings_en.html', 'eims_settings_cn.html']
     },
     {
+      id: 'sms-test',
+      name: '测试短信',
+      capability: 'guide',
+      family: 'sms',
+      pages: ['goip_sms_en.html', 'goip_sms_cn.html']
+    },
+    {
       id: 'sms-control',
       name: 'SMS 控制',
       capability: 'navigation',

@@ -40,7 +40,7 @@
     panel.openFromUi('docs-center');
     assert('文档中心工作区可见', !$('docs-workspace').hidden && !panel.wsElement.hidden);
     const docked = panel.canDockNavigation();
-    assert('导航保留与视口一致且其他工作区隐藏', $('module-home').hidden === !docked && $('navigation-panel').hidden === !docked && $('imei-workspace').hidden && $('etms-workspace').hidden && $('eims-workspace').hidden && $('sip-workspace').hidden);
+    assert('导航保留与视口一致且其他工作区隐藏', $('module-home').hidden === !docked && $('navigation-panel').hidden === !docked && $('imei-workspace').hidden && $('etms-workspace').hidden && $('eims-workspace').hidden && $('sip-workspace').hidden && $('sms-test-workspace').hidden);
     assert('标题为文档中心', $('view-title').textContent === '设备文档中心');
 
     // 3. 库视图：voice 设备显示 8 篇（etms-api-en 属 sms 被过滤），unknown 显示 9 篇
@@ -134,9 +134,11 @@
     panel.showEtms();
     assert('被动 showEtms 不打断文档视图', !$('docs-workspace').hidden && $('etms-workspace').hidden);
     panel.showEims();
-    assert('被动 showEims 不打断文档视图', !$('docs-workspace').hidden && $('eims-workspace').hidden && $('sip-workspace').hidden);
+    assert('被动 showEims 不打断文档视图', !$('docs-workspace').hidden && $('eims-workspace').hidden && $('sip-workspace').hidden && $('sms-test-workspace').hidden);
     panel.showSip();
-    assert('被动 showSip 不打断文档视图', !$('docs-workspace').hidden && $('sip-workspace').hidden);
+    assert('被动 showSip 不打断文档视图', !$('docs-workspace').hidden && $('sip-workspace').hidden && $('sms-test-workspace').hidden);
+    panel.showSmsTest();
+    assert('被动 showSmsTest 不打断文档视图', !$('docs-workspace').hidden && $('sms-test-workspace').hidden);
 
     // 12. 主动离开：leaveDocs 后视图正常切换
     panel.leaveDocs();

@@ -49,6 +49,13 @@
       path: { zh: '短信设置 → EIMS 设置', en: 'SMS Settings → EIMS Settings' },
       desc: { zh: 'EIMS 注册：提交后须保存重启才显示状态。', en: 'EIMS registration: status appears only after save & reboot.' }
     },
+    'sms-test': {
+      group: 'sms',
+      label: { zh: '测试', en: 'Test' },
+      name: { zh: '测试短信', en: 'Test SMS' },
+      path: { zh: '短信设置 → 短信设置', en: 'SMS Settings → SMS Settings' },
+      desc: { zh: '选择端口、填写收件人和内容，人工发送并核对计数；不代发。', en: 'Select ports, enter recipients/content, send manually and verify counts; never auto-send.' }
+    },
     'sms-control': {
       group: 'sms',
       label: { zh: 'SMS', en: 'SMS' },
@@ -131,6 +138,8 @@
       subtitleEimsFrame: 'EIMS 注册 · 功能页模式',
       subtitleSipMain: 'SIP 注册 · 顶层页面模式',
       subtitleSipFrame: 'SIP 注册 · 功能页模式',
+      subtitleSmsTestMain: '测试短信 · 顶层页面模式',
+      subtitleSmsTestFrame: '测试短信 · 功能页模式',
       fabAria: '打开助手功能扇形',
       fabClose: '收起',
       minimizeTitle: '收起为圆形',
@@ -140,6 +149,7 @@
       liveEtms: '已连接 ETMS 页面',
       liveEims: '已连接 EIMS 页面',
       liveSip: '已连接 SIP 页面',
+      liveSmsTest: '已连接短信发送页面',
       selectModule: '请选择功能',
       navOnlySuffix: ' · 仅导航',
       typeLabel: '设备类型',
@@ -268,6 +278,14 @@
         1: ['模式', '账号', '服务器', '中继', '提交', '重启', 'Ready'],
         2: ['模式', '线路/群组', '服务器', '提交', '重启', 'Ready']
       },
+      smsTestSteps: [
+        ['选择测试端口', '至少选择一个状态正常的 SIM 端口；All 为全选，多选会扩大真实发送范围，建议先用一个端口测试。'],
+        ['填写收件人', '号码不带 + 号，多个收件人用英文分号隔开，并按真实页面提示控制总长度。'],
+        ['填写短信内容', '按真实页面提示填写内容，注意中英文编码与长短信差异；先确认这是一次小范围测试。'],
+        ['人工确认发送', '核对端口、号码和内容后，由你点击真实 Send。实际发送可能产生运营商费用，助手只定位、不代发。'],
+        ['核对发送结果', '核对成功/失败计数并与收件端实际接收比对；计数不等同于对方已阅读，Clear 只清空统计，助手不代点。']
+      ],
+      smsTestTabLabels: ['端口', '收件人', '内容', '发送', '结果'],
       modeLabels: { 0: '指定 IMEI 前缀', 1: '自定义范围', 3: '从 ESPS 服务器获取', 4: '从 ETMS 服务器获取' },
       modeUnknown: (mode) => `未知模式 (${mode})`,
       stepCount: (step, total) => `第 ${step} 步，共 ${total} 步`,
@@ -343,6 +361,11 @@
         ? `当前协议模式：${mode}。点对点不显示 Ready，请按步骤检查网络并通过实际呼叫验证。`
         : `当前协议模式：${mode}。请按步骤在真实表单操作；目标端口 Ready 才确认注册成功。`,
       sipValue: (mode) => `${mode} · 仅指导`,
+      smsTestFormTitle: '测试短信（仅指导，不代发）',
+      smsTestNotice: '请直接在设备真实 Send SMS 区块选择端口、填写号码和内容。发送会使用真实 SIM 并可能产生运营商费用；助手只定位控件，不读取端口选择、号码、内容或发送计数，不点击 Send/Clear，也不生成保存重启提醒。',
+      smsTestNoForm: '当前：未读取到真实 Send SMS 区块',
+      currentSmsTest: '已识别真实 Send SMS 区块。端口、号码、内容和发送计数均请在真实页面核对，助手不读取这些值。',
+      smsTestValue: '仅指导 · 不代发',
       regValue: (type, status) => `${type} · 状态 ${status}`,
       statusEmpty: '空',
       typeUnknown: (type) => `未知 (${type})`,
@@ -395,6 +418,8 @@
       subtitleEimsFrame: 'EIMS registration · frame page',
       subtitleSipMain: 'SIP registration · top page',
       subtitleSipFrame: 'SIP registration · frame page',
+      subtitleSmsTestMain: 'Test SMS · top page',
+      subtitleSmsTestFrame: 'Test SMS · frame page',
       fabAria: 'Open the assistant fan',
       fabClose: 'Close',
       minimizeTitle: 'Collapse to the circle',
@@ -404,6 +429,7 @@
       liveEtms: 'Connected to the ETMS page',
       liveEims: 'Connected to the EIMS page',
       liveSip: 'Connected to the SIP page',
+      liveSmsTest: 'Connected to Send SMS',
       selectModule: 'Select a module',
       navOnlySuffix: ' · Navigate only',
       typeLabel: 'Device type',
@@ -532,6 +558,14 @@
         1: ['Mode', 'Account', 'Server', 'Relay', 'Submit', 'Reboot', 'Ready'],
         2: ['Mode', 'Line/Group', 'Server', 'Submit', 'Reboot', 'Ready']
       },
+      smsTestSteps: [
+        ['Select test ports', 'Select at least one healthy SIM port. All selects every port and expands real sending scope; start with one port for testing.'],
+        ['Enter recipients', 'Enter numbers without a leading + and separate multiple recipients with English semicolons, respecting the page length limit.'],
+        ['Enter SMS content', 'Fill content according to the real page hints, allowing for encoding and long-SMS differences. Confirm this is a small-scope test.'],
+        ['Confirm and send manually', 'Review ports, recipients and content, then click the real Send yourself. Real sending may incur carrier charges; the assistant only locates and never auto-sends.'],
+        ['Verify results', 'Check success/failure counts against actual recipient devices. Counts do not mean messages were read; Clear only resets statistics and is never automated.']
+      ],
+      smsTestTabLabels: ['Ports', 'Recipients', 'Content', 'Send', 'Results'],
       modeLabels: { 0: 'Specified IMEI prefix', 1: 'Custom range', 3: 'Fetch from ESPS server', 4: 'Fetch from ETMS server' },
       modeUnknown: (mode) => `Unknown mode (${mode})`,
       stepCount: (step, total) => `Step ${step} of ${total}`,
@@ -607,6 +641,11 @@
         ? `Current protocol mode: ${mode}. Point-to-Point shows no Ready; check the network and verify with real calls.`
         : `Current protocol mode: ${mode}. Follow the real-form steps; only Ready on every target port confirms registration.`,
       sipValue: (mode) => `${mode} · Guide only`,
+      smsTestFormTitle: 'Test SMS (Guide Only, Never Auto-send)',
+      smsTestNotice: 'Use the real Send SMS section to select ports and enter recipients/content. Sending uses real SIMs and may incur carrier charges. The assistant only locates controls; it never reads port selections, recipients, content or result counts, never clicks Send/Clear, and creates no save/reboot reminder.',
+      smsTestNoForm: 'Current: the real Send SMS section was not found',
+      currentSmsTest: 'The real Send SMS section is recognized. Check ports, recipients, content and result counts on the device page; the assistant never reads those values.',
+      smsTestValue: 'Guide only · Never auto-send',
       regValue: (type, status) => `${type} · Status ${status}`,
       statusEmpty: 'empty',
       typeUnknown: (type) => `Unknown (${type})`,
@@ -672,6 +711,9 @@
       this.sipActive = false;
       this.sipStep = 1;
       this.sipCurrent = null;
+      this.smsTestActive = false;
+      this.smsTestStep = 1;
+      this.smsTestCurrent = null;
       this.viewName = 'home';
       this.pageModule = null;
       this.lastProfile = null;
@@ -772,7 +814,7 @@
           .page-state { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; padding: 3px 8px; border: 1px solid #d5e0ee; background: #fff; font-size: 11.5px; }
           .live { flex: none; color: #14663b; font-weight: 600; }
           .live::before { content: "●"; margin-right: 4px; }
-          #module-page-value, #mode-value, #etms-current-value, #eims-current-value, #sip-current-value { overflow: hidden; color: #536176; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+          #module-page-value, #mode-value, #etms-current-value, #eims-current-value, #sip-current-value, #sms-test-current-value { overflow: hidden; color: #536176; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
           .d-search { margin-bottom: 6px; }
           .d-search input { width: 100%; height: 24px; padding: 0 8px; border: 1px solid #7491b5; background: #fff; font-size: 12px; }
           .d-search input:focus { outline: 1px solid #2b579a; }
@@ -1139,6 +1181,21 @@
               <div class="notice" data-i18n="sipNotice"></div>
             </details>
             </section>
+            <section class="workspace" id="sms-test-workspace" hidden>
+            <button class="link-button back-button" id="sms-test-back-modules" type="button" data-i18n="backModules">← 功能列表</button>
+            <div class="page-state"><span class="live" data-i18n="liveSmsTest">已连接短信发送页面</span><span id="sms-test-current-value" data-i18n="smsTestValue">仅指导 · 不代发</span></div>
+            <nav class="steps" id="sms-test-steps" aria-label="测试短信步骤"></nav>
+            <section class="guide">
+              <span id="sms-test-step-count"></span><h2 id="sms-test-step-title"></h2><p id="sms-test-step-description"></p>
+              <div class="guide-actions"><button class="link-button" id="sms-test-locate" type="button" data-i18n="locate">定位本步</button><button class="link-button" id="sms-test-next-step" type="button">下一步 →</button></div>
+            </section>
+            <h3 class="form-title" data-i18n="smsTestFormTitle">测试短信（仅指导，不代发）</h3>
+            <div class="current" id="sms-test-current" data-i18n="smsTestNoForm">当前：未读取到真实 Send SMS 区块</div>
+            <details class="form-help" id="sms-test-help">
+              <summary data-i18n="helpSummary">填写说明与隐私</summary>
+              <div class="notice" data-i18n="smsTestNotice"></div>
+            </details>
+            </section>
             <section class="workspace" id="docs-workspace" hidden>
             <button class="link-button back-button" id="docs-back-modules" type="button" data-i18n="backModules">← 功能列表</button>
             <div class="d-search"><input id="docs-search" type="search" data-i18n-ph="docsSearchPh" placeholder="搜索手册全文…"></div>
@@ -1218,6 +1275,7 @@
       this.etmsExecuteButton = this.shadow.getElementById('etms-execute-button');
       this.eimsWorkspace = this.shadow.getElementById('eims-workspace');
       this.sipWorkspace = this.shadow.getElementById('sip-workspace');
+      this.smsTestWorkspace = this.shadow.getElementById('sms-test-workspace');
       this.docsWorkspace = this.shadow.getElementById('docs-workspace');
       this.docsSearch = this.shadow.getElementById('docs-search');
       this.docsContent = this.shadow.getElementById('docs-content');
@@ -1318,6 +1376,9 @@
       this.shadow.getElementById('sip-back-modules').addEventListener('click', () => this.emit('onBackModules'));
       this.shadow.getElementById('sip-locate').addEventListener('click', () => this.emit('onSipStep', this.sipStep));
       this.shadow.getElementById('sip-next-step').addEventListener('click', () => this.emit('onSipStep', Math.min(this.currentSipSteps().length, this.sipStep + 1)));
+      this.shadow.getElementById('sms-test-back-modules').addEventListener('click', () => this.emit('onBackModules'));
+      this.shadow.getElementById('sms-test-locate').addEventListener('click', () => this.emit('onSmsTestStep', this.smsTestStep));
+      this.shadow.getElementById('sms-test-next-step').addEventListener('click', () => this.emit('onSmsTestStep', Math.min(this.T().smsTestSteps.length, this.smsTestStep + 1)));
       this.profilePreference.addEventListener('change', () => this.emit('onProfileChange', this.profilePreference.value));
       this.autoGuideToggle.addEventListener('change', () => this.setAutoGuidePref(this.autoGuideToggle.checked));
       this.moduleList.addEventListener('click', (event) => {
@@ -1504,7 +1565,7 @@
     }
 
     isGuidedView(id) {
-      return ['imei', 'etms-registration', 'eims-settings', 'sip-registration'].includes(id);
+      return ['imei', 'etms-registration', 'eims-settings', 'sip-registration', 'sms-test'].includes(id);
     }
 
     openPreviewTarget() {
@@ -1930,6 +1991,8 @@
       this.setEimsStep(this.eimsStep);
       this.renderSipStepTabs();
       this.setSipStep(this.sipStep);
+      this.renderSmsTestStepTabs();
+      this.setSmsTestStep(this.smsTestStep);
       if (this.controls.length) {
         this.renderModeValue();
         this.updateCurrentValue();
@@ -1938,6 +2001,7 @@
       if (this.etmsActive) this.updateEtmsCurrent();
       if (this.eimsActive) this.updateEimsCurrent();
       if (this.sipActive) this.updateSipCurrent();
+      if (this.smsTestActive) this.updateSmsTestCurrent();
       if (this.plan) {
         if (this.plan.kind === 'batch') this.fillBatchPreview(this.plan);
         else this.fillSinglePreview(this.plan);
@@ -1962,7 +2026,7 @@
 
     renderSubtitle() {
       const T = this.T();
-      const workspaceNames = { imei: 'Imei', 'etms-registration': 'Etms', 'eims-settings': 'Eims', 'sip-registration': 'Sip' };
+      const workspaceNames = { imei: 'Imei', 'etms-registration': 'Etms', 'eims-settings': 'Eims', 'sip-registration': 'Sip', 'sms-test': 'SmsTest' };
       const key = this.viewName === 'home'
         ? 'subtitleHome'
         : this.viewName === DOC_CENTER_ID
@@ -2434,6 +2498,7 @@
       this.etmsActive = false;
       this.eimsActive = false;
       this.sipActive = false;
+      this.smsTestActive = false;
       // 被动同步（syncPage / syncProfile / detachPage）只更新状态，不打断文档阅读。
       if (this.viewName === DOC_CENTER_ID) {
         this.refreshModuleRows();
@@ -2458,6 +2523,7 @@
       this.etmsWorkspace.hidden = true;
       this.eimsWorkspace.hidden = true;
       this.sipWorkspace.hidden = true;
+      this.smsTestWorkspace.hidden = true;
       this.docsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
@@ -2497,6 +2563,7 @@
       this.etmsActive = false;
       this.eimsActive = false;
       this.sipActive = false;
+      this.smsTestActive = false;
       // 被动页面附加不抢占文档视图；数据更新（setPage 等）照常进行。
       if (this.viewName === DOC_CENTER_ID) {
         this.renderRebootReminders();
@@ -2507,6 +2574,7 @@
       this.etmsWorkspace.hidden = true;
       this.eimsWorkspace.hidden = true;
       this.sipWorkspace.hidden = true;
+      this.smsTestWorkspace.hidden = true;
       this.docsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
@@ -2518,6 +2586,7 @@
       this.etmsActive = true;
       this.eimsActive = false;
       this.sipActive = false;
+      this.smsTestActive = false;
       if (this.viewName === DOC_CENTER_ID) {
         this.renderRebootReminders();
         return;
@@ -2527,6 +2596,7 @@
       this.etmsWorkspace.hidden = false;
       this.eimsWorkspace.hidden = true;
       this.sipWorkspace.hidden = true;
+      this.smsTestWorkspace.hidden = true;
       this.docsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
@@ -2538,6 +2608,7 @@
       this.etmsActive = false;
       this.eimsActive = true;
       this.sipActive = false;
+      this.smsTestActive = false;
       if (this.viewName === DOC_CENTER_ID) {
         this.renderRebootReminders();
         return;
@@ -2547,6 +2618,7 @@
       this.etmsWorkspace.hidden = true;
       this.eimsWorkspace.hidden = false;
       this.sipWorkspace.hidden = true;
+      this.smsTestWorkspace.hidden = true;
       this.docsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
@@ -2558,6 +2630,7 @@
       this.etmsActive = false;
       this.eimsActive = false;
       this.sipActive = true;
+      this.smsTestActive = false;
       if (this.viewName === DOC_CENTER_ID) {
         this.renderRebootReminders();
         return;
@@ -2567,6 +2640,29 @@
       this.etmsWorkspace.hidden = true;
       this.eimsWorkspace.hidden = true;
       this.sipWorkspace.hidden = false;
+      this.smsTestWorkspace.hidden = true;
+      this.docsWorkspace.hidden = true;
+      this.renderViewTitle();
+      this.renderSubtitle();
+      this.renderRebootReminders();
+      this.autoShowWorkspace();
+    }
+
+    showSmsTest() {
+      this.etmsActive = false;
+      this.eimsActive = false;
+      this.sipActive = false;
+      this.smsTestActive = true;
+      if (this.viewName === DOC_CENTER_ID) {
+        this.renderRebootReminders();
+        return;
+      }
+      this.beginGuideView('sms-test');
+      this.imeiWorkspace.hidden = true;
+      this.etmsWorkspace.hidden = true;
+      this.eimsWorkspace.hidden = true;
+      this.sipWorkspace.hidden = true;
+      this.smsTestWorkspace.hidden = false;
       this.docsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
@@ -2580,12 +2676,14 @@
       this.etmsActive = false;
       this.eimsActive = false;
       this.sipActive = false;
+      this.smsTestActive = false;
       this.beginGuideView(DOC_CENTER_ID);
       this.guideVisible = true;
       this.imeiWorkspace.hidden = true;
       this.etmsWorkspace.hidden = true;
       this.eimsWorkspace.hidden = true;
       this.sipWorkspace.hidden = true;
+      this.smsTestWorkspace.hidden = true;
       this.docsWorkspace.hidden = false;
       this.renderViewTitle();
       this.renderSubtitle();
@@ -3005,6 +3103,48 @@
       this.shadow.getElementById('sip-next-step').disabled = this.sipStep === steps.length;
       this.shadow.querySelectorAll('[data-sip-step]').forEach((button) => {
         if (Number(button.dataset.sipStep) === this.sipStep) button.setAttribute('aria-current', 'step');
+        else button.removeAttribute('aria-current');
+      });
+    }
+
+    setSmsTestPage(current) {
+      this.smsTestCurrent = current || null;
+      this.showSmsTest();
+      this.updateSmsTestCurrent();
+    }
+
+    updateSmsTestCurrent() {
+      const T = this.T();
+      writeText(this.shadow.getElementById('sms-test-current'), this.smsTestCurrent ? T.currentSmsTest : T.smsTestNoForm);
+      writeText(this.shadow.getElementById('sms-test-current-value'), T.smsTestValue);
+    }
+
+    renderSmsTestStepTabs() {
+      const T = this.T();
+      const container = this.shadow.getElementById('sms-test-steps');
+      container.replaceChildren();
+      T.smsTestSteps.forEach((_, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'step-tab';
+        button.dataset.smsTestStep = String(index + 1);
+        button.textContent = `${index + 1} ${T.smsTestTabLabels[index]}`;
+        button.addEventListener('click', () => this.emit('onSmsTestStep', index + 1));
+        container.appendChild(button);
+      });
+    }
+
+    setSmsTestStep(step) {
+      const T = this.T();
+      this.smsTestStep = Math.max(1, Math.min(T.smsTestSteps.length, Number(step) || 1));
+      const content = T.smsTestSteps[this.smsTestStep - 1];
+      writeText(this.shadow.getElementById('sms-test-step-count'), T.stepCount(this.smsTestStep, T.smsTestSteps.length));
+      writeText(this.shadow.getElementById('sms-test-step-title'), content[0]);
+      writeText(this.shadow.getElementById('sms-test-step-description'), content[1]);
+      writeText(this.shadow.getElementById('sms-test-next-step'), this.smsTestStep === T.smsTestSteps.length ? T.lastStep : T.nextStep);
+      this.shadow.getElementById('sms-test-next-step').disabled = this.smsTestStep === T.smsTestSteps.length;
+      this.shadow.querySelectorAll('[data-sms-test-step]').forEach((button) => {
+        if (Number(button.dataset.smsTestStep) === this.smsTestStep) button.setAttribute('aria-current', 'step');
         else button.removeAttribute('aria-current');
       });
     }

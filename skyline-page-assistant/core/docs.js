@@ -57,6 +57,23 @@
       ],
       ref: { docId: 'user-manual-en', section: 'EIMS Settings' }
     },
+    'sms-test': {
+      zh: [
+        '测试先选一张状态正常的 SIM 端口；All 为全选，多选端口会扩大实际发送范围。',
+        '收件人号码不带 + 号，多个号码用英文分号隔开，并按页面提示控制总长度。',
+        '短信内容按真实页面提示填写，注意中英文编码与长短信差异。',
+        '发送会使用真实 SIM 并可能产生运营商费用；助手只定位发送按钮，不读取号码或内容，也不代发。',
+        '发送后核对成功/失败计数并与收件端实际接收比对；计数不等同于对方已阅读，Clear 只清空统计。'
+      ],
+      en: [
+        'Start with one healthy SIM port; All selects every port, and multiple ports expand the real sending scope.',
+        'Enter recipients without a leading + and separate multiple numbers with English semicolons, respecting the page length limit.',
+        'Enter content according to the real page hints, allowing for encoding and long-SMS differences.',
+        'Sending uses real SIMs and may incur carrier charges; the assistant only locates Send, never reads recipients/content or auto-sends.',
+        'Check success/failure counts and compare with actual recipient devices; counts do not mean the message was read, and Clear only resets statistics.'
+      ],
+      ref: { docId: 'voice-manual-cn', section: '短信设置' }
+    },
     'sms-control': {
       zh: [
         '按每张 SIM 卡限制短信发送数量：累计 / 单日 / 单月最大条数。',

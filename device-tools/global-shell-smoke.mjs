@@ -7,7 +7,7 @@ const project = 'C:\\Users\\EDY\\Desktop\\sk基本操作\\skyline-page-assistant
 let topModelText = 'MP 664 eSIM V8.5';
 let softwareVersion = '';
 const menuPages = [
-  'goip_imei', 'user_management', 'eims_settings', 'goip_sms_ctl', 'protocol_config', 'phone_book', 'call_dur_ctl',
+  'goip_imei', 'user_management', 'eims_settings', 'goip_sms', 'goip_sms_ctl', 'protocol_config', 'phone_book', 'call_dur_ctl',
   'goip_calls_ctl', 'goip_talks_ctl', 'call_ctrl_setting', 'save_reboot'
 ];
 const sections = ['Settings', 'SMS', 'System'].map((name) => `
@@ -79,6 +79,15 @@ const sipPage = `<!doctype html><html><head><meta charset="utf-8"></head><body>
 <tr class="lastTr"><td>copy</td></tr>
 </tbody></table><div class="infoBoxBodyBtns"><input id="sip-account-submit" type="submit" value="确定" onclick="window.__sipAccountSubmits=(window.__sipAccountSubmits||0)+1;return false;"></div>
 </div></div></form></body></html>`;
+const smsTestPage = `<!doctype html><html><head><meta charset="utf-8"></head><body>
+<div class="infoBox" id="GoipSendSmsBox"><form name="form3"><div class="infoBoxBody" id="ID_GoipSendSmsBox_Body">
+<table><tbody>
+<tr id="sms-test-port-row"><td>请选择端口</td><td><input type="checkbox" checked></td></tr>
+<tr id="sms-test-recipient-row"><td>收件人列表</td><td><textarea id="goip_sms_dst" name="goip_sms_dst">recipient-must-not-leak</textarea></td></tr>
+<tr id="sms-test-content-row"><td>发送的短信内容</td><td><textarea id="goip_sms_send" name="goip_sms_send">content-must-not-leak</textarea></td><td><input id="ID_BtnSend" type="submit" value="发送" onclick="window.__smsTestSendClicks=(window.__smsTestSendClicks||0)+1;return false;"></td></tr>
+<tr id="sms-test-success-row"><td>发送成功的短信数</td><td><input name="goip_sms_sent" value="2"><input type="submit" value="清空" onclick="window.__smsTestClearClicks=(window.__smsTestClearClicks||0)+1;return false;"></td></tr>
+<tr id="sms-test-failure-row"><td>发送失败的短信数</td><td><input name="goip_sms_sendfail" value="23"></td></tr>
+</tbody></table></div></form></div></body></html>`;
 const pages = {
   '/main_cn.html': '<!doctype html><html><head><meta charset="utf-8"><style>html,body,iframe{margin:0;width:100%;height:100%;border:0}</style></head><body><iframe src="mainindex_cn.html"></iframe></body></html>',
   '/mainindex_cn.html': `<!doctype html><html><frameset cols="*,1050,*"><frame name="top" src="main_top_cn.html"><frameset rows="96,*"><frame src="about:blank"><frameset cols="190,*"><frame name="left" src="main_left_cn.html"><frame name="right" src="initial_config_cn.html"></frameset></frameset><frame src="about:blank"></frameset></html>`,
@@ -92,6 +101,7 @@ menuPages.filter((page) => page !== 'goip_imei').forEach((page) => {
 pages['/user_management_cn.html'] = etmsPage;
 pages['/eims_settings_cn.html'] = eimsPage;
 pages['/protocol_config_cn.html'] = sipPage;
+pages['/goip_sms_cn.html'] = smsTestPage;
 
 const server = http.createServer((request, response) => {
   if (request.url === '/main_top_cn.html') {
@@ -154,6 +164,7 @@ async function waitFor(expression, attempts = 80) {
 const shadow = `document.querySelector('#skyline-page-assistant-host').shadowRoot`;
 const rightPath = `document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentWindow.location.pathname`;
 const rightBody = `document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument.body`;
+const rightDocument = `document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument`;
 
 try {
   await call('Page.enable');
@@ -164,6 +175,7 @@ try {
   await evaluate(await readFile(`${project}\\core\\etms.js`, 'utf8'));
   await evaluate(await readFile(`${project}\\core\\eims.js`, 'utf8'));
   await evaluate(await readFile(`${project}\\core\\sip.js`, 'utf8'));
+  await evaluate(await readFile(`${project}\\core\\sms-test.js`, 'utf8'));
   await evaluate(await readFile(`${project}\\core\\modules.js`, 'utf8'));
   await evaluate(await readFile(`${project}\\core\\device-profile.js`, 'utf8'));
   await evaluate(await readFile(`${project}\\core\\docs-data.js`, 'utf8'));
@@ -212,7 +224,7 @@ try {
     document.querySelectorAll('#skyline-page-assistant-host').forEach((host) => host.remove());
   `);
   await evaluate(await readFile(`${project}\\content\\controller.js`, 'utf8'));
-  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 6 && ${shadow}.getElementById('profile-status').textContent === '自动：短信设备（MP）'`);
+  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 7 && ${shadow}.getElementById('profile-status').textContent === '自动：短信设备（MP）'`);
   const initial = await evaluate(`(() => ({
     hosts: document.querySelectorAll('#skyline-page-assistant-host').length,
     homeVisible: !${shadow}.getElementById('module-home').hidden,
@@ -235,10 +247,10 @@ try {
       if (['eims_settings_cn.html', 'goip_sms_ctl_cn.html'].includes(link.getAttribute('href'))) link.closest('li').classList.add('MenuOff');
     });
   })()`);
-  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 11 && ${shadow}.getElementById('profile-status').textContent === '自动：语音设备（GoIP）'`);
+  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 12 && ${shadow}.getElementById('profile-status').textContent === '自动：语音设备（GoIP）'`);
   const automaticVoice = await evaluate(`(() => ({
     modules: ${shadow}.querySelectorAll('[data-module-id]').length,
-    smsEntries: ${shadow}.querySelectorAll('[data-module-id="etms-registration"], [data-module-id="eims-settings"], [data-module-id="sms-control"]').length,
+    smsEntries: ${shadow}.querySelectorAll('[data-module-id="etms-registration"], [data-module-id="eims-settings"], [data-module-id="sms-test"], [data-module-id="sms-control"]').length,
     voiceEntries: ${shadow}.querySelectorAll('[data-module-id="sip-registration"], [data-module-id="call-duration"], [data-module-id="call-count"], [data-module-id="talk-numbers"], [data-module-id="call-control"]').length,
     voiceNames: Array.from(${shadow}.querySelectorAll('[data-module-id="sip-registration"], [data-module-id="call-duration"], [data-module-id="call-count"], [data-module-id="talk-numbers"], [data-module-id="call-control"]'), (row) => row.querySelector('strong').textContent),
     status: ${shadow}.getElementById('profile-status').textContent
@@ -441,7 +453,7 @@ try {
     const top = document.querySelector('iframe').contentDocument.querySelector('frame[name="top"]').contentDocument;
     top.querySelector('.top_info_link').textContent = 'TOP 192.168.90.242';
   })()`);
-  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 11 && ${shadow}.getElementById('profile-status').textContent === '自动：语音设备（516）'`);
+  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 12 && ${shadow}.getElementById('profile-status').textContent === '自动：语音设备（516）'`);
   const softwareFallback = await evaluate(`(() => ({
     modules: ${shadow}.querySelectorAll('[data-module-id]').length,
     status: ${shadow}.getElementById('profile-status').textContent
@@ -452,7 +464,7 @@ try {
     select.value = 'voice';
     select.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
-  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 11 && globalThis.__profilePreference === 'voice'`);
+  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 12 && globalThis.__profilePreference === 'voice'`);
   const manualVoice = await evaluate(`(() => ({
     modules: ${shadow}.querySelectorAll('[data-module-id]').length,
     status: ${shadow}.getElementById('profile-status').textContent,
@@ -464,7 +476,7 @@ try {
     select.value = 'sms';
     select.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
-  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 6 && globalThis.__profilePreference === 'sms'`);
+  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 7 && globalThis.__profilePreference === 'sms'`);
   const manualSms = await evaluate(`(() => ({
     modules: ${shadow}.querySelectorAll('[data-module-id]').length,
     status: ${shadow}.getElementById('profile-status').textContent,
@@ -480,12 +492,65 @@ try {
     select.value = 'auto';
     select.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
-  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 6 && ${shadow}.getElementById('profile-status').textContent === '自动：短信设备（MP）' && globalThis.__profilePreference === 'auto'`);
+  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 7 && ${shadow}.getElementById('profile-status').textContent === '自动：短信设备（MP）' && globalThis.__profilePreference === 'auto'`);
   const restoredAuto = await evaluate(`(() => ({
     modules: ${shadow}.querySelectorAll('[data-module-id]').length,
     status: ${shadow}.getElementById('profile-status').textContent,
     saved: globalThis.__profilePreference
   }))()`);
+
+  // 测试短信：5 步只读定位；说明/指导切换不重导航，Send/Clear 均不得被调用。
+  await evaluate(`${shadow}.querySelector('[data-module-id="sms-test"] .d-open').click()`);
+  await waitFor(`${rightPath} === '/goip_sms_cn.html' && !${shadow}.getElementById('sms-test-workspace').hidden`);
+  const smsTestAttached = await evaluate(`({
+    title: ${shadow}.getElementById('view-title').textContent,
+    current: ${shadow}.getElementById('sms-test-current').textContent,
+    steps: ${shadow}.querySelectorAll('[data-sms-test-step]').length,
+    hasOwnInputs: Boolean(${shadow}.querySelector('#sms-test-workspace input, #sms-test-workspace select, #sms-test-workspace textarea')),
+    panelText: ${shadow}.getElementById('sms-test-workspace').textContent
+  })`);
+  const smsTestTargets = [];
+  for (const step of [1, 2, 3, 4, 5]) {
+    await evaluate(`${shadow}.querySelector('[data-sms-test-step="${step}"]').click()`);
+    smsTestTargets.push(await evaluate(`(() => {
+      const right = document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument;
+      const el = right.querySelector('.skyline-page-assistant-highlight');
+      return el?.id || el?.closest('tr')?.id || null;
+    })()`));
+  }
+  const smsTestUnchanged = await evaluate(`(() => {
+    const right = document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument;
+    return {
+      sendClicks: right.defaultView.__smsTestSendClicks || 0,
+      clearClicks: right.defaultView.__smsTestClearClicks || 0,
+      recipient: right.getElementById('goip_sms_dst').value,
+      content: right.getElementById('goip_sms_send').value,
+      sent: right.querySelector('[name="goip_sms_sent"]').value,
+      failed: right.querySelector('[name="goip_sms_sendfail"]').value,
+      reminderCount: globalThis.__rebootReminders.length
+    };
+  })()`);
+  await evaluate(`${shadow}.querySelector('#guide-panel [data-workspace-tab="details"]').click()`);
+  const smsTestDetails = await evaluate(`({
+    name: ${shadow}.getElementById('preview-name').textContent,
+    previewHidden: ${shadow}.getElementById('module-preview').hidden,
+    guideHidden: ${shadow}.getElementById('guide-panel').hidden
+  })`);
+  await evaluate(`${shadow}.getElementById('preview-open').click()`);
+  const smsTestReturned = await evaluate(`({
+    step: ${shadow}.getElementById('sms-test-step-count').textContent,
+    guideHidden: ${shadow}.getElementById('guide-panel').hidden,
+    path: ${rightPath}
+  })`);
+  await evaluate(`${shadow}.getElementById('lang-en').click()`);
+  const smsTestEnglish = await evaluate(`({
+    title: ${shadow}.getElementById('view-title').textContent,
+    step: ${shadow}.getElementById('sms-test-step-title').textContent,
+    badge: ${rightDocument}.querySelector('.skyline-page-assistant-step-badge')?.textContent || null
+  })`);
+  await evaluate(`${shadow}.getElementById('lang-zh').click()`);
+  await evaluate(`document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentWindow.location.href = 'initial_config_cn.html'`);
+  await waitFor(`${rightPath} === '/initial_config_cn.html'`);
 
   softwareVersion = '';
   await evaluate(`(() => {
@@ -499,7 +564,7 @@ try {
     select.value = 'auto';
     select.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
-  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 11 && ${shadow}.getElementById('profile-status').textContent === '自动：未识别' && globalThis.__profilePreference === 'auto'`);
+  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 12 && ${shadow}.getElementById('profile-status').textContent === '自动：未识别' && globalThis.__profilePreference === 'auto'`);
   const unknownFallback = await evaluate(`(() => ({
     ids: Array.from(${shadow}.querySelectorAll('[data-module-id]'), (button) => button.dataset.moduleId),
     status: ${shadow}.getElementById('profile-status').textContent
@@ -511,7 +576,7 @@ try {
     const left = document.querySelector('iframe').contentDocument.querySelector('frame[name="left"]').contentDocument;
     left.querySelectorAll('a[target="right"]').forEach((link) => link.closest('li').classList.remove('MenuOff'));
   })()`);
-  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 6 && ${shadow}.getElementById('profile-status').textContent === '自动：短信设备（MP）'`);
+  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 7 && ${shadow}.getElementById('profile-status').textContent === '自动：短信设备（MP）'`);
 
   await evaluate(`${shadow}.querySelector('[data-module-id="imei"]').click()`);
   await waitFor(`${rightPath} === '/goip_imei_cn.html' && !${shadow}.getElementById('imei-workspace').hidden`);
@@ -829,10 +894,10 @@ try {
   assert.equal(initial.hosts, 1);
   assert.equal(initial.homeVisible, true);
   assert.equal(initial.imeiHidden, true);
-  assert.equal(initial.modules, 6);
+  assert.equal(initial.modules, 7);
   assert.equal(initial.profile, '自动：短信设备（MP）', '右上角 MP 型号应优先识别为短信设备');
   assert.equal(initial.preference, 'auto');
-  assert.deepEqual(automaticVoice, { modules: 11, smsEntries: 3, voiceEntries: 5, voiceNames: ['SIP 注册', '呼叫时长限制', '呼叫次数限制', '通话次数限制', '呼叫流量限制'], status: '自动：语音设备（GoIP）' });
+  assert.deepEqual(automaticVoice, { modules: 12, smsEntries: 4, voiceEntries: 5, voiceNames: ['SIP 注册', '呼叫时长限制', '呼叫次数限制', '通话次数限制', '呼叫流量限制'], status: '自动：语音设备（GoIP）' });
   assert.deepEqual(voiceHelpCollapsed, {
     callHeight: 34,
     talkHeight: 34,
@@ -908,15 +973,29 @@ try {
   assert.match(sipRebootGuide.result, /目标端口均为 Ready/);
   assert.equal(sipRebootGuide.saveRebootClicks, 0, 'SIP 保存重启只能定位菜单，不能点击真实链接');
   assert.equal(sipRebootGuide.path, '/protocol_config_cn.html');
-  assert.deepEqual(softwareFallback, { modules: 11, status: '自动：语音设备（516）' });
+  assert.deepEqual(softwareFallback, { modules: 12, status: '自动：语音设备（516）' });
   assert.deepEqual(unknownFallback, {
     // 功能表按设备真实菜单位置分组（移动/短信/语音/系统设置），DOM 顺序为分组后的顺序
-    ids: ['imei', 'eims-settings', 'sms-control', 'sip-registration', 'call-duration', 'call-count', 'talk-numbers', 'call-control', 'etms-registration', 'save-reboot', 'docs-center'],
+    ids: ['imei', 'eims-settings', 'sms-test', 'sms-control', 'sip-registration', 'call-duration', 'call-count', 'talk-numbers', 'call-control', 'etms-registration', 'save-reboot', 'docs-center'],
     status: '自动：未识别'
   });
-  assert.deepEqual(manualVoice, { modules: 11, status: '手动：语音设备', saved: 'voice' });
-  assert.deepEqual(manualSms, { modules: 6, status: '手动：短信设备', saved: 'sms' });
-  assert.deepEqual(restoredAuto, { modules: 6, status: '自动：短信设备（MP）', saved: 'auto' });
+  assert.deepEqual(manualVoice, { modules: 12, status: '手动：语音设备', saved: 'voice' });
+  assert.deepEqual(manualSms, { modules: 7, status: '手动：短信设备', saved: 'sms' });
+  assert.deepEqual(restoredAuto, { modules: 7, status: '自动：短信设备（MP）', saved: 'auto' });
+  assert.equal(smsTestAttached.title, '测试短信指导');
+  assert.match(smsTestAttached.current, /不读取这些值/);
+  assert.equal(smsTestAttached.steps, 5);
+  assert.equal(smsTestAttached.hasOwnInputs, false, '短信指导不得生成自己的号码或内容输入框');
+  assert.doesNotMatch(smsTestAttached.panelText, /recipient-must-not-leak|content-must-not-leak/);
+  assert.deepEqual(smsTestTargets, ['sms-test-port-row', 'sms-test-recipient-row', 'sms-test-content-row', 'ID_BtnSend', 'sms-test-success-row']);
+  assert.deepEqual(smsTestUnchanged, {
+    sendClicks: 0, clearClicks: 0,
+    recipient: 'recipient-must-not-leak', content: 'content-must-not-leak',
+    sent: '2', failed: '23', reminderCount: 0
+  }, '短信指导不得代发、清空计数、修改内容或生成重启提醒');
+  assert.deepEqual(smsTestDetails, { name: '测试短信', previewHidden: false, guideHidden: true });
+  assert.deepEqual(smsTestReturned, { step: '第 5 步，共 5 步', guideHidden: false, path: '/goip_sms_cn.html' });
+  assert.deepEqual(smsTestEnglish, { title: 'Test SMS Guide', step: 'Verify results', badge: 'Step 5 · Verify success and failure counts' });
   assert.equal(initial.viewportWidth, 1600);
   assert.ok(initial.panelRight <= initial.viewportWidth && initial.panelRight >= initial.viewportWidth - 40, '面板必须位于顶层视口右侧空白边缘');
   assert.deepEqual(imeiAttached, { path: '/goip_imei_cn.html', ports: 1, homeHidden: false }, '默认固定时进入指导仍保留左侧功能导航');
@@ -1004,8 +1083,8 @@ try {
   assert.deepEqual(autoGuideRestored, { wsVisible: true, imeiVisible: true, saved: true, rebootCardHidden: true, reminderCount: 0 }, '重新开启后被动进入功能页应恢复自动展开；仅打开页面不得重新生成已清除提醒');
   assert.equal(enBadge, 'Step 1 · Confirm "Specified IMEI prefix" mode', '切英文后页面步骤徽标应立即显示英文');
   assert.match(zhBadge, /^第 1 步 · 确认/, '切回中文后页面步骤徽标应立即恢复中文');
-  console.log(JSON.stringify({ initial, automaticVoice, fixedAfterNavigation, softwareFallback, unknownFallback, sipAttached, sipSharedTargets, sipP2pState, sipP2pTargets, sipPhoneBookGuide, sipP2pRebootGuide, sipPerPortState, sipPerPortTargets, sipRebootGuide, manualVoice, manualSms, restoredAuto, imeiAttached, guarded, attemptedNavigation, imeiRebootCard, imeiRebootLater, imeiReminderCenter, etmsNavigation, etmsAttached, etmsHelpCollapsed, etmsHelpExpanded, etmsHelpEnglish, etmsHelpReclosed, etmsAsyncStatus, etmsEmptyPassword, etmsPreview, etmsResult, etmsReminderDedup, eimsNavigation, eimsAttached, eimsWrongType, eimsEmptyPassword, eimsPreview, eimsAwaitingReboot, eimsRebootGuide, eimsResult, rebootCenterZh, rebootCenterEn, rebootCleared, reboot, autoGuideOff, explicitOpen, autoGuideRestored, enBadge, zhBadge, screenshot: screenshotPath, voiceHelpScreenshot: voiceHelpScreenshotPath }, null, 2));
-  console.log('PASS: 设备识别与手动切换、SIP 注册/多端口/点对点、Ready 与 Phone Book 仅定位指导、语音次数限制短句与手册规则共享说明、仅导航固定说明与说明/指导标签、ETMS/EIMS 真实表单直填注册指导/确认后代操作、EIMS 保存重启等待与回读、全局操作、预览保护、保存重启仅定位、提交后统一完成卡、全局待保存重启提醒中心、稍后处理、模块去重、双语、手动确认清除、自动弹出指导开关、页面徽标双语和表单说明按需展开均符合预期。');
+  console.log(JSON.stringify({ initial, automaticVoice, fixedAfterNavigation, softwareFallback, unknownFallback, sipAttached, sipSharedTargets, sipP2pState, sipP2pTargets, sipPhoneBookGuide, sipP2pRebootGuide, sipPerPortState, sipPerPortTargets, sipRebootGuide, manualVoice, manualSms, restoredAuto, smsTestAttached, smsTestTargets, smsTestDetails, smsTestReturned, smsTestEnglish, imeiAttached, guarded, attemptedNavigation, imeiRebootCard, imeiRebootLater, imeiReminderCenter, etmsNavigation, etmsAttached, etmsHelpCollapsed, etmsHelpExpanded, etmsHelpEnglish, etmsHelpReclosed, etmsAsyncStatus, etmsEmptyPassword, etmsPreview, etmsResult, etmsReminderDedup, eimsNavigation, eimsAttached, eimsWrongType, eimsEmptyPassword, eimsPreview, eimsAwaitingReboot, eimsRebootGuide, eimsResult, rebootCenterZh, rebootCenterEn, rebootCleared, reboot, autoGuideOff, explicitOpen, autoGuideRestored, enBadge, zhBadge, screenshot: screenshotPath, voiceHelpScreenshot: voiceHelpScreenshotPath }, null, 2));
+  console.log('PASS: 设备识别与手动切换、测试短信仅定位不代发、SIP 注册/多端口/点对点、Ready 与 Phone Book 仅定位指导、语音次数限制短句与手册规则共享说明、仅导航固定说明与说明/指导标签、ETMS/EIMS 真实表单直填注册指导/确认后代操作、EIMS 保存重启等待与回读、全局操作、预览保护、保存重启仅定位、提交后统一完成卡、全局待保存重启提醒中心、稍后处理、模块去重、双语、手动确认清除、自动弹出指导开关、页面徽标双语和表单说明按需展开均符合预期。');
 } finally {
   socket.close();
   await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`);

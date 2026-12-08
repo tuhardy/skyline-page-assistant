@@ -7,9 +7,10 @@
   const etms = globalThis.SkylineEtms;
   const eims = globalThis.SkylineEims;
   const sip = globalThis.SkylineSip;
+  const smsTest = globalThis.SkylineSmsTest;
   const isMainPage = /^\/main_(?:en|cn)\.html$/.test(location.pathname);
   const isDirectImeiPage = /^\/goip_imei_(?:en|cn)\.html$/.test(location.pathname);
-  if (!imei || !moduleRegistry || !etms || !eims || !sip || (isMainPage && !deviceProfile) || (!isMainPage && !isDirectImeiPage) || window !== window.top) return;
+  if (!imei || !moduleRegistry || !etms || !eims || !sip || !smsTest || (isMainPage && !deviceProfile) || (!isMainPage && !isDirectImeiPage) || window !== window.top) return;
 
   const STORAGE_KEY = 'skyline.imei.pending';
   const ETMS_STORAGE_KEY = 'skyline.etms.pending';
@@ -78,12 +79,19 @@
     '填写每端口 SIP 服务器': 'Fill the SIP server for each port',
     '核对全部端口后手动点击账号表 Submit': 'Review every port, then manually click SIP Accounts Submit',
     '逐端口核对 Ready': 'Check Ready on every port',
+    '选择测试端口': 'Select test ports',
+    '填写收件人': 'Enter recipients',
+    '填写短信内容': 'Enter SMS content',
+    '人工点击真实 Send': 'Manually click the real Send',
+    '核对成功/失败计数': 'Verify success and failure counts',
+    '测试短信': 'Test SMS',
     'SIP 注册': 'SIP Registration',
     '点击 Save and Reboot；进入后仍需单独确认': 'Click Save and Reboot; a separate confirmation is still required',
     '打开IMEI 修改': 'Open IMEI Change',
     '打开ETMS 注册': 'Open ETMS Registration',
     '打开EIMS 注册': 'Open EIMS Registration',
     '打开SIP 注册': 'Open SIP Registration',
+    '打开测试短信': 'Open Test SMS',
     '打开SMS 控制': 'Open SMS Control',
     '打开呼叫时长限制': 'Open Call Duration Limit',
     '打开呼叫次数限制': 'Open Call Num Control',
@@ -823,6 +831,27 @@
     }
   }
 
+  function readSmsTestPage() {
+    const current = smsTest.readCurrent(pageDocument);
+    if (!current) throw new Error('未找到真实 Send SMS 区块或端口控件。');
+    panel.setSmsTestPage(current);
+    return current;
+  }
+
+  function highlightSmsTestStep(step, scroll = true) {
+    const current = smsTest.readCurrent(pageDocument);
+    panel.setSmsTestStep(step);
+    const labels = {
+      1: '选择测试端口',
+      2: '填写收件人',
+      3: '填写短信内容',
+      4: '人工点击真实 Send',
+      5: '核对成功/失败计数'
+    };
+    // 只定位真实控件，绝不读取号码/内容，也绝不调用 Send.click()。
+    highlight(smsTest.stepTarget(current, step), step, labels[step] || '测试短信', scroll);
+  }
+
   function scheduleEimsVerification(targetDocument, delay) {
     if (eimsVerificationTimer) clearTimeout(eimsVerificationTimer);
     const sequence = ++eimsVerificationSequence;
@@ -1050,6 +1079,13 @@
         return;
       }
       highlightSipStep(step);
+    },
+    onSmsTestStep(step) {
+      if (!pageDocument || !activeModule || activeModule.id !== 'sms-test') {
+        openModule('sms-test');
+        return;
+      }
+      highlightSmsTestStep(step);
     },
     onTargetChange() {
       panel.setStep(2);
@@ -1444,6 +1480,23 @@
     if (panel.isWorkspaceVisible()) highlightSipStep(1, false);
   }
 
+  function attachSmsTestPage(targetDocument, targetWindow) {
+    clearHighlight();
+    pageDocument = targetDocument;
+    pageWindow = targetWindow;
+    controls = [];
+    activeModule = moduleRegistry.getModule('sms-test');
+    submitting = false;
+    etmsSubmitting = false;
+    eimsSubmitting = false;
+    panel.setBusy(false);
+    installAssistantStyles(pageDocument);
+    readSmsTestPage();
+    panel.setResult('info', '已识别真实 Send SMS 区块。请按步骤选择端口、填写并人工发送；助手不读取号码或内容，也不会代发。');
+    panel.toggle(true);
+    if (panel.isWorkspaceVisible()) highlightSmsTestStep(1, false);
+  }
+
   function detachPage() {
     const discardedPreview = Boolean((panel.plan && !panel.plan.attempted) || (panel.etmsPlan && !panel.etmsPlan.attempted) || (panel.eimsPlan && !panel.eimsPlan.attempted));
     clearHighlight();
@@ -1491,14 +1544,16 @@
       const isEtms = !isImei && etms.isSupportedPage(targetWindow.location, targetDocument);
       const isEims = !isImei && !isEtms && eims.isSupportedPage(targetWindow.location, targetDocument);
       const isSip = !isImei && !isEtms && !isEims && sip.isSupportedPage(targetWindow.location, targetDocument);
-      const nextModuleId = isImei ? 'imei' : (isEtms ? 'etms-registration' : (isEims ? 'eims-settings' : (isSip ? 'sip-registration' : null)));
+      const isSmsTest = !isImei && !isEtms && !isEims && !isSip && smsTest.isSupportedPage(targetWindow.location, targetDocument);
+      const nextModuleId = isImei ? 'imei' : (isEtms ? 'etms-registration' : (isEims ? 'eims-settings' : (isSip ? 'sip-registration' : (isSmsTest ? 'sms-test' : null))));
       if (nextModuleId) {
         if (pageDocument !== targetDocument) {
           if (pageDocument && activeModule && activeModule.id !== nextModuleId) detachPage();
           if (isImei) attachPage(targetDocument, targetWindow);
           else if (isEtms) attachEtmsPage(targetDocument, targetWindow);
           else if (isEims) attachEimsPage(targetDocument, targetWindow);
-          else attachSipPage(targetDocument, targetWindow);
+          else if (isSip) attachSipPage(targetDocument, targetWindow);
+          else attachSmsTestPage(targetDocument, targetWindow);
         } else if (isEtms) {
           refreshEtmsStatus();
         } else if (isEims) {

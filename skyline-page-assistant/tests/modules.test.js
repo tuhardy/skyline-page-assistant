@@ -8,6 +8,9 @@ test('registers unique bundled modules with only IMEI, ETMS and EIMS allowed to 
   assert.equal(new Set(list.flatMap((module) => module.pages)).size, list.length * 2);
   assert.deepEqual(list.filter((module) => module.capability === 'operation').map((module) => module.id), ['imei', 'etms-registration', 'eims-settings']);
   assert.equal(modules.getModule('save-reboot').capability, 'guide');
+  assert.equal(modules.getModule('sms-test').capability, 'guide');
+  assert.equal(modules.getModule('sms-test').family, 'sms');
+  assert.deepEqual(modules.getModule('sms-test').pages, ['goip_sms_en.html', 'goip_sms_cn.html']);
   assert.equal(modules.getModule('sip-registration').capability, 'guide');
   assert.equal(modules.getModule('sip-registration').family, 'voice');
   assert.deepEqual(modules.getModule('sip-registration').pages, ['protocol_config_en.html', 'protocol_config_cn.html']);
@@ -29,6 +32,7 @@ test('matches only exact real functional-page filenames', () => {
   assert.equal(modules.matchLocation({ pathname: '/nested/eims_settings_en.html' }).id, 'eims-settings');
   assert.equal(modules.matchLocation({ pathname: '/protocol_config_cn.html' }).id, 'sip-registration');
   assert.equal(modules.matchLocation({ pathname: '/goip_sip_cn.html' }), null);
+  assert.equal(modules.matchLocation({ pathname: '/goip_sms_cn.html' }).id, 'sms-test');
   assert.equal(modules.matchLocation({ pathname: '/goip_sms_ctl_cn.html' }).id, 'sms-control');
   assert.equal(modules.matchLocation({ pathname: '/goip_imei_cn.html?x=1' }), null);
   assert.equal(modules.matchLocation({ pathname: '/fake_goip_imei_cn.html' }), null);
@@ -40,15 +44,18 @@ test('finds real Chinese and English right-frame menu links without translated t
   const imei = link('goip_imei_cn.html', '任意翻译');
   const eims = link('eims_settings_cn.html', 'EIMS');
   const sip = link('protocol_config_cn.html', '任意 SIP 翻译');
+  const smsTest = link('goip_sms_cn.html', '任意短信翻译');
   const selectors = new Map([
     ['a[target="right"][href="goip_imei_cn.html"]', [imei]],
     ['a[target="right"][href="eims_settings_cn.html"]', [eims]],
-    ['a[target="right"][href="protocol_config_cn.html"]', [sip]]
+    ['a[target="right"][href="protocol_config_cn.html"]', [sip]],
+    ['a[target="right"][href="goip_sms_cn.html"]', [smsTest]]
   ]);
   const doc = { querySelectorAll: (selector) => selectors.get(selector) || [] };
   assert.equal(modules.findMenuLink(doc, 'imei'), imei);
   assert.equal(modules.findMenuLink(doc, modules.getModule('eims-settings')), eims);
   assert.equal(modules.findMenuLink(doc, 'sip-registration'), sip);
+  assert.equal(modules.findMenuLink(doc, 'sms-test'), smsTest);
   assert.equal(modules.findMenuLink(doc, 'sms-control'), null);
   assert.equal(modules.findMenuLink(null, 'imei'), null);
 });
