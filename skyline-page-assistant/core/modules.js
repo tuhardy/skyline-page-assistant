@@ -32,7 +32,7 @@
       name: '测试短信',
       capability: 'guide',
       family: 'sms',
-      pages: ['goip_sms_en.html', 'goip_sms_cn.html']
+      pages: ['goip_sms_en.html', 'goip_sms_cn.html', 'goip_sms_stat_en.html', 'goip_sms_stat_cn.html']
     },
     {
       id: 'sms-control',

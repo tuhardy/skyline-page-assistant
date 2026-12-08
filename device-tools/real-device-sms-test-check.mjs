@@ -88,6 +88,7 @@ async function waitFor(expression, description, attempts = 300) {
 }
 const shadow = `document.querySelector('#skyline-page-assistant-host').shadowRoot`;
 const rightDocument = `document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument`;
+const rightPath = `${rightDocument}.location.pathname`;
 
 try {
   await call('Page.enable');
@@ -110,6 +111,20 @@ try {
       && ${shadow}.querySelectorAll('[data-sms-test-step]').length === 5;
   })()`, 'production SMS guide');
 
+  await waitFor(`(() => {
+    const right = ${rightDocument};
+    const row = right.querySelector('#GoipSendSmsBox input[type="checkbox"]')?.closest('tr');
+    if (!row) return false;
+    const rect = row.getBoundingClientRect();
+    return right.defaultView.scrollY > 0 && rect.top < right.defaultView.innerHeight && rect.bottom > 0;
+  })()`, 'initial form scrolled into view');
+  const initialForm = await evaluate(`(() => {
+    const right = ${rightDocument};
+    const row = right.querySelector('#GoipSendSmsBox input[type="checkbox"]').closest('tr');
+    const rect = row.getBoundingClientRect();
+    return { scrollY: right.defaultView.scrollY, visible: rect.top < right.defaultView.innerHeight && rect.bottom > 0 };
+  })()`);
+
   const attached = await evaluate(`(() => {
     const right = ${rightDocument};
     right.defaultView.__smsGuideClicks = { send: 0, clear: 0 };
@@ -127,7 +142,7 @@ try {
     };
   })()`);
   const targets = [];
-  for (const step of [1, 2, 3, 4, 5]) {
+  for (const step of [1, 2, 3, 4]) {
     await evaluate(`${shadow}.querySelector('[data-sms-test-step="${step}"]').click()`);
     targets.push(await evaluate(`(() => {
       const right = ${rightDocument};
@@ -160,8 +175,44 @@ try {
   assert.equal(targets[3].id, 'ID_BtnSend');
   assert.equal(targets[3].type, 'submit');
   assert.equal(targets[3].boxId, 'GoipSendSmsBox');
-  assert.equal(targets[4].containsSuccess, true);
+  assert.ok(initialForm.scrollY > 0 && initialForm.visible, 'first entry must scroll the real form into view');
   assert.deepEqual(unchanged, { clicks: { send: 0, clear: 0 }, path: '/goip_sms_en.html' });
+
+  await evaluate(`${shadow}.querySelector('[data-sms-test-step="5"]').click()`);
+  await waitFor(`${rightPath} === '/goip_sms_stat_en.html' && ${shadow}.querySelectorAll('[data-sms-test-step]').length === 2`, 'statistics guide');
+  await evaluate(`(() => {
+    const right = ${rightDocument};
+    right.defaultView.__smsStatsClearClicks = 0;
+    right.querySelectorAll('input[name="goip_sms_stat_clr"]').forEach((button) => {
+      button.addEventListener('click', () => { right.defaultView.__smsStatsClearClicks += 1; });
+    });
+  })()`);
+  const statsAttached = await evaluate(`({
+    path: ${rightPath},
+    current: ${shadow}.getElementById('sms-test-current').textContent,
+    steps: ${shadow}.querySelectorAll('[data-sms-test-step]').length
+  })`);
+  const statsTargets = [];
+  for (const step of [1, 2]) {
+    await evaluate(`${shadow}.querySelector('[data-sms-test-step="${step}"]').click()`);
+    statsTargets.push(await evaluate(`(() => {
+      const right = ${rightDocument};
+      const el = right.querySelector('.skyline-page-assistant-highlight');
+      return {
+        containsRange: Boolean(el && (el.matches('#ID_SmsStatisticsBox_Select') || el.querySelector('#ID_SmsStatisticsBox_Select'))),
+        inStatsTable: Boolean(el && (el.matches('#ID_TabSmsStat') || el.closest('#ID_TabSmsStat'))),
+        badge: right.querySelector('.skyline-page-assistant-step-badge')?.textContent || null
+      };
+    })()`));
+  }
+  const statsUnchanged = await evaluate(`({
+    clearClicks: ${rightDocument}.defaultView.__smsStatsClearClicks || 0,
+    path: ${rightPath}
+  })`);
+  assert.deepEqual(statsAttached, { path: '/goip_sms_stat_en.html', current: 'The real SMS statistics table is recognized. Check the range, Total and per-port values on the device page; the assistant never reads those values.', steps: 2 });
+  assert.equal(statsTargets[0].containsRange, true);
+  assert.equal(statsTargets[1].inStatsTable, true);
+  assert.deepEqual(statsUnchanged, { clearClicks: 0, path: '/goip_sms_stat_en.html' });
 
   const english = await evaluate(`(() => ({
     title: ${shadow}.getElementById('view-title').textContent,
@@ -169,13 +220,13 @@ try {
     badge: ${rightDocument}.querySelector('.skyline-page-assistant-step-badge')?.textContent || null
   }))()`);
   assert.equal(english.title, 'Test SMS Guide');
-  assert.equal(english.step, 'Verify results');
-  assert.equal(english.badge, 'Step 5 · Verify success and failure counts');
+  assert.equal(english.step, 'Verify port statistics');
+  assert.equal(english.badge, 'Step 2 · Verify port statistics');
   await sleep(500);
   const screenshot = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
   await writeFile(new URL('./real-device-sms-test-check.png', import.meta.url), Buffer.from(screenshot.data, 'base64'));
-  console.log(JSON.stringify({ attached, targets, unchanged, english, events, screenshot: 'device-tools/real-device-sms-test-check.png' }, null, 2));
-  console.log('PASS: real-device production SMS guide located all five steps without reading fields or calling Send/Clear.');
+  console.log(JSON.stringify({ initialForm, attached, targets, unchanged, statsAttached, statsTargets, statsUnchanged, english, events, screenshot: 'device-tools/real-device-sms-test-check.png' }, null, 2));
+  console.log('PASS: initial SMS form is visible, statistics range and Total are located, and Send/Clear/ClearData remain untouched.');
 } catch (error) {
   let context = null;
   try {

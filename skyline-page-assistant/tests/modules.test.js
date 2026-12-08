@@ -5,12 +5,13 @@ const modules = require('../core/modules.js');
 test('registers unique bundled modules with only IMEI, ETMS and EIMS allowed to operate', () => {
   const list = modules.listModules();
   assert.equal(new Set(list.map((module) => module.id)).size, list.length);
-  assert.equal(new Set(list.flatMap((module) => module.pages)).size, list.length * 2);
+  const allPages = list.flatMap((module) => module.pages);
+  assert.equal(new Set(allPages).size, allPages.length);
   assert.deepEqual(list.filter((module) => module.capability === 'operation').map((module) => module.id), ['imei', 'etms-registration', 'eims-settings']);
   assert.equal(modules.getModule('save-reboot').capability, 'guide');
   assert.equal(modules.getModule('sms-test').capability, 'guide');
   assert.equal(modules.getModule('sms-test').family, 'sms');
-  assert.deepEqual(modules.getModule('sms-test').pages, ['goip_sms_en.html', 'goip_sms_cn.html']);
+  assert.deepEqual(modules.getModule('sms-test').pages, ['goip_sms_en.html', 'goip_sms_cn.html', 'goip_sms_stat_en.html', 'goip_sms_stat_cn.html']);
   assert.equal(modules.getModule('sip-registration').capability, 'guide');
   assert.equal(modules.getModule('sip-registration').family, 'voice');
   assert.deepEqual(modules.getModule('sip-registration').pages, ['protocol_config_en.html', 'protocol_config_cn.html']);
@@ -34,6 +35,7 @@ test('matches only exact real functional-page filenames', () => {
   assert.equal(modules.matchLocation({ pathname: '/goip_sip_cn.html' }), null);
   assert.equal(modules.matchLocation({ pathname: '/goip_sms_cn.html' }).id, 'sms-test');
   assert.equal(modules.matchLocation({ pathname: '/goip_sms_ctl_cn.html' }).id, 'sms-control');
+  assert.equal(modules.matchLocation({ pathname: '/goip_sms_stat_cn.html' }).id, 'sms-test');
   assert.equal(modules.matchLocation({ pathname: '/goip_imei_cn.html?x=1' }), null);
   assert.equal(modules.matchLocation({ pathname: '/fake_goip_imei_cn.html' }), null);
   assert.equal(modules.matchLocation({ pathname: '/initial_config_cn.html' }), null);

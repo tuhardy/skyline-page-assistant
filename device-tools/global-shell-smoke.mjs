@@ -7,7 +7,7 @@ const project = 'C:\\Users\\EDY\\Desktop\\sk基本操作\\skyline-page-assistant
 let topModelText = 'MP 664 eSIM V8.5';
 let softwareVersion = '';
 const menuPages = [
-  'goip_imei', 'user_management', 'eims_settings', 'goip_sms', 'goip_sms_ctl', 'protocol_config', 'phone_book', 'call_dur_ctl',
+  'goip_imei', 'user_management', 'eims_settings', 'goip_sms', 'goip_sms_stat', 'goip_sms_ctl', 'protocol_config', 'phone_book', 'call_dur_ctl',
   'goip_calls_ctl', 'goip_talks_ctl', 'call_ctrl_setting', 'save_reboot'
 ];
 const sections = ['Settings', 'SMS', 'System'].map((name) => `
@@ -80,6 +80,7 @@ const sipPage = `<!doctype html><html><head><meta charset="utf-8"></head><body>
 </tbody></table><div class="infoBoxBodyBtns"><input id="sip-account-submit" type="submit" value="确定" onclick="window.__sipAccountSubmits=(window.__sipAccountSubmits||0)+1;return false;"></div>
 </div></div></form></body></html>`;
 const smsTestPage = `<!doctype html><html><head><meta charset="utf-8"></head><body>
+<div style="height:1200px">SMS Inbox and automatic settings</div>
 <div class="infoBox" id="GoipSendSmsBox"><form name="form3"><div class="infoBoxBody" id="ID_GoipSendSmsBox_Body">
 <table><tbody>
 <tr id="sms-test-port-row"><td>请选择端口</td><td><input type="checkbox" checked></td></tr>
@@ -88,6 +89,11 @@ const smsTestPage = `<!doctype html><html><head><meta charset="utf-8"></head><bo
 <tr id="sms-test-success-row"><td>发送成功的短信数</td><td><input name="goip_sms_sent" value="2"><input type="submit" value="清空" onclick="window.__smsTestClearClicks=(window.__smsTestClearClicks||0)+1;return false;"></td></tr>
 <tr id="sms-test-failure-row"><td>发送失败的短信数</td><td><input name="goip_sms_sendfail" value="23"></td></tr>
 </tbody></table></div></form></div></body></html>`;
+const smsStatsPage = `<!doctype html><html><head><meta charset="utf-8"></head><body>
+<div class="infoBox" id="SmsStatBox"><form name="form2"><div class="infoBoxBody" id="ID_SmsStatBox_Body">
+<table class="listHead"><tr id="sms-stats-range-row"><td>Data List</td><td><input type="submit" value="ShowCur"><input type="submit" value="ShowAll"><input id="sms-stats-clear" type="submit" value="ClearData" onclick="window.__smsStatsClearClicks=(window.__smsStatsClearClicks||0)+1;return false;"><select id="ID_SmsStatisticsBox_Select"><option value="0">Last hour</option><option value="3">total</option></select></td></tr></table>
+<table id="ID_TabSmsStat"><tbody><tr id="sms-stats-total-row"><td>Total</td><td>0</td><td>0</td><td>0</td><td>0</td></tr></tbody></table>
+</div></form></div></body></html>`;
 const pages = {
   '/main_cn.html': '<!doctype html><html><head><meta charset="utf-8"><style>html,body,iframe{margin:0;width:100%;height:100%;border:0}</style></head><body><iframe src="mainindex_cn.html"></iframe></body></html>',
   '/mainindex_cn.html': `<!doctype html><html><frameset cols="*,1050,*"><frame name="top" src="main_top_cn.html"><frameset rows="96,*"><frame src="about:blank"><frameset cols="190,*"><frame name="left" src="main_left_cn.html"><frame name="right" src="initial_config_cn.html"></frameset></frameset><frame src="about:blank"></frameset></html>`,
@@ -102,6 +108,7 @@ pages['/user_management_cn.html'] = etmsPage;
 pages['/eims_settings_cn.html'] = eimsPage;
 pages['/protocol_config_cn.html'] = sipPage;
 pages['/goip_sms_cn.html'] = smsTestPage;
+pages['/goip_sms_stat_cn.html'] = smsStatsPage;
 
 const server = http.createServer((request, response) => {
   if (request.url === '/main_top_cn.html') {
@@ -502,6 +509,16 @@ try {
   // 测试短信：5 步只读定位；说明/指导切换不重导航，Send/Clear 均不得被调用。
   await evaluate(`${shadow}.querySelector('[data-module-id="sms-test"] .d-open').click()`);
   await waitFor(`${rightPath} === '/goip_sms_cn.html' && !${shadow}.getElementById('sms-test-workspace').hidden`);
+  await waitFor(`(() => {
+    const right = ${rightDocument};
+    const rect = right.getElementById('sms-test-port-row').getBoundingClientRect();
+    return right.defaultView.scrollY > 0 && rect.top < right.defaultView.innerHeight && rect.bottom > 0;
+  })()`);
+  const smsTestInitialForm = await evaluate(`(() => {
+    const right = ${rightDocument};
+    const rect = right.getElementById('sms-test-port-row').getBoundingClientRect();
+    return { scrollY: right.defaultView.scrollY, visible: rect.top < right.defaultView.innerHeight && rect.bottom > 0 };
+  })()`);
   const smsTestAttached = await evaluate(`({
     title: ${shadow}.getElementById('view-title').textContent,
     current: ${shadow}.getElementById('sms-test-current').textContent,
@@ -510,7 +527,7 @@ try {
     panelText: ${shadow}.getElementById('sms-test-workspace').textContent
   })`);
   const smsTestTargets = [];
-  for (const step of [1, 2, 3, 4, 5]) {
+  for (const step of [1, 2, 3, 4]) {
     await evaluate(`${shadow}.querySelector('[data-sms-test-step="${step}"]').click()`);
     smsTestTargets.push(await evaluate(`(() => {
       const right = document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument;
@@ -529,6 +546,26 @@ try {
       failed: right.querySelector('[name="goip_sms_sendfail"]').value,
       reminderCount: globalThis.__rebootReminders.length
     };
+  })()`);
+  await evaluate(`${shadow}.querySelector('[data-sms-test-step="5"]').click()`);
+  await waitFor(`${rightPath} === '/goip_sms_stat_cn.html' && !${shadow}.getElementById('sms-test-workspace').hidden && ${shadow}.querySelectorAll('[data-sms-test-step]').length === 2`);
+  const smsStatsAttached = await evaluate(`({
+    path: ${rightPath},
+    current: ${shadow}.getElementById('sms-test-current').textContent,
+    steps: ${shadow}.querySelectorAll('[data-sms-test-step]').length
+  })`);
+  const smsStatsTargets = [];
+  for (const step of [1, 2]) {
+    await evaluate(`${shadow}.querySelector('[data-sms-test-step="${step}"]').click()`);
+    smsStatsTargets.push(await evaluate(`(() => {
+      const right = ${rightDocument};
+      const el = right.querySelector('.skyline-page-assistant-highlight');
+      return el?.id || el?.closest('tr')?.id || null;
+    })()`));
+  }
+  const smsStatsUnchanged = await evaluate(`(() => {
+    const right = ${rightDocument};
+    return { clearClicks: right.defaultView.__smsStatsClearClicks || 0, path: right.location.pathname };
   })()`);
   await evaluate(`${shadow}.querySelector('#guide-panel [data-workspace-tab="details"]').click()`);
   const smsTestDetails = await evaluate(`({
@@ -983,19 +1020,23 @@ try {
   assert.deepEqual(manualSms, { modules: 7, status: '手动：短信设备', saved: 'sms' });
   assert.deepEqual(restoredAuto, { modules: 7, status: '自动：短信设备（MP）', saved: 'auto' });
   assert.equal(smsTestAttached.title, '测试短信指导');
+  assert.ok(smsTestInitialForm.scrollY > 0 && smsTestInitialForm.visible, '首次进入测试短信就必须滚动到真实端口/表单区域');
   assert.match(smsTestAttached.current, /不读取这些值/);
   assert.equal(smsTestAttached.steps, 5);
   assert.equal(smsTestAttached.hasOwnInputs, false, '短信指导不得生成自己的号码或内容输入框');
   assert.doesNotMatch(smsTestAttached.panelText, /recipient-must-not-leak|content-must-not-leak/);
-  assert.deepEqual(smsTestTargets, ['sms-test-port-row', 'sms-test-recipient-row', 'sms-test-content-row', 'ID_BtnSend', 'sms-test-success-row']);
+  assert.deepEqual(smsTestTargets, ['sms-test-port-row', 'sms-test-recipient-row', 'sms-test-content-row', 'ID_BtnSend']);
   assert.deepEqual(smsTestUnchanged, {
     sendClicks: 0, clearClicks: 0,
     recipient: 'recipient-must-not-leak', content: 'content-must-not-leak',
     sent: '2', failed: '23', reminderCount: 0
   }, '短信指导不得代发、清空计数、修改内容或生成重启提醒');
   assert.deepEqual(smsTestDetails, { name: '测试短信', previewHidden: false, guideHidden: true });
-  assert.deepEqual(smsTestReturned, { step: '第 5 步，共 5 步', guideHidden: false, path: '/goip_sms_cn.html' });
-  assert.deepEqual(smsTestEnglish, { title: 'Test SMS Guide', step: 'Verify results', badge: 'Step 5 · Verify success and failure counts' });
+  assert.deepEqual(smsStatsAttached, { path: '/goip_sms_stat_cn.html', current: '已识别真实短信统计表。时间范围、Total 和各端口数值请在真实页面核对，助手不读取这些值。', steps: 2 });
+  assert.deepEqual(smsStatsTargets, ['sms-stats-range-row', 'sms-stats-total-row']);
+  assert.deepEqual(smsStatsUnchanged, { clearClicks: 0, path: '/goip_sms_stat_cn.html' }, '短信统计只能定位和核对，不得自动 ClearData');
+  assert.deepEqual(smsTestReturned, { step: '第 2 步，共 2 步', guideHidden: false, path: '/goip_sms_stat_cn.html' });
+  assert.deepEqual(smsTestEnglish, { title: 'Test SMS Guide', step: 'Verify port statistics', badge: 'Step 2 · Verify port statistics' });
   assert.equal(initial.viewportWidth, 1600);
   assert.ok(initial.panelRight <= initial.viewportWidth && initial.panelRight >= initial.viewportWidth - 40, '面板必须位于顶层视口右侧空白边缘');
   assert.deepEqual(imeiAttached, { path: '/goip_imei_cn.html', ports: 1, homeHidden: false }, '默认固定时进入指导仍保留左侧功能导航');
@@ -1083,8 +1124,8 @@ try {
   assert.deepEqual(autoGuideRestored, { wsVisible: true, imeiVisible: true, saved: true, rebootCardHidden: true, reminderCount: 0 }, '重新开启后被动进入功能页应恢复自动展开；仅打开页面不得重新生成已清除提醒');
   assert.equal(enBadge, 'Step 1 · Confirm "Specified IMEI prefix" mode', '切英文后页面步骤徽标应立即显示英文');
   assert.match(zhBadge, /^第 1 步 · 确认/, '切回中文后页面步骤徽标应立即恢复中文');
-  console.log(JSON.stringify({ initial, automaticVoice, fixedAfterNavigation, softwareFallback, unknownFallback, sipAttached, sipSharedTargets, sipP2pState, sipP2pTargets, sipPhoneBookGuide, sipP2pRebootGuide, sipPerPortState, sipPerPortTargets, sipRebootGuide, manualVoice, manualSms, restoredAuto, smsTestAttached, smsTestTargets, smsTestDetails, smsTestReturned, smsTestEnglish, imeiAttached, guarded, attemptedNavigation, imeiRebootCard, imeiRebootLater, imeiReminderCenter, etmsNavigation, etmsAttached, etmsHelpCollapsed, etmsHelpExpanded, etmsHelpEnglish, etmsHelpReclosed, etmsAsyncStatus, etmsEmptyPassword, etmsPreview, etmsResult, etmsReminderDedup, eimsNavigation, eimsAttached, eimsWrongType, eimsEmptyPassword, eimsPreview, eimsAwaitingReboot, eimsRebootGuide, eimsResult, rebootCenterZh, rebootCenterEn, rebootCleared, reboot, autoGuideOff, explicitOpen, autoGuideRestored, enBadge, zhBadge, screenshot: screenshotPath, voiceHelpScreenshot: voiceHelpScreenshotPath }, null, 2));
-  console.log('PASS: 设备识别与手动切换、测试短信仅定位不代发、SIP 注册/多端口/点对点、Ready 与 Phone Book 仅定位指导、语音次数限制短句与手册规则共享说明、仅导航固定说明与说明/指导标签、ETMS/EIMS 真实表单直填注册指导/确认后代操作、EIMS 保存重启等待与回读、全局操作、预览保护、保存重启仅定位、提交后统一完成卡、全局待保存重启提醒中心、稍后处理、模块去重、双语、手动确认清除、自动弹出指导开关、页面徽标双语和表单说明按需展开均符合预期。');
+  console.log(JSON.stringify({ initial, automaticVoice, fixedAfterNavigation, softwareFallback, unknownFallback, sipAttached, sipSharedTargets, sipP2pState, sipP2pTargets, sipPhoneBookGuide, sipP2pRebootGuide, sipPerPortState, sipPerPortTargets, sipRebootGuide, manualVoice, manualSms, restoredAuto, smsTestInitialForm, smsTestAttached, smsTestTargets, smsStatsAttached, smsStatsTargets, smsTestDetails, smsTestReturned, smsTestEnglish, imeiAttached, guarded, attemptedNavigation, imeiRebootCard, imeiRebootLater, imeiReminderCenter, etmsNavigation, etmsAttached, etmsHelpCollapsed, etmsHelpExpanded, etmsHelpEnglish, etmsHelpReclosed, etmsAsyncStatus, etmsEmptyPassword, etmsPreview, etmsResult, etmsReminderDedup, eimsNavigation, eimsAttached, eimsWrongType, eimsEmptyPassword, eimsPreview, eimsAwaitingReboot, eimsRebootGuide, eimsResult, rebootCenterZh, rebootCenterEn, rebootCleared, reboot, autoGuideOff, explicitOpen, autoGuideRestored, enBadge, zhBadge, screenshot: screenshotPath, voiceHelpScreenshot: voiceHelpScreenshotPath }, null, 2));
+  console.log('PASS: 设备识别与手动切换、测试短信首屏定位、短信统计核对与不代发、SIP 注册/多端口/点对点、Ready 与 Phone Book 仅定位指导、语音次数限制短句与手册规则共享说明、仅导航固定说明与说明/指导标签、ETMS/EIMS 真实表单直填注册指导/确认后代操作、EIMS 保存重启等待与回读、全局操作、预览保护、保存重启仅定位、提交后统一完成卡、全局待保存重启提醒中心、稍后处理、模块去重、双语、手动确认清除、自动弹出指导开关、页面徽标双语和表单说明按需展开均符合预期。');
 } finally {
   socket.close();
   await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`);

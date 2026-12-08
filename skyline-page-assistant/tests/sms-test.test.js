@@ -75,4 +75,35 @@ test('maps all five guide steps to real fields and the Send button without sendi
   assert.equal(smsTest.stepTarget(current, 5), elements.successRow);
   assert.equal(smsTest.stepTarget(current, 6), null);
   assert.equal(smsTest.stepTarget(null, 1), null);
+  assert.equal(smsTest.stepAction(5), 'statistics');
+  assert.equal(smsTest.stepAction(1), 'locate');
+});
+
+test('recognizes statistics only after real data rows load and locates range and Total without reading counts', () => {
+  const form = element({});
+  const rangeRow = element({ id: 'range-row' });
+  const range = element({ closest: (selector) => selector === 'tr' ? rangeRow : null });
+  Object.defineProperty(range, 'value', { get() { throw new Error('range value read'); } });
+  const totalCell = element({ textContent: 'Total' });
+  const totalRow = element({
+    querySelector: (selector) => selector === 'td' ? totalCell : null
+  });
+  Object.defineProperty(totalRow, 'textContent', { get() { throw new Error('full statistics row read'); } });
+  const table = element({ querySelectorAll: (selector) => selector === 'tbody tr' ? [totalRow] : [] });
+  const fields = new Map([
+    ['#ID_SmsStatisticsBox_Select', range], ['#ID_TabSmsStat', table], ['form', form]
+  ]);
+  const box = {
+    querySelector: (selector) => fields.get(selector) || null,
+    closest: (selector) => selector === 'form' ? form : null
+  };
+  const doc = { querySelector: (selector) => selector === '#SmsStatBox' ? box : null };
+  const current = smsTest.readStatsCurrent(doc);
+  assert.deepEqual(Object.keys(current), ['elements']);
+  assert.equal(smsTest.statsStepTarget(current, 1), rangeRow);
+  assert.equal(smsTest.statsStepTarget(current, 2), totalRow);
+  assert.equal(smsTest.isSupportedStatsPage({ pathname: '/goip_sms_stat_en.html' }, doc), true);
+  assert.equal(smsTest.isSupportedStatsPage({ pathname: '/goip_sms_stat_cn.html' }, doc), true);
+  assert.equal(smsTest.isSupportedStatsPage({ pathname: '/goip_sms_en.html' }, doc), false);
+  assert.equal(smsTest.isSupportedStatsPage({ pathname: '/goip_sms_stat_en.html' }, null), false);
 });

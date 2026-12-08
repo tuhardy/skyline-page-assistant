@@ -283,7 +283,7 @@
         ['填写收件人', '号码不带 + 号，多个收件人用英文分号隔开，并按真实页面提示控制总长度。'],
         ['填写短信内容', '按真实页面提示填写内容，注意中英文编码与长短信差异；先确认这是一次小范围测试。'],
         ['人工确认发送', '核对端口、号码和内容后，由你点击真实 Send。实际发送可能产生运营商费用，助手只定位、不代发。'],
-        ['核对发送结果', '核对成功/失败计数并与收件端实际接收比对；计数不等同于对方已阅读，Clear 只清空统计，助手不代点。']
+        ['进入短信统计', '在真实“状态信息 → 短信统计”中选择范围并核对各端口结果；设备计数不等于对方已阅读，ClearData 不代点。']
       ],
       smsTestTabLabels: ['端口', '收件人', '内容', '发送', '结果'],
       modeLabels: { 0: '指定 IMEI 前缀', 1: '自定义范围', 3: '从 ESPS 服务器获取', 4: '从 ETMS 服务器获取' },
@@ -366,6 +366,13 @@
       smsTestNoForm: '当前：未读取到真实 Send SMS 区块',
       currentSmsTest: '已识别真实 Send SMS 区块。端口、号码、内容和发送计数均请在真实页面核对，助手不读取这些值。',
       smsTestValue: '仅指导 · 不代发',
+      smsStatsSteps: [
+        ['选择统计范围', '按最近一小时、最近两小时、今天或累计查看；可用 ShowCur/显示当前 或 ShowAll/显示所有，以真实统计返回为准。'],
+        ['核对端口统计', '查看 Total 和各端口的接收、发送成功/失败、未发送、正在发送及成功率，并与收件端实际接收比对。ClearData 只清统计，助手不代点。']
+      ],
+      smsStatsTabLabels: ['范围', '统计'],
+      smsStatsNoForm: '当前：未读取到真实短信统计表',
+      currentSmsStats: '已识别真实短信统计表。时间范围、Total 和各端口数值请在真实页面核对，助手不读取这些值。',
       regValue: (type, status) => `${type} · 状态 ${status}`,
       statusEmpty: '空',
       typeUnknown: (type) => `未知 (${type})`,
@@ -563,7 +570,7 @@
         ['Enter recipients', 'Enter numbers without a leading + and separate multiple recipients with English semicolons, respecting the page length limit.'],
         ['Enter SMS content', 'Fill content according to the real page hints, allowing for encoding and long-SMS differences. Confirm this is a small-scope test.'],
         ['Confirm and send manually', 'Review ports, recipients and content, then click the real Send yourself. Real sending may incur carrier charges; the assistant only locates and never auto-sends.'],
-        ['Verify results', 'Check success/failure counts against actual recipient devices. Counts do not mean messages were read; Clear only resets statistics and is never automated.']
+        ['Open SMS Statistics', 'Choose a range in Status Information → SMS Statistics and verify per-port results. Device counts do not mean recipients read the messages; ClearData is never automated.']
       ],
       smsTestTabLabels: ['Ports', 'Recipients', 'Content', 'Send', 'Results'],
       modeLabels: { 0: 'Specified IMEI prefix', 1: 'Custom range', 3: 'Fetch from ESPS server', 4: 'Fetch from ETMS server' },
@@ -646,6 +653,13 @@
       smsTestNoForm: 'Current: the real Send SMS section was not found',
       currentSmsTest: 'The real Send SMS section is recognized. Check ports, recipients, content and result counts on the device page; the assistant never reads those values.',
       smsTestValue: 'Guide only · Never auto-send',
+      smsStatsSteps: [
+        ['Choose statistics range', 'View the last hour, last two hours, today or total. Use ShowCur/ShowAll and the real returned statistics to check current or complete results.'],
+        ['Verify port statistics', 'Review Total and per-port received, sent success/failure, unsent, sending and success rate against actual recipients. ClearData only clears statistics and is never automated.']
+      ],
+      smsStatsTabLabels: ['Range', 'Statistics'],
+      smsStatsNoForm: 'Current: the real SMS statistics table was not found',
+      currentSmsStats: 'The real SMS statistics table is recognized. Check the range, Total and per-port values on the device page; the assistant never reads those values.',
       regValue: (type, status) => `${type} · Status ${status}`,
       statusEmpty: 'empty',
       typeUnknown: (type) => `Unknown (${type})`,
@@ -714,6 +728,7 @@
       this.smsTestActive = false;
       this.smsTestStep = 1;
       this.smsTestCurrent = null;
+      this.smsTestKind = 'send';
       this.viewName = 'home';
       this.pageModule = null;
       this.lastProfile = null;
@@ -1378,7 +1393,7 @@
       this.shadow.getElementById('sip-next-step').addEventListener('click', () => this.emit('onSipStep', Math.min(this.currentSipSteps().length, this.sipStep + 1)));
       this.shadow.getElementById('sms-test-back-modules').addEventListener('click', () => this.emit('onBackModules'));
       this.shadow.getElementById('sms-test-locate').addEventListener('click', () => this.emit('onSmsTestStep', this.smsTestStep));
-      this.shadow.getElementById('sms-test-next-step').addEventListener('click', () => this.emit('onSmsTestStep', Math.min(this.T().smsTestSteps.length, this.smsTestStep + 1)));
+      this.shadow.getElementById('sms-test-next-step').addEventListener('click', () => this.emit('onSmsTestStep', Math.min(this.currentSmsTestSteps().length, this.smsTestStep + 1)));
       this.profilePreference.addEventListener('change', () => this.emit('onProfileChange', this.profilePreference.value));
       this.autoGuideToggle.addEventListener('change', () => this.setAutoGuidePref(this.autoGuideToggle.checked));
       this.moduleList.addEventListener('click', (event) => {
@@ -3107,7 +3122,19 @@
       });
     }
 
+    currentSmsTestSteps() {
+      return this.smsTestKind === 'stats' ? this.T().smsStatsSteps : this.T().smsTestSteps;
+    }
+
     setSmsTestPage(current) {
+      this.smsTestKind = 'send';
+      this.smsTestCurrent = current || null;
+      this.showSmsTest();
+      this.updateSmsTestCurrent();
+    }
+
+    setSmsStatsPage(current) {
+      this.smsTestKind = 'stats';
       this.smsTestCurrent = current || null;
       this.showSmsTest();
       this.updateSmsTestCurrent();
@@ -3115,34 +3142,47 @@
 
     updateSmsTestCurrent() {
       const T = this.T();
-      writeText(this.shadow.getElementById('sms-test-current'), this.smsTestCurrent ? T.currentSmsTest : T.smsTestNoForm);
+      if (this._smsTestRenderedKind !== this.smsTestKind) {
+        this._smsTestRenderedKind = this.smsTestKind;
+        this.smsTestStep = 1;
+        this.renderSmsTestStepTabs();
+      }
+      const text = this.smsTestCurrent
+        ? (this.smsTestKind === 'stats' ? T.currentSmsStats : T.currentSmsTest)
+        : (this.smsTestKind === 'stats' ? T.smsStatsNoForm : T.smsTestNoForm);
+      writeText(this.shadow.getElementById('sms-test-current'), text);
       writeText(this.shadow.getElementById('sms-test-current-value'), T.smsTestValue);
+      this.setSmsTestStep(this.smsTestStep);
     }
 
     renderSmsTestStepTabs() {
       const T = this.T();
       const container = this.shadow.getElementById('sms-test-steps');
+      const stats = this.smsTestKind === 'stats';
+      const steps = this.currentSmsTestSteps();
+      const labels = stats ? T.smsStatsTabLabels : T.smsTestTabLabels;
       container.replaceChildren();
-      T.smsTestSteps.forEach((_, index) => {
+      steps.forEach((_, index) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'step-tab';
         button.dataset.smsTestStep = String(index + 1);
-        button.textContent = `${index + 1} ${T.smsTestTabLabels[index]}`;
-        button.addEventListener('click', () => this.emit('onSmsTestStep', index + 1));
+        button.textContent = `${index + 1} ${labels[index]}`;
+        button.addEventListener('click', () => this.emit(stats ? 'onSmsStatsStep' : 'onSmsTestStep', index + 1));
         container.appendChild(button);
       });
     }
 
     setSmsTestStep(step) {
       const T = this.T();
-      this.smsTestStep = Math.max(1, Math.min(T.smsTestSteps.length, Number(step) || 1));
-      const content = T.smsTestSteps[this.smsTestStep - 1];
-      writeText(this.shadow.getElementById('sms-test-step-count'), T.stepCount(this.smsTestStep, T.smsTestSteps.length));
+      const steps = this.currentSmsTestSteps();
+      this.smsTestStep = Math.max(1, Math.min(steps.length, Number(step) || 1));
+      const content = steps[this.smsTestStep - 1];
+      writeText(this.shadow.getElementById('sms-test-step-count'), T.stepCount(this.smsTestStep, steps.length));
       writeText(this.shadow.getElementById('sms-test-step-title'), content[0]);
       writeText(this.shadow.getElementById('sms-test-step-description'), content[1]);
-      writeText(this.shadow.getElementById('sms-test-next-step'), this.smsTestStep === T.smsTestSteps.length ? T.lastStep : T.nextStep);
-      this.shadow.getElementById('sms-test-next-step').disabled = this.smsTestStep === T.smsTestSteps.length;
+      writeText(this.shadow.getElementById('sms-test-next-step'), this.smsTestStep === steps.length ? T.lastStep : T.nextStep);
+      this.shadow.getElementById('sms-test-next-step').disabled = this.smsTestStep === steps.length;
       this.shadow.querySelectorAll('[data-sms-test-step]').forEach((button) => {
         if (Number(button.dataset.smsTestStep) === this.smsTestStep) button.setAttribute('aria-current', 'step');
         else button.removeAttribute('aria-current');

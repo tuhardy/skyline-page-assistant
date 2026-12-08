@@ -85,6 +85,10 @@
     '人工点击真实 Send': 'Manually click the real Send',
     '核对成功/失败计数': 'Verify success and failure counts',
     '测试短信': 'Test SMS',
+    '打开短信统计': 'Open SMS Statistics',
+    '选择统计范围': 'Choose statistics range',
+    '核对端口统计': 'Verify port statistics',
+    '短信统计': 'SMS Statistics',
     'SIP 注册': 'SIP Registration',
     '点击 Save and Reboot；进入后仍需单独确认': 'Click Save and Reboot; a separate confirmation is still required',
     '打开IMEI 修改': 'Open IMEI Change',
@@ -838,8 +842,35 @@
     return current;
   }
 
+  function openSmsStatistics() {
+    const leftFrame = findFrame('left');
+    if (!leftFrame) {
+      panel.setResult('unconfirmed', '当前没有真实左侧菜单，无法打开短信统计。');
+      return;
+    }
+    try {
+      const leftWindow = leftFrame.contentWindow;
+      const leftDocument = leftFrame.contentDocument;
+      const link = moduleRegistry.findMenuLink(leftDocument, smsTest.SMS_STATS_MODULE);
+      if (!link || !deviceProfile.isModuleAvailable(leftDocument, smsTest.SMS_STATS_MODULE)) throw new Error('missing or unavailable menu');
+      revealMenuLink(leftWindow, link);
+      highlightIn(leftDocument, leftWindow, link, 5, '打开短信统计', true);
+      activeModule = moduleRegistry.getModule('sms-test');
+      link.click();
+      panel.markExplicitOpen();
+      panel.showModules('sms-test', moduleRegistry.getModule('sms-test'));
+      panel.setResult('info', '已打开真实短信统计页面。请选择统计范围并核对各端口结果；助手不会点击 ClearData。');
+    } catch (_) {
+      panel.setResult('unconfirmed', '未在真实左侧菜单找到可用的短信统计入口，未执行导航。');
+    }
+  }
+
   function highlightSmsTestStep(step, scroll = true) {
     const current = smsTest.readCurrent(pageDocument);
+    if (smsTest.stepAction(step) === 'statistics') {
+      openSmsStatistics();
+      return;
+    }
     panel.setSmsTestStep(step);
     const labels = {
       1: '选择测试端口',
@@ -850,6 +881,20 @@
     };
     // 只定位真实控件，绝不读取号码/内容，也绝不调用 Send.click()。
     highlight(smsTest.stepTarget(current, step), step, labels[step] || '测试短信', scroll);
+  }
+
+  function readSmsStatsPage() {
+    const current = smsTest.readStatsCurrent(pageDocument);
+    if (!current) throw new Error('真实短信统计表尚未加载完成。');
+    panel.setSmsStatsPage(current);
+    return current;
+  }
+
+  function highlightSmsStatsStep(step, scroll = true) {
+    const current = smsTest.readStatsCurrent(pageDocument);
+    panel.setSmsTestStep(step);
+    const labels = { 1: '选择统计范围', 2: '核对端口统计' };
+    highlight(smsTest.statsStepTarget(current, step), step, labels[step] || '短信统计', scroll);
   }
 
   function scheduleEimsVerification(targetDocument, delay) {
@@ -1086,6 +1131,13 @@
         return;
       }
       highlightSmsTestStep(step);
+    },
+    onSmsStatsStep(step) {
+      if (!pageDocument || !activeModule || activeModule.id !== 'sms-test') {
+        openSmsStatistics();
+        return;
+      }
+      highlightSmsStatsStep(step);
     },
     onTargetChange() {
       panel.setStep(2);
@@ -1494,7 +1546,24 @@
     readSmsTestPage();
     panel.setResult('info', '已识别真实 Send SMS 区块。请按步骤选择端口、填写并人工发送；助手不读取号码或内容，也不会代发。');
     panel.toggle(true);
-    if (panel.isWorkspaceVisible()) highlightSmsTestStep(1, false);
+    if (panel.isWorkspaceVisible()) highlightSmsTestStep(1);
+  }
+
+  function attachSmsStatsPage(targetDocument, targetWindow) {
+    clearHighlight();
+    pageDocument = targetDocument;
+    pageWindow = targetWindow;
+    controls = [];
+    activeModule = moduleRegistry.getModule('sms-test');
+    submitting = false;
+    etmsSubmitting = false;
+    eimsSubmitting = false;
+    panel.setBusy(false);
+    installAssistantStyles(pageDocument);
+    readSmsStatsPage();
+    panel.setResult('info', '已识别真实短信统计表。请选择统计范围并核对 Total 和各端口结果；助手不读取具体计数，也不会点击 ClearData。');
+    panel.toggle(true);
+    if (panel.isWorkspaceVisible()) highlightSmsStatsStep(1);
   }
 
   function detachPage() {
@@ -1545,7 +1614,8 @@
       const isEims = !isImei && !isEtms && eims.isSupportedPage(targetWindow.location, targetDocument);
       const isSip = !isImei && !isEtms && !isEims && sip.isSupportedPage(targetWindow.location, targetDocument);
       const isSmsTest = !isImei && !isEtms && !isEims && !isSip && smsTest.isSupportedPage(targetWindow.location, targetDocument);
-      const nextModuleId = isImei ? 'imei' : (isEtms ? 'etms-registration' : (isEims ? 'eims-settings' : (isSip ? 'sip-registration' : (isSmsTest ? 'sms-test' : null))));
+      const isSmsStats = !isImei && !isEtms && !isEims && !isSip && !isSmsTest && smsTest.isSupportedStatsPage(targetWindow.location, targetDocument);
+      const nextModuleId = isImei ? 'imei' : (isEtms ? 'etms-registration' : (isEims ? 'eims-settings' : (isSip ? 'sip-registration' : ((isSmsTest || isSmsStats) ? 'sms-test' : null))));
       if (nextModuleId) {
         if (pageDocument !== targetDocument) {
           if (pageDocument && activeModule && activeModule.id !== nextModuleId) detachPage();
@@ -1553,7 +1623,8 @@
           else if (isEtms) attachEtmsPage(targetDocument, targetWindow);
           else if (isEims) attachEimsPage(targetDocument, targetWindow);
           else if (isSip) attachSipPage(targetDocument, targetWindow);
-          else attachSmsTestPage(targetDocument, targetWindow);
+          else if (isSmsTest) attachSmsTestPage(targetDocument, targetWindow);
+          else attachSmsStatsPage(targetDocument, targetWindow);
         } else if (isEtms) {
           refreshEtmsStatus();
         } else if (isEims) {

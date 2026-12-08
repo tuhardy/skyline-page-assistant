@@ -63,14 +63,14 @@
         '收件人号码不带 + 号，多个号码用英文分号隔开，并按页面提示控制总长度。',
         '短信内容按真实页面提示填写，注意中英文编码与长短信差异。',
         '发送会使用真实 SIM 并可能产生运营商费用；助手只定位发送按钮，不读取号码或内容，也不代发。',
-        '发送后核对成功/失败计数并与收件端实际接收比对；计数不等同于对方已阅读，Clear 只清空统计。'
+        '发送后进入“状态信息 → 短信统计”，选择时间范围并逐端口核对成功、失败和成功率，与实收比对；ClearData 只清统计，助手不代点。'
       ],
       en: [
         'Start with one healthy SIM port; All selects every port, and multiple ports expand the real sending scope.',
         'Enter recipients without a leading + and separate multiple numbers with English semicolons, respecting the page length limit.',
         'Enter content according to the real page hints, allowing for encoding and long-SMS differences.',
         'Sending uses real SIMs and may incur carrier charges; the assistant only locates Send, never reads recipients/content or auto-sends.',
-        'Check success/failure counts and compare with actual recipient devices; counts do not mean the message was read, and Clear only resets statistics.'
+        'After sending, open Status Information → SMS Statistics, choose a range and verify per-port success, failure and success rate against actual recipients; ClearData only resets statistics and is never automated.'
       ],
       ref: { docId: 'voice-manual-cn', section: '短信设置' }
     },

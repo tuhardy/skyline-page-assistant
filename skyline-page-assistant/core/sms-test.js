@@ -46,10 +46,66 @@
     }[step] || null;
   }
 
+  const SMS_STATS_MODULE = Object.freeze({
+    id: 'sms-statistics-page',
+    name: 'SMS Statistics / 短信统计',
+    capability: 'guide',
+    family: 'sms',
+    pages: Object.freeze(['goip_sms_stat_en.html', 'goip_sms_stat_cn.html'])
+  });
+
+  function stepAction(step) {
+    return step === 5 ? 'statistics' : 'locate';
+  }
+
+  function readStatsCurrent(doc) {
+    const box = doc && doc.querySelector('#SmsStatBox');
+    if (!box) return null;
+    const form = box.querySelector('form') || box.closest('form');
+    const range = box.querySelector('#ID_SmsStatisticsBox_Select');
+    const table = box.querySelector('#ID_TabSmsStat');
+    const rows = table ? Array.from(table.querySelectorAll('tbody tr')) : [];
+    if (!form || !range || !table || !rows.length) return null;
+    const totalRow = rows.find((row) => {
+      const firstCell = row.querySelector('td');
+      return firstCell && /^total\b/i.test(firstCell.textContent.trim());
+    }) || rows[0];
+    return {
+      elements: {
+        box,
+        form,
+        rangeRow: range.closest('tr') || range,
+        table,
+        totalRow
+      }
+    };
+  }
+
+  function statsStepTarget(current, step) {
+    if (!current) return null;
+    if (step === 1) return current.elements.rangeRow;
+    if (step === 2) return current.elements.totalRow || current.elements.table;
+    return null;
+  }
+
+  function isSupportedStatsPage(locationLike, doc) {
+    return /^\/goip_sms_stat_(?:en|cn)\.html$/.test(locationLike && locationLike.pathname)
+      && Boolean(readStatsCurrent(doc));
+  }
+
   function isSupportedPage(locationLike, doc) {
     return /^\/goip_sms_(?:en|cn)\.html$/.test(locationLike && locationLike.pathname)
       && Boolean(readCurrent(doc));
   }
 
-  return { isSupportedPage, readCurrent, stepTarget };
+  return {
+    SMS_STATS_MODULE,
+    isSupportedPage,
+    isSupportedStatsPage,
+    readCurrent,
+    readStatsCurrent,
+    statsStepTarget,
+    stepAction,
+    stepTarget
+  };
 });
