@@ -63,6 +63,13 @@
       path: { zh: '短信设置 → SMS 控制', en: 'SMS Settings → SMS Control' },
       desc: { zh: '按卡限制短信发送数量；达到限额可换卡。', en: 'Limit SMS counts per SIM; can switch SIM at the limit.' }
     },
+    'smpp-settings': {
+      group: 'sms',
+      label: { zh: 'SMPP', en: 'SMPP' },
+      name: { zh: 'SMPP 设置', en: 'SMPP Settings' },
+      path: { zh: '短信设置 → SMPP 设置', en: 'SMS Settings → SMPP Settings' },
+      desc: { zh: 'Client/Server 模式、账号、IP/端口与连接验收；不代填或提交。', en: 'Client/server modes, accounts, IP/ports and connection checks; never fill or submit.' }
+    },
     'sip-registration': {
       group: 'voice',
       label: { zh: 'SIP', en: 'SIP' },
@@ -140,6 +147,8 @@
       subtitleSipFrame: 'SIP 注册 · 功能页模式',
       subtitleSmsTestMain: '测试短信 · 顶层页面模式',
       subtitleSmsTestFrame: '测试短信 · 功能页模式',
+      subtitleSmppMain: 'SMPP 设置 · 顶层页面模式',
+      subtitleSmppFrame: 'SMPP 设置 · 功能页模式',
       fabAria: '打开助手功能扇形',
       fabClose: '收起',
       minimizeTitle: '收起为圆形',
@@ -150,6 +159,7 @@
       liveEims: '已连接 EIMS 页面',
       liveSip: '已连接 SIP 页面',
       liveSmsTest: '已连接短信发送页面',
+      liveSmpp: '已连接 SMPP 设置页面',
       selectModule: '请选择功能',
       navOnlySuffix: ' · 仅导航',
       typeLabel: '设备类型',
@@ -286,6 +296,16 @@
         ['进入短信统计', '在真实“状态信息 → 短信统计”中选择范围并核对各端口结果；设备计数不等于对方已阅读，ClearData 不代点。']
       ],
       smsTestTabLabels: ['端口', '收件人', '内容', '发送', '结果'],
+      smppSteps: [
+        ['选择 Client 或 Server', '内网设备通常选 Client，由 SK 主动连接对方 SMPP Server；Server 则由 SK 开门监听，等待对端主动连接。NONE 表示不启用。'],
+        ['确认网络与公网条件', 'Client 不需要设备公网 IP，但设备必须能访问对端 IP/端口。Server 需要公网可达地址，并在防火墙/NAT 放行或映射监听端口；仅 ping 通不代表 SMPP 会话成功。'],
+        ['确认账号在哪里创建', 'Client 的账号由对端平台创建，再把账号和密码填到设备 Data List；Server 的账号在设备上创建，再交给对端平台使用。账号密码只在真实页面填写。'],
+        ['填写对端 IP 和端口', 'SMPP 对接使用 IP 和端口。Client 在账号行填写对端 Server IP/端口；Server 核对设备监听端口及对端使用的公网映射地址/端口。Port 提示中的 :port 是设备页面原有用法，按对端要求配置。'],
+        ['按需核对高级设置', 'Submit/Report Response、超时、Forward SMS、自动路由、重试和号码转换会影响业务语义；无明确对接要求时保持原值，不要为“能连接”随意修改。'],
+        ['人工提交真实表单', '基本设置和高级设置分别由你在真实页面核对并点击各自 Submit；Data List 的新增/删除也手动完成。助手不代填、不代提交，也不自动保存重启。'],
+        ['核对状态并测试短信', '在真实 Data List 查看 Status，并结合对端会话/日志验收；Idle 不等于已连接。需要时由你人工发送小范围测试短信，再核对设备统计和 Submit/Deliver Report。']
+      ],
+      smppTabLabels: ['模式', '网络', '账号', 'IP/端口', '高级', '提交', '验收'],
       modeLabels: { 0: '指定 IMEI 前缀', 1: '自定义范围', 3: '从 ESPS 服务器获取', 4: '从 ETMS 服务器获取' },
       modeUnknown: (mode) => `未知模式 (${mode})`,
       stepCount: (step, total) => `第 ${step} 步，共 ${total} 步`,
@@ -366,6 +386,11 @@
       smsTestNoForm: '当前：未读取到真实 Send SMS 区块',
       currentSmsTest: '已识别真实 Send SMS 区块。端口、号码、内容和发送计数均请在真实页面核对，助手不读取这些值。',
       smsTestValue: '仅指导 · 不代发',
+      smppFormTitle: 'SMPP 设置（仅指导，不代配置）',
+      smppNotice: '所有配置都直接在设备真实页面完成。助手只识别结构并定位，不读取模式、账号、密码、IP、端口、目的地址、高级配置或状态值，不点击 Submit/Add New/Delete，也不自动保存重启。可选中转平台建议：Ubuntu 22.04+、2 核 CPU、8 GB 内存（推荐 16 GB）、60 GB 可用硬盘、1 个公网 IPv4；这是自有或租用服务器的部署建议，不是“租用后由我方安装”的产品承诺。',
+      smppNoForm: '当前：未读取到真实 SMPP 设置表单',
+      currentSmpp: '已识别真实 SMPP 表单。Client/Server 的账号来源和网络条件不同，请按步骤在真实页面填写并核对。',
+      smppValue: '仅指导 · 不代配置',
       regValue: (type, status) => `${type} · 状态 ${status}`,
       statusEmpty: '空',
       typeUnknown: (type) => `未知 (${type})`,
@@ -420,6 +445,8 @@
       subtitleSipFrame: 'SIP registration · frame page',
       subtitleSmsTestMain: 'Test SMS · top page',
       subtitleSmsTestFrame: 'Test SMS · frame page',
+      subtitleSmppMain: 'SMPP settings · top page',
+      subtitleSmppFrame: 'SMPP settings · frame page',
       fabAria: 'Open the assistant fan',
       fabClose: 'Close',
       minimizeTitle: 'Collapse to the circle',
@@ -430,6 +457,7 @@
       liveEims: 'Connected to the EIMS page',
       liveSip: 'Connected to the SIP page',
       liveSmsTest: 'Connected to Send SMS',
+      liveSmpp: 'Connected to SMPP Settings',
       selectModule: 'Select a module',
       navOnlySuffix: ' · Navigate only',
       typeLabel: 'Device type',
@@ -566,6 +594,16 @@
         ['Open SMS Statistics', 'Choose a range in Status Information → SMS Statistics and verify per-port results. Device counts do not mean recipients read the messages; ClearData is never automated.']
       ],
       smsTestTabLabels: ['Ports', 'Recipients', 'Content', 'Send', 'Results'],
+      smppSteps: [
+        ['Select Client or Server', 'An internal SK device normally uses Client and actively connects to the peer SMPP Server. Server makes SK listen for the peer. NONE disables SMPP.'],
+        ['Check network and public access', 'Client needs no public device IP, but SK must reach the peer IP/port. Server needs a publicly reachable address plus firewall/NAT access to its listening port. Ping alone does not prove an SMPP session works.'],
+        ['Confirm where the account is created', 'For Client, create the account on the peer platform and enter its credentials in the device Data List. For Server, create the account on SK and give it to the peer. Enter credentials only in the real page.'],
+        ['Enter peer IP and port', 'SMPP interconnection uses IP and port. Client uses the peer Server IP/port in the account row; Server checks its listening port and the public mapped address/port used by the peer. Follow peer requirements for the page’s :port notation.'],
+        ['Review Advanced Settings only as required', 'Submit/Report Response, timeouts, Forward SMS, automatic routing, retries and number translation affect business behavior. Keep existing values unless the integration explicitly requires changes.'],
+        ['Submit the real forms manually', 'Review and submit Basic and Advanced Settings separately on the real page; add or delete Data List records yourself. The assistant never fills, submits, saves or reboots.'],
+        ['Check status and test SMS', 'Check Status in the real Data List together with peer sessions/logs; Idle does not mean connected. If needed, manually send a small test SMS and verify device statistics and Submit/Deliver Reports.']
+      ],
+      smppTabLabels: ['Mode', 'Network', 'Account', 'IP/Port', 'Advanced', 'Submit', 'Verify'],
       modeLabels: { 0: 'Specified IMEI prefix', 1: 'Custom range', 3: 'Fetch from ESPS server', 4: 'Fetch from ETMS server' },
       modeUnknown: (mode) => `Unknown mode (${mode})`,
       stepCount: (step, total) => `Step ${step} of ${total}`,
@@ -646,6 +684,11 @@
       smsTestNoForm: 'Current: the real Send SMS section was not found',
       currentSmsTest: 'The real Send SMS section is recognized. Check ports, recipients, content and result counts on the device page; the assistant never reads those values.',
       smsTestValue: 'Guide only · Never auto-send',
+      smppFormTitle: 'SMPP Settings (Guide Only, Never Auto-configure)',
+      smppNotice: 'Perform all configuration on the real device page. The assistant recognizes structure and locates controls only; it never reads mode, accounts, passwords, IPs, ports, destinations, advanced values or status, never clicks Submit/Add New/Delete, and never saves or reboots. Optional relay-server recommendation: Ubuntu 22.04+, 2 CPU cores, 8 GB RAM (16 GB recommended), 60 GB free disk and one public IPv4. This is deployment advice for your own or rented server, not a promise that we install a platform after you rent one.',
+      smppNoForm: 'Current: the real SMPP Settings form was not found',
+      currentSmpp: 'The real SMPP form is recognized. Client and Server differ in account ownership and network requirements; follow the steps on the real page.',
+      smppValue: 'Guide only · Never auto-configure',
       regValue: (type, status) => `${type} · Status ${status}`,
       statusEmpty: 'empty',
       typeUnknown: (type) => `Unknown (${type})`,
@@ -714,6 +757,8 @@
       this.smsTestActive = false;
       this.smsTestStep = 1;
       this.smsTestCurrent = null;
+      this.smppStep = 1;
+      this.smppCurrent = null;
       this.viewName = 'home';
       this.pageModule = null;
       this.lastProfile = null;
@@ -814,7 +859,7 @@
           .page-state { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; padding: 3px 8px; border: 1px solid #d5e0ee; background: #fff; font-size: 11.5px; }
           .live { flex: none; color: #14663b; font-weight: 600; }
           .live::before { content: "●"; margin-right: 4px; }
-          #module-page-value, #mode-value, #etms-current-value, #eims-current-value, #sip-current-value, #sms-test-current-value { overflow: hidden; color: #536176; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+          #module-page-value, #mode-value, #etms-current-value, #eims-current-value, #sip-current-value, #sms-test-current-value, #smpp-current-value { overflow: hidden; color: #536176; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
           .d-search { margin-bottom: 6px; }
           .d-search input { width: 100%; height: 24px; padding: 0 8px; border: 1px solid #7491b5; background: #fff; font-size: 12px; }
           .d-search input:focus { outline: 1px solid #2b579a; }
@@ -1196,6 +1241,21 @@
               <div class="notice" data-i18n="smsTestNotice"></div>
             </details>
             </section>
+            <section class="workspace" id="smpp-workspace" hidden>
+            <button class="link-button back-button" id="smpp-back-modules" type="button" data-i18n="backModules">← 功能列表</button>
+            <div class="page-state"><span class="live" data-i18n="liveSmpp">已连接 SMPP 设置页面</span><span id="smpp-current-value" data-i18n="smppValue">仅指导 · 不代配置</span></div>
+            <nav class="steps" id="smpp-steps" aria-label="SMPP 设置步骤"></nav>
+            <section class="guide">
+              <span id="smpp-step-count"></span><h2 id="smpp-step-title"></h2><p id="smpp-step-description"></p>
+              <div class="guide-actions"><button class="link-button" id="smpp-locate" type="button" data-i18n="locate">定位本步</button><button class="link-button" id="smpp-next-step" type="button">下一步 →</button></div>
+            </section>
+            <h3 class="form-title" data-i18n="smppFormTitle">SMPP 设置（仅指导，不代配置）</h3>
+            <div class="current" id="smpp-current" data-i18n="smppNoForm">当前：未读取到真实 SMPP 设置表单</div>
+            <details class="form-help" id="smpp-help">
+              <summary data-i18n="helpSummary">填写说明与隐私</summary>
+              <div class="notice" data-i18n="smppNotice"></div>
+            </details>
+            </section>
             <section class="workspace" id="docs-workspace" hidden>
             <button class="link-button back-button" id="docs-back-modules" type="button" data-i18n="backModules">← 功能列表</button>
             <div class="d-search"><input id="docs-search" type="search" data-i18n-ph="docsSearchPh" placeholder="搜索手册全文…"></div>
@@ -1276,6 +1336,7 @@
       this.eimsWorkspace = this.shadow.getElementById('eims-workspace');
       this.sipWorkspace = this.shadow.getElementById('sip-workspace');
       this.smsTestWorkspace = this.shadow.getElementById('sms-test-workspace');
+      this.smppWorkspace = this.shadow.getElementById('smpp-workspace');
       this.docsWorkspace = this.shadow.getElementById('docs-workspace');
       this.docsSearch = this.shadow.getElementById('docs-search');
       this.docsContent = this.shadow.getElementById('docs-content');
@@ -1379,6 +1440,9 @@
       this.shadow.getElementById('sms-test-back-modules').addEventListener('click', () => this.emit('onBackModules'));
       this.shadow.getElementById('sms-test-locate').addEventListener('click', () => this.emit('onSmsTestStep', this.smsTestStep));
       this.shadow.getElementById('sms-test-next-step').addEventListener('click', () => this.emit('onSmsTestStep', Math.min(this.currentSmsTestSteps().length, this.smsTestStep + 1)));
+      this.shadow.getElementById('smpp-back-modules').addEventListener('click', () => this.emit('onBackModules'));
+      this.shadow.getElementById('smpp-locate').addEventListener('click', () => this.emit('onSmppStep', this.smppStep));
+      this.shadow.getElementById('smpp-next-step').addEventListener('click', () => this.emit('onSmppStep', Math.min(this.currentSmppSteps().length, this.smppStep + 1)));
       this.profilePreference.addEventListener('change', () => this.emit('onProfileChange', this.profilePreference.value));
       this.autoGuideToggle.addEventListener('change', () => this.setAutoGuidePref(this.autoGuideToggle.checked));
       this.moduleList.addEventListener('click', (event) => {
@@ -1565,7 +1629,7 @@
     }
 
     isGuidedView(id) {
-      return ['imei', 'etms-registration', 'eims-settings', 'sip-registration', 'sms-test'].includes(id);
+      return ['imei', 'etms-registration', 'eims-settings', 'sip-registration', 'sms-test', 'smpp-settings'].includes(id);
     }
 
     openPreviewTarget() {
@@ -1993,6 +2057,8 @@
       this.setSipStep(this.sipStep);
       this.renderSmsTestStepTabs();
       this.setSmsTestStep(this.smsTestStep);
+      this.renderSmppStepTabs();
+      this.setSmppStep(this.smppStep);
       if (this.controls.length) {
         this.renderModeValue();
         this.updateCurrentValue();
@@ -2002,6 +2068,7 @@
       if (this.eimsActive) this.updateEimsCurrent();
       if (this.sipActive) this.updateSipCurrent();
       if (this.smsTestActive) this.updateSmsTestCurrent();
+      if (this.viewName === 'smpp-settings') this.updateSmppCurrent();
       if (this.plan) {
         if (this.plan.kind === 'batch') this.fillBatchPreview(this.plan);
         else this.fillSinglePreview(this.plan);
@@ -2026,7 +2093,7 @@
 
     renderSubtitle() {
       const T = this.T();
-      const workspaceNames = { imei: 'Imei', 'etms-registration': 'Etms', 'eims-settings': 'Eims', 'sip-registration': 'Sip', 'sms-test': 'SmsTest' };
+      const workspaceNames = { imei: 'Imei', 'etms-registration': 'Etms', 'eims-settings': 'Eims', 'sip-registration': 'Sip', 'sms-test': 'SmsTest', 'smpp-settings': 'Smpp' };
       const key = this.viewName === 'home'
         ? 'subtitleHome'
         : this.viewName === DOC_CENTER_ID
@@ -2524,6 +2591,7 @@
       this.eimsWorkspace.hidden = true;
       this.sipWorkspace.hidden = true;
       this.smsTestWorkspace.hidden = true;
+      this.smppWorkspace.hidden = true;
       this.docsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
@@ -2575,6 +2643,7 @@
       this.eimsWorkspace.hidden = true;
       this.sipWorkspace.hidden = true;
       this.smsTestWorkspace.hidden = true;
+      this.smppWorkspace.hidden = true;
       this.docsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
@@ -2597,6 +2666,7 @@
       this.eimsWorkspace.hidden = true;
       this.sipWorkspace.hidden = true;
       this.smsTestWorkspace.hidden = true;
+      this.smppWorkspace.hidden = true;
       this.docsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
@@ -2619,6 +2689,7 @@
       this.eimsWorkspace.hidden = false;
       this.sipWorkspace.hidden = true;
       this.smsTestWorkspace.hidden = true;
+      this.smppWorkspace.hidden = true;
       this.docsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
@@ -2641,6 +2712,7 @@
       this.eimsWorkspace.hidden = true;
       this.sipWorkspace.hidden = false;
       this.smsTestWorkspace.hidden = true;
+      this.smppWorkspace.hidden = true;
       this.docsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
@@ -2663,6 +2735,30 @@
       this.eimsWorkspace.hidden = true;
       this.sipWorkspace.hidden = true;
       this.smsTestWorkspace.hidden = false;
+      this.smppWorkspace.hidden = true;
+      this.docsWorkspace.hidden = true;
+      this.renderViewTitle();
+      this.renderSubtitle();
+      this.renderRebootReminders();
+      this.autoShowWorkspace();
+    }
+
+    showSmpp() {
+      this.etmsActive = false;
+      this.eimsActive = false;
+      this.sipActive = false;
+      this.smsTestActive = false;
+      if (this.viewName === DOC_CENTER_ID) {
+        this.renderRebootReminders();
+        return;
+      }
+      this.beginGuideView('smpp-settings');
+      this.imeiWorkspace.hidden = true;
+      this.etmsWorkspace.hidden = true;
+      this.eimsWorkspace.hidden = true;
+      this.sipWorkspace.hidden = true;
+      this.smsTestWorkspace.hidden = true;
+      this.smppWorkspace.hidden = false;
       this.docsWorkspace.hidden = true;
       this.renderViewTitle();
       this.renderSubtitle();
@@ -2684,6 +2780,7 @@
       this.eimsWorkspace.hidden = true;
       this.sipWorkspace.hidden = true;
       this.smsTestWorkspace.hidden = true;
+      this.smppWorkspace.hidden = true;
       this.docsWorkspace.hidden = false;
       this.renderViewTitle();
       this.renderSubtitle();
@@ -3152,6 +3249,55 @@
       this.shadow.getElementById('sms-test-next-step').disabled = this.smsTestStep === steps.length;
       this.shadow.querySelectorAll('[data-sms-test-step]').forEach((button) => {
         if (Number(button.dataset.smsTestStep) === this.smsTestStep) button.setAttribute('aria-current', 'step');
+        else button.removeAttribute('aria-current');
+      });
+    }
+
+    currentSmppSteps() {
+      return this.T().smppSteps;
+    }
+
+    setSmppPage(current) {
+      this.smppCurrent = current || null;
+      this.showSmpp();
+      this.updateSmppCurrent();
+    }
+
+    updateSmppCurrent() {
+      const T = this.T();
+      writeText(this.shadow.getElementById('smpp-current'), this.smppCurrent ? T.currentSmpp : T.smppNoForm);
+      writeText(this.shadow.getElementById('smpp-current-value'), T.smppValue);
+      this.setSmppStep(this.smppStep);
+    }
+
+    renderSmppStepTabs() {
+      const T = this.T();
+      const container = this.shadow.getElementById('smpp-steps');
+      const steps = this.currentSmppSteps();
+      container.replaceChildren();
+      steps.forEach((_, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'step-tab';
+        button.dataset.smppStep = String(index + 1);
+        button.textContent = `${index + 1} ${T.smppTabLabels[index]}`;
+        button.addEventListener('click', () => this.emit('onSmppStep', index + 1));
+        container.appendChild(button);
+      });
+    }
+
+    setSmppStep(step) {
+      const T = this.T();
+      const steps = this.currentSmppSteps();
+      this.smppStep = Math.max(1, Math.min(steps.length, Number(step) || 1));
+      const content = steps[this.smppStep - 1];
+      writeText(this.shadow.getElementById('smpp-step-count'), T.stepCount(this.smppStep, steps.length));
+      writeText(this.shadow.getElementById('smpp-step-title'), content[0]);
+      writeText(this.shadow.getElementById('smpp-step-description'), content[1]);
+      writeText(this.shadow.getElementById('smpp-next-step'), this.smppStep === steps.length ? T.lastStep : T.nextStep);
+      this.shadow.getElementById('smpp-next-step').disabled = this.smppStep === steps.length;
+      this.shadow.querySelectorAll('[data-smpp-step]').forEach((button) => {
+        if (Number(button.dataset.smppStep) === this.smppStep) button.setAttribute('aria-current', 'step');
         else button.removeAttribute('aria-current');
       });
     }

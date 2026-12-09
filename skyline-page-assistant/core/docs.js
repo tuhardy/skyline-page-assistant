@@ -87,6 +87,25 @@
       ],
       ref: { docId: 'voice-manual-cn', section: '短信设置' }
     },
+    'smpp-settings': {
+      zh: [
+        'Client：SK 主动连接远端 SMPP Server，无需设备公网 IP；在远端平台创建账号，设备填写账号、密码、服务器 IP 和端口。',
+        'Server：SK 开门等待对端连接，需要公网可达的 IP 和防火墙/端口放行；账号在设备上创建。',
+        '公网 IP 是对端可路由访问的地址，不是仅有一个局域网地址或 NAT 地址就算对接成功；双方必须先确认 IP/端口连通。',
+        '账号、密码、目的地址和端口只由你在真实表单填写；高级响应、编码、重试和路由选项无明确要求时保持原值。',
+        '可选中转部署：Ubuntu 22.04+、2 核 CPU、8 GB 内存（推荐 16 GB）、60 GB 可用硬盘和 1 个公网 IPv4，用于在自有或租用服务器部署 SMPP 平台。',
+        '基本/高级设置分别手动提交；Idle 不等于已连接，须用测试短信、设备统计和对端会话/日志共同验收。'
+      ],
+      en: [
+        'Client: SK connects to a remote SMPP Server and needs no public IP. Create the account on the remote platform, then enter its account, password, server IP and port on SK.',
+        'Server: SK listens for peers and requires a publicly reachable IP plus firewall/port access. Create SMPP accounts on the SK device.',
+        'A public IP must be routable by the peer; a LAN address or NAT alone does not prove connectivity. Check IP/port reachability first.',
+        'Enter account, password, destination and port only in the real form. Leave response, encoding, retry and routing options unchanged unless the platform requires changes.',
+        'Optional relay deployment: Ubuntu 22.04+, 2 CPU cores, 8 GB RAM (16 GB recommended), 60 GB free disk and one public IPv4 for your own or rented SMPP server.',
+        'Submit Basic and Advanced Settings manually. Idle does not mean connected; verify with a test SMS, device statistics and peer session/logs.'
+      ],
+      ref: { docId: 'user-manual-en', section: 'SMPP V3.4' }
+    },
     'sip-registration': {
       zh: [
         '注册：所有端口共享同一套账号和服务器；多端口：按线路/群组配置，相同账号、密码和服务器构成群组。',

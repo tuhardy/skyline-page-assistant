@@ -42,6 +42,13 @@
       pages: ['goip_sms_ctl_en.html', 'goip_sms_ctl_cn.html']
     },
     {
+      id: 'smpp-settings',
+      name: 'SMPP 设置',
+      capability: 'guide',
+      family: 'sms',
+      pages: ['smpp_config_en.html', 'smpp_config_cn.html']
+    },
+    {
       id: 'sip-registration',
       name: 'SIP 注册',
       capability: 'guide',

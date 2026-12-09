@@ -135,7 +135,7 @@ try {
   }))()`);
   assert.deepEqual(initial, {
     layout: 'drawer', positions: {}, moveMode: false, moveLabel: '移动', navVisible: true,
-    guideVisible: false, previewVisible: false, rows: 12, maxRowHeight: 34, duplicateIds: []
+    guideVisible: false, previewVisible: false, rows: 13, maxRowHeight: 34, duplicateIds: []
   });
 
   await evaluate(`(() => {

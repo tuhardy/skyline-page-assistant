@@ -8,9 +8,10 @@
   const eims = globalThis.SkylineEims;
   const sip = globalThis.SkylineSip;
   const smsTest = globalThis.SkylineSmsTest;
+  const smpp = globalThis.SkylineSmpp;
   const isMainPage = /^\/main_(?:en|cn)\.html$/.test(location.pathname);
   const isDirectImeiPage = /^\/goip_imei_(?:en|cn)\.html$/.test(location.pathname);
-  if (!imei || !moduleRegistry || !etms || !eims || !sip || !smsTest || (isMainPage && !deviceProfile) || (!isMainPage && !isDirectImeiPage) || window !== window.top) return;
+  if (!imei || !moduleRegistry || !etms || !eims || !sip || !smsTest || !smpp || (isMainPage && !deviceProfile) || (!isMainPage && !isDirectImeiPage) || window !== window.top) return;
 
   const STORAGE_KEY = 'skyline.imei.pending';
   const ETMS_STORAGE_KEY = 'skyline.etms.pending';
@@ -86,6 +87,14 @@
     '核对成功/失败计数': 'Verify success and failure counts',
     '测试短信': 'Test SMS',
     '打开短信统计': 'Open SMS Statistics',
+    '选择 Client 或 Server': 'Select Client or Server',
+    '确认网络与公网条件': 'Check network and public access',
+    '确认账号在哪里创建': 'Confirm where the account is created',
+    '填写对端 IP 和端口': 'Enter peer IP and port',
+    '按需核对高级设置': 'Review Advanced Settings as required',
+    '人工提交真实表单': 'Submit the real forms manually',
+    '核对状态并测试短信': 'Check status and test SMS',
+    'SMPP 设置': 'SMPP Settings',
     'SIP 注册': 'SIP Registration',
     '点击 Save and Reboot；进入后仍需单独确认': 'Click Save and Reboot; a separate confirmation is still required',
     '打开IMEI 修改': 'Open IMEI Change',
@@ -93,6 +102,7 @@
     '打开EIMS 注册': 'Open EIMS Registration',
     '打开SIP 注册': 'Open SIP Registration',
     '打开测试短信': 'Open Test SMS',
+    '打开SMPP 设置': 'Open SMPP Settings',
     '打开SMS 控制': 'Open SMS Control',
     '打开呼叫时长限制': 'Open Call Duration Limit',
     '打开呼叫次数限制': 'Open Call Num Control',
@@ -880,6 +890,29 @@
     highlight(smsTest.stepTarget(current, step), step, labels[step] || '测试短信', scroll);
   }
 
+  function readSmppPage() {
+    const current = smpp.readCurrent(pageDocument);
+    if (!current) throw new Error('未找到真实 SMPP 设置表单。');
+    panel.setSmppPage(current);
+    return current;
+  }
+
+  function highlightSmppStep(step, scroll = true) {
+    const current = smpp.readCurrent(pageDocument);
+    panel.setSmppStep(step);
+    const labels = {
+      1: '选择 Client 或 Server',
+      2: '确认网络与公网条件',
+      3: '确认账号在哪里创建',
+      4: '填写对端 IP 和端口',
+      5: '按需核对高级设置',
+      6: '人工提交真实表单',
+      7: '核对状态并测试短信'
+    };
+    // 只定位真实结构；不读取配置值，也绝不调用 Submit/Add New/Delete。
+    highlight(smpp.stepTarget(current, step), step, labels[step] || 'SMPP 设置', scroll);
+  }
+
   function scheduleEimsVerification(targetDocument, delay) {
     if (eimsVerificationTimer) clearTimeout(eimsVerificationTimer);
     const sequence = ++eimsVerificationSequence;
@@ -1114,6 +1147,13 @@
         return;
       }
       highlightSmsTestStep(step);
+    },
+    onSmppStep(step) {
+      if (!pageDocument || !activeModule || activeModule.id !== 'smpp-settings') {
+        openModule('smpp-settings');
+        return;
+      }
+      highlightSmppStep(step);
     },
     onTargetChange() {
       panel.setStep(2);
@@ -1525,6 +1565,23 @@
     if (panel.isWorkspaceVisible()) highlightSmsTestStep(1);
   }
 
+  function attachSmppPage(targetDocument, targetWindow) {
+    clearHighlight();
+    pageDocument = targetDocument;
+    pageWindow = targetWindow;
+    controls = [];
+    activeModule = moduleRegistry.getModule('smpp-settings');
+    submitting = false;
+    etmsSubmitting = false;
+    eimsSubmitting = false;
+    panel.setBusy(false);
+    installAssistantStyles(pageDocument);
+    readSmppPage();
+    panel.setResult('info', '已识别真实 SMPP 设置表单。请按 Client/Server 步骤自行填写、提交并验收；助手不读取配置值，也不会代提交。');
+    panel.toggle(true);
+    if (panel.isWorkspaceVisible()) highlightSmppStep(1);
+  }
+
   function attachSmsStatsPage(targetDocument, targetWindow) {
     clearHighlight();
     pageDocument = targetDocument;
@@ -1589,9 +1646,15 @@
       const isEtms = !isImei && etms.isSupportedPage(targetWindow.location, targetDocument);
       const isEims = !isImei && !isEtms && eims.isSupportedPage(targetWindow.location, targetDocument);
       const isSip = !isImei && !isEtms && !isEims && sip.isSupportedPage(targetWindow.location, targetDocument);
-      const isSmsTest = !isImei && !isEtms && !isEims && !isSip && smsTest.isSupportedPage(targetWindow.location, targetDocument);
-      const isSmsStats = !isImei && !isEtms && !isEims && !isSip && !isSmsTest && smsTest.isSupportedStatsPage(targetWindow.location, targetDocument);
-      const nextModuleId = isImei ? 'imei' : (isEtms ? 'etms-registration' : (isEims ? 'eims-settings' : (isSip ? 'sip-registration' : ((isSmsTest || isSmsStats) ? 'sms-test' : null))));
+      const isSmpp = !isImei && !isEtms && !isEims && !isSip && smpp.isSupportedPage(targetWindow.location, targetDocument);
+      const isSmsTest = !isImei && !isEtms && !isEims && !isSip && !isSmpp && smsTest.isSupportedPage(targetWindow.location, targetDocument);
+      const isSmsStats = !isImei && !isEtms && !isEims && !isSip && !isSmpp && !isSmsTest && smsTest.isSupportedStatsPage(targetWindow.location, targetDocument);
+      const nextModuleId = isImei ? 'imei'
+        : (isEtms ? 'etms-registration'
+          : (isEims ? 'eims-settings'
+            : (isSip ? 'sip-registration'
+              : (isSmpp ? 'smpp-settings'
+                : ((isSmsTest || isSmsStats) ? 'sms-test' : null)))));
       if (nextModuleId) {
         if (pageDocument !== targetDocument) {
           if (pageDocument && activeModule && activeModule.id !== nextModuleId) detachPage();
@@ -1599,6 +1662,7 @@
           else if (isEtms) attachEtmsPage(targetDocument, targetWindow);
           else if (isEims) attachEimsPage(targetDocument, targetWindow);
           else if (isSip) attachSipPage(targetDocument, targetWindow);
+          else if (isSmpp) attachSmppPage(targetDocument, targetWindow);
           else if (isSmsTest) attachSmsTestPage(targetDocument, targetWindow);
           else attachSmsStatsPage(targetDocument, targetWindow);
         } else if (isEtms) {

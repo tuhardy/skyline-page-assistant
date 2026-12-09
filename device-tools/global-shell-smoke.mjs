@@ -7,7 +7,7 @@ const project = 'C:\\Users\\EDY\\Desktop\\sk基本操作\\skyline-page-assistant
 let topModelText = 'MP 664 eSIM V8.5';
 let softwareVersion = '';
 const menuPages = [
-  'goip_imei', 'user_management', 'eims_settings', 'goip_sms', 'goip_sms_stat', 'goip_sms_ctl', 'protocol_config', 'phone_book', 'call_dur_ctl',
+  'goip_imei', 'user_management', 'eims_settings', 'goip_sms', 'goip_sms_stat', 'goip_sms_ctl', 'smpp_config', 'protocol_config', 'phone_book', 'call_dur_ctl',
   'goip_calls_ctl', 'goip_talks_ctl', 'call_ctrl_setting', 'save_reboot'
 ];
 const sections = ['Settings', 'SMS', 'System'].map((name) => `
@@ -94,6 +94,21 @@ const smsStatsPage = `<!doctype html><html><head><meta charset="utf-8"></head><b
 <table class="listHead"><tr id="sms-stats-range-row"><td>Data List</td><td><input type="submit" value="ShowCur"><input type="submit" value="ShowAll"><input id="sms-stats-clear" type="submit" value="ClearData" onclick="window.__smsStatsClearClicks=(window.__smsStatsClearClicks||0)+1;return false;"><select id="ID_SmsStatisticsBox_Select"><option value="0">Last hour</option><option value="3">total</option></select></td></tr></table>
 <table id="ID_TabSmsStat"><tbody><tr id="sms-stats-total-row"><td>Total</td><td>0</td><td>0</td><td>0</td><td>0</td></tr></tbody></table>
 </div></form></div></body></html>`;
+const smppPage = `<!doctype html><html><head><meta charset="utf-8"></head><body>
+<form name="smppBasic"><table><tbody>
+<tr id="smpp-mode-row"><td>SMPP</td><td><select id="ID_smpp_enable" name="smpp_enable"><option value="0">NONE</option><option value="1">CLIENT</option><option value="2">SERVER</option></select></td></tr>
+<tr id="smpp-listen-port-row"><td>Port</td><td><input name="smpp_port" value="2775"></td></tr>
+</tbody></table>
+<table id="ID_smppTableBox"><thead><tr><th>SMPP Account</th><th>Password</th><th>IP</th><th>Port</th><th>Status</th></tr></thead><tbody>
+<tr><td><input value="smpp-account-must-not-leak"></td><td><input type="password" value="smpp-secret-must-not-leak"></td><td><input value="192.0.2.10"></td><td><input value="2775"></td><td>Idle</td></tr>
+</tbody></table>
+<input id="smpp-basic-submit" type="submit" value="Submit" onclick="window.__smppBasicSubmits=(window.__smppBasicSubmits||0)+1;return false;">
+<input id="smpp-add" type="button" value="Add New" onclick="window.__smppAddClicks=(window.__smppAddClicks||0)+1;return false;">
+<input id="smpp-delete" type="button" value="Delete" onclick="window.__smppDeleteClicks=(window.__smppDeleteClicks||0)+1;return false;">
+</form>
+<form name="smppAdvanced"><table><tbody><tr id="smpp-submit-response-row"><td>Submit Response</td><td><select id="ID_smpp_submit_resp" name="smpp_submit_resp"><option>Submitted</option><option>Sent</option></select></td></tr></tbody></table>
+<input id="smpp-advanced-submit" type="submit" value="Submit" onclick="window.__smppAdvancedSubmits=(window.__smppAdvancedSubmits||0)+1;return false;"></form>
+</body></html>`;
 const pages = {
   '/main_cn.html': '<!doctype html><html><head><meta charset="utf-8"><style>html,body,iframe{margin:0;width:100%;height:100%;border:0}</style></head><body><iframe src="mainindex_cn.html"></iframe></body></html>',
   '/mainindex_cn.html': `<!doctype html><html><frameset cols="*,1050,*"><frame name="top" src="main_top_cn.html"><frameset rows="96,*"><frame src="about:blank"><frameset cols="190,*"><frame name="left" src="main_left_cn.html"><frame name="right" src="initial_config_cn.html"></frameset></frameset><frame src="about:blank"></frameset></html>`,
@@ -109,6 +124,7 @@ pages['/eims_settings_cn.html'] = eimsPage;
 pages['/protocol_config_cn.html'] = sipPage;
 pages['/goip_sms_cn.html'] = smsTestPage;
 pages['/goip_sms_stat_cn.html'] = smsStatsPage;
+pages['/smpp_config_cn.html'] = smppPage;
 
 const server = http.createServer((request, response) => {
   if (request.url === '/main_top_cn.html') {
@@ -183,6 +199,7 @@ try {
   await evaluate(await readFile(`${project}\\core\\eims.js`, 'utf8'));
   await evaluate(await readFile(`${project}\\core\\sip.js`, 'utf8'));
   await evaluate(await readFile(`${project}\\core\\sms-test.js`, 'utf8'));
+  await evaluate(await readFile(`${project}\\core\\smpp.js`, 'utf8'));
   await evaluate(await readFile(`${project}\\core\\modules.js`, 'utf8'));
   await evaluate(await readFile(`${project}\\core\\device-profile.js`, 'utf8'));
   await evaluate(await readFile(`${project}\\core\\docs-data.js`, 'utf8'));
@@ -231,7 +248,7 @@ try {
     document.querySelectorAll('#skyline-page-assistant-host').forEach((host) => host.remove());
   `);
   await evaluate(await readFile(`${project}\\content\\controller.js`, 'utf8'));
-  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 7 && ${shadow}.getElementById('profile-status').textContent === '自动：短信设备（MP）'`);
+  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 8 && ${shadow}.getElementById('profile-status').textContent === '自动：短信设备（MP）'`);
   const initial = await evaluate(`(() => ({
     hosts: document.querySelectorAll('#skyline-page-assistant-host').length,
     homeVisible: !${shadow}.getElementById('module-home').hidden,
@@ -254,10 +271,10 @@ try {
       if (['eims_settings_cn.html', 'goip_sms_ctl_cn.html'].includes(link.getAttribute('href'))) link.closest('li').classList.add('MenuOff');
     });
   })()`);
-  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 12 && ${shadow}.getElementById('profile-status').textContent === '自动：语音设备（GoIP）'`);
+  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 13 && ${shadow}.getElementById('profile-status').textContent === '自动：语音设备（GoIP）'`);
   const automaticVoice = await evaluate(`(() => ({
     modules: ${shadow}.querySelectorAll('[data-module-id]').length,
-    smsEntries: ${shadow}.querySelectorAll('[data-module-id="etms-registration"], [data-module-id="eims-settings"], [data-module-id="sms-test"], [data-module-id="sms-control"]').length,
+    smsEntries: ${shadow}.querySelectorAll('[data-module-id="etms-registration"], [data-module-id="eims-settings"], [data-module-id="sms-test"], [data-module-id="sms-control"], [data-module-id="smpp-settings"]').length,
     voiceEntries: ${shadow}.querySelectorAll('[data-module-id="sip-registration"], [data-module-id="call-duration"], [data-module-id="call-count"], [data-module-id="talk-numbers"], [data-module-id="call-control"]').length,
     voiceNames: Array.from(${shadow}.querySelectorAll('[data-module-id="sip-registration"], [data-module-id="call-duration"], [data-module-id="call-count"], [data-module-id="talk-numbers"], [data-module-id="call-control"]'), (row) => row.querySelector('strong').textContent),
     status: ${shadow}.getElementById('profile-status').textContent
@@ -460,7 +477,7 @@ try {
     const top = document.querySelector('iframe').contentDocument.querySelector('frame[name="top"]').contentDocument;
     top.querySelector('.top_info_link').textContent = 'TOP 192.168.90.242';
   })()`);
-  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 12 && ${shadow}.getElementById('profile-status').textContent === '自动：语音设备（516）'`);
+  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 13 && ${shadow}.getElementById('profile-status').textContent === '自动：语音设备（516）'`);
   const softwareFallback = await evaluate(`(() => ({
     modules: ${shadow}.querySelectorAll('[data-module-id]').length,
     status: ${shadow}.getElementById('profile-status').textContent
@@ -471,7 +488,7 @@ try {
     select.value = 'voice';
     select.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
-  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 12 && globalThis.__profilePreference === 'voice'`);
+  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 13 && globalThis.__profilePreference === 'voice'`);
   const manualVoice = await evaluate(`(() => ({
     modules: ${shadow}.querySelectorAll('[data-module-id]').length,
     status: ${shadow}.getElementById('profile-status').textContent,
@@ -483,7 +500,7 @@ try {
     select.value = 'sms';
     select.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
-  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 7 && globalThis.__profilePreference === 'sms'`);
+  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 8 && globalThis.__profilePreference === 'sms'`);
   const manualSms = await evaluate(`(() => ({
     modules: ${shadow}.querySelectorAll('[data-module-id]').length,
     status: ${shadow}.getElementById('profile-status').textContent,
@@ -499,7 +516,7 @@ try {
     select.value = 'auto';
     select.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
-  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 7 && ${shadow}.getElementById('profile-status').textContent === '自动：短信设备（MP）' && globalThis.__profilePreference === 'auto'`);
+  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 8 && ${shadow}.getElementById('profile-status').textContent === '自动：短信设备（MP）' && globalThis.__profilePreference === 'auto'`);
   const restoredAuto = await evaluate(`(() => ({
     modules: ${shadow}.querySelectorAll('[data-module-id]').length,
     status: ${shadow}.getElementById('profile-status').textContent,
@@ -579,6 +596,56 @@ try {
     previewHidden: ${shadow}.getElementById('module-preview').hidden
   })`);
   await evaluate(`${shadow}.getElementById('lang-zh').click()`);
+
+  // SMPP：7 步只读定位；Client/Server 说明不生成自己的配置表单，所有真实操作按钮保持零点击。
+  await evaluate(`${shadow}.querySelector('[data-module-id="smpp-settings"] .d-open').click()`);
+  await waitFor(`${rightPath} === '/smpp_config_cn.html' && !${shadow}.getElementById('smpp-workspace').hidden`);
+  const smppAttached = await evaluate(`({
+    title: ${shadow}.getElementById('view-title').textContent,
+    current: ${shadow}.getElementById('smpp-current').textContent,
+    steps: ${shadow}.querySelectorAll('[data-smpp-step]').length,
+    hasOwnInputs: Boolean(${shadow}.querySelector('#smpp-workspace input, #smpp-workspace select, #smpp-workspace textarea')),
+    panelText: ${shadow}.getElementById('smpp-workspace').textContent
+  })`);
+  const smppTargets = [];
+  const smppGuidance = [];
+  for (const step of [1, 2, 3, 4, 5, 6, 7]) {
+    await evaluate(`${shadow}.querySelector('[data-smpp-step="${step}"]').click()`);
+    smppTargets.push(await evaluate(`${rightDocument}.querySelector('.skyline-page-assistant-highlight')?.id || null`));
+    smppGuidance.push(await evaluate(`${shadow}.getElementById('smpp-step-description').textContent`));
+  }
+  await evaluate(`${shadow}.querySelector('#guide-panel [data-workspace-tab="details"]').click()`);
+  const smppDetails = await evaluate(`({
+    name: ${shadow}.getElementById('preview-name').textContent,
+    previewHidden: ${shadow}.getElementById('module-preview').hidden,
+    guideHidden: ${shadow}.getElementById('guide-panel').hidden,
+    path: ${rightPath}
+  })`);
+  await evaluate(`${shadow}.getElementById('preview-open').click()`);
+  const smppReturned = await evaluate(`({
+    step: ${shadow}.getElementById('smpp-step-count').textContent,
+    guideHidden: ${shadow}.getElementById('guide-panel').hidden,
+    path: ${rightPath}
+  })`);
+  await evaluate(`${shadow}.getElementById('lang-en').click()`);
+  const smppEnglish = await evaluate(`({
+    steps: ${shadow}.querySelectorAll('[data-smpp-step]').length,
+    badge: ${rightDocument}.querySelector('.skyline-page-assistant-step-badge')?.textContent || '',
+    value: ${shadow}.getElementById('smpp-current-value').textContent
+  })`);
+  await evaluate(`${shadow}.getElementById('lang-zh').click()`);
+  const smppUnchanged = await evaluate(`(() => {
+    const right = ${rightDocument};
+    return {
+      basicSubmits: right.defaultView.__smppBasicSubmits || 0,
+      advancedSubmits: right.defaultView.__smppAdvancedSubmits || 0,
+      addClicks: right.defaultView.__smppAddClicks || 0,
+      deleteClicks: right.defaultView.__smppDeleteClicks || 0,
+      account: right.querySelector('#ID_smppTableBox input').value,
+      password: right.querySelector('#ID_smppTableBox input[type="password"]').value,
+      reminderCount: globalThis.__rebootReminders.length
+    };
+  })()`);
   await evaluate(`document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentWindow.location.href = 'initial_config_cn.html'`);
   await waitFor(`${rightPath} === '/initial_config_cn.html'`);
 
@@ -594,7 +661,7 @@ try {
     select.value = 'auto';
     select.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
-  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 12 && ${shadow}.getElementById('profile-status').textContent === '自动：未识别' && globalThis.__profilePreference === 'auto'`);
+  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 13 && ${shadow}.getElementById('profile-status').textContent === '自动：未识别' && globalThis.__profilePreference === 'auto'`);
   const unknownFallback = await evaluate(`(() => ({
     ids: Array.from(${shadow}.querySelectorAll('[data-module-id]'), (button) => button.dataset.moduleId),
     status: ${shadow}.getElementById('profile-status').textContent
@@ -606,7 +673,7 @@ try {
     const left = document.querySelector('iframe').contentDocument.querySelector('frame[name="left"]').contentDocument;
     left.querySelectorAll('a[target="right"]').forEach((link) => link.closest('li').classList.remove('MenuOff'));
   })()`);
-  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 7 && ${shadow}.getElementById('profile-status').textContent === '自动：短信设备（MP）'`);
+  await waitFor(`${shadow}.querySelectorAll('[data-module-id]').length === 8 && ${shadow}.getElementById('profile-status').textContent === '自动：短信设备（MP）'`);
 
   await evaluate(`${shadow}.querySelector('[data-module-id="imei"]').click()`);
   await waitFor(`${rightPath} === '/goip_imei_cn.html' && !${shadow}.getElementById('imei-workspace').hidden`);
@@ -924,10 +991,10 @@ try {
   assert.equal(initial.hosts, 1);
   assert.equal(initial.homeVisible, true);
   assert.equal(initial.imeiHidden, true);
-  assert.equal(initial.modules, 7);
+  assert.equal(initial.modules, 8);
   assert.equal(initial.profile, '自动：短信设备（MP）', '右上角 MP 型号应优先识别为短信设备');
   assert.equal(initial.preference, 'auto');
-  assert.deepEqual(automaticVoice, { modules: 12, smsEntries: 4, voiceEntries: 5, voiceNames: ['SIP 注册', '呼叫时长限制', '呼叫次数限制', '通话次数限制', '呼叫流量限制'], status: '自动：语音设备（GoIP）' });
+  assert.deepEqual(automaticVoice, { modules: 13, smsEntries: 5, voiceEntries: 5, voiceNames: ['SIP 注册', '呼叫时长限制', '呼叫次数限制', '通话次数限制', '呼叫流量限制'], status: '自动：语音设备（GoIP）' });
   assert.deepEqual(voiceHelpCollapsed, {
     callHeight: 34,
     talkHeight: 34,
@@ -1003,15 +1070,15 @@ try {
   assert.match(sipRebootGuide.result, /目标端口均为 Ready/);
   assert.equal(sipRebootGuide.saveRebootClicks, 0, 'SIP 保存重启只能定位菜单，不能点击真实链接');
   assert.equal(sipRebootGuide.path, '/protocol_config_cn.html');
-  assert.deepEqual(softwareFallback, { modules: 12, status: '自动：语音设备（516）' });
+  assert.deepEqual(softwareFallback, { modules: 13, status: '自动：语音设备（516）' });
   assert.deepEqual(unknownFallback, {
     // 功能表按设备真实菜单位置分组（移动/短信/语音/系统设置），DOM 顺序为分组后的顺序
-    ids: ['imei', 'eims-settings', 'sms-test', 'sms-control', 'sip-registration', 'call-duration', 'call-count', 'talk-numbers', 'call-control', 'etms-registration', 'save-reboot', 'docs-center'],
+    ids: ['imei', 'eims-settings', 'sms-test', 'sms-control', 'smpp-settings', 'sip-registration', 'call-duration', 'call-count', 'talk-numbers', 'call-control', 'etms-registration', 'save-reboot', 'docs-center'],
     status: '自动：未识别'
   });
-  assert.deepEqual(manualVoice, { modules: 12, status: '手动：语音设备', saved: 'voice' });
-  assert.deepEqual(manualSms, { modules: 7, status: '手动：短信设备', saved: 'sms' });
-  assert.deepEqual(restoredAuto, { modules: 7, status: '自动：短信设备（MP）', saved: 'auto' });
+  assert.deepEqual(manualVoice, { modules: 13, status: '手动：语音设备', saved: 'voice' });
+  assert.deepEqual(manualSms, { modules: 8, status: '手动：短信设备', saved: 'sms' });
+  assert.deepEqual(restoredAuto, { modules: 8, status: '自动：短信设备（MP）', saved: 'auto' });
   assert.equal(smsTestAttached.title, '测试短信指导');
   assert.ok(smsTestInitialForm.scrollY > 0 && smsTestInitialForm.visible, '首次进入测试短信就必须滚动到真实端口/表单区域');
   assert.match(smsTestAttached.current, /不读取这些值/);
@@ -1032,6 +1099,23 @@ try {
   assert.deepEqual(smsStatsUnchanged, { clearClicks: 0, path: '/goip_sms_stat_cn.html' }, '短信统计只能定位和核对，不得自动 ClearData');
   assert.deepEqual(smsTestReturned, { step: '第 4 步，共 5 步', guideHidden: false, path: '/goip_sms_cn.html' });
   assert.deepEqual(smsTestEnglish, { workspaceHidden: true, guideHidden: true, previewHidden: true }, '语言切换不得重新展开统计步骤面板');
+  assert.equal(smppAttached.title, 'SMPP 设置指导');
+  assert.match(smppAttached.current, /Client\/Server/);
+  assert.equal(smppAttached.steps, 7);
+  assert.equal(smppAttached.hasOwnInputs, false, 'SMPP 指导面板不得生成自己的配置输入框');
+  assert.doesNotMatch(smppAttached.panelText, /smpp-account-must-not-leak|smpp-secret-must-not-leak|192\.0\.2\.10/);
+  assert.deepEqual(smppTargets, ['smpp-mode-row', 'smpp-listen-port-row', 'ID_smppTableBox', 'ID_smppTableBox', 'smpp-submit-response-row', 'smpp-basic-submit', 'ID_smppTableBox']);
+  assert.match(smppGuidance.join(' '), /Client 的账号由对端平台创建/);
+  assert.match(smppGuidance.join(' '), /Server 的账号在设备上创建/);
+  assert.match(smppGuidance.join(' '), /Idle 不等于已连接/);
+  assert.match(smppAttached.panelText, /不是“租用后由我方安装”的产品承诺/);
+  assert.deepEqual(smppDetails, { name: 'SMPP 设置', previewHidden: false, guideHidden: true, path: '/smpp_config_cn.html' });
+  assert.deepEqual(smppReturned, { step: '第 7 步，共 7 步', guideHidden: false, path: '/smpp_config_cn.html' });
+  assert.deepEqual(smppEnglish, { steps: 7, badge: 'Step 7 · Check status and test SMS', value: 'Guide only · Never auto-configure' });
+  assert.deepEqual(smppUnchanged, {
+    basicSubmits: 0, advancedSubmits: 0, addClicks: 0, deleteClicks: 0,
+    account: 'smpp-account-must-not-leak', password: 'smpp-secret-must-not-leak', reminderCount: 0
+  }, 'SMPP 指导不得读取到面板、改值、代点提交/新增/删除或生成保存重启提醒');
   assert.equal(initial.viewportWidth, 1600);
   assert.ok(initial.panelRight <= initial.viewportWidth && initial.panelRight >= initial.viewportWidth - 40, '面板必须位于顶层视口右侧空白边缘');
   assert.deepEqual(imeiAttached, { path: '/goip_imei_cn.html', ports: 1, homeHidden: false }, '默认固定时进入指导仍保留左侧功能导航');

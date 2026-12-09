@@ -97,7 +97,7 @@ test('manual selection overrides detection and controls visible module families'
   assert.equal(profiles.resolveEffective('auto', 'unknown'), 'unknown');
   assert.deepEqual(
     profiles.modulesForProfile(list, 'sms').map((module) => module.id),
-    ['imei', 'etms-registration', 'eims-settings', 'sms-test', 'sms-control', 'save-reboot'],
+    ['imei', 'etms-registration', 'eims-settings', 'sms-test', 'sms-control', 'smpp-settings', 'save-reboot'],
     'SMS devices must not show voice controls'
   );
   assert.equal(profiles.modulesForProfile(list, 'voice').length, list.length, 'voice devices include SMS and voice controls');
