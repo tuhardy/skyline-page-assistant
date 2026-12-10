@@ -853,22 +853,30 @@ try {
     active: ${shadow}.querySelector('[data-module-id="eims-settings"]').classList.contains('active'),
     moduleName: ${shadow}.querySelector('[data-module-id="eims-settings"] strong').textContent
   }))()`);
-  await waitFor(`${shadow}.getElementById('eims-workspace').hidden === false && ${shadow}.getElementById('eims-current').textContent.includes('NONE')`);
-  const eimsAttached = await evaluate(`(() => ({
-    workspaceVisible: !${shadow}.getElementById('eims-workspace').hidden,
-    current: ${shadow}.getElementById('eims-current').textContent,
-    panelFormRemoved: !${shadow}.getElementById('eims-server') && !${shadow}.getElementById('eims-password'),
-    helpOpen: ${shadow}.getElementById('eims-help').open,
-    helpCompact: ${shadow}.getElementById('eims-help').getBoundingClientRect().height <= ${shadow}.querySelector('#eims-help summary').getBoundingClientRect().height + 2
-  }))()`);
-  // 真实表单服务器类型仍为 NONE 时，预览必须失败并提示选择 EIMS
+  await waitFor(`${shadow}.getElementById('eims-workspace').hidden === false && ${shadow}.getElementById('eims-current').textContent.includes('EIMS')`);
+  const eimsAttached = await evaluate(`(() => {
+    const right = document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument;
+    return {
+      workspaceVisible: !${shadow}.getElementById('eims-workspace').hidden,
+      current: ${shadow}.getElementById('eims-current').textContent,
+      realType: right.getElementById('ID_esn_server_type').value,
+      serverUnchanged: right.querySelector('[name="esn_server"]').value === '',
+      usernameUnchanged: right.querySelector('[name="esn_username"]').value === '',
+      passwordUnchanged: right.querySelector('[name="esn_password"]').value === '',
+      panelFormRemoved: !${shadow}.getElementById('eims-server') && !${shadow}.getElementById('eims-password'),
+      helpOpen: ${shadow}.getElementById('eims-help').open,
+      helpCompact: ${shadow}.getElementById('eims-help').getBoundingClientRect().height <= ${shadow}.querySelector('#eims-help summary').getBoundingClientRect().height + 2
+    };
+  })()`);
+  // 若客户把类型改回 NONE，预览仍必须失败
+  await evaluate(`document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument.getElementById('ID_esn_server_type').value = '0'`);
   await evaluate(`${shadow}.getElementById('eims-preview-button').click()`);
   await waitFor(`${shadow}.getElementById('result').textContent.includes('EIMS') && ${shadow}.getElementById('result').textContent.includes('类型')`);
   const eimsWrongType = await evaluate(`(() => ({
     result: ${shadow}.getElementById('result').textContent,
     previewHidden: ${shadow}.getElementById('eims-preview').hidden
   }))()`);
-  // 用户直接在设备真实表单选择 EIMS 并填写；密码框为空时预览必须失败
+  // 用户直接在设备真实表单填写；密码框为空时预览必须失败
   await evaluate(`(() => {
     const right = document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument;
     right.getElementById('ID_esn_server_type').value = '1';
@@ -1203,7 +1211,11 @@ try {
   assert.deepEqual(etmsReminderDedup, { saved: ['imei', 'etms-registration'], addCalls: 3, cardVisible: true }, '重复 Submit 可以记录再次调用，但同一模块提醒不得重复计数');
   assert.deepEqual(eimsNavigation, { path: '/eims_settings_cn.html', active: true, moduleName: 'EIMS 注册' });
   assert.equal(eimsAttached.workspaceVisible, true, 'EIMS 页面应进入独立工作区');
-  assert.match(eimsAttached.current, /NONE/, '工作区应如实显示真实表单的当前服务器类型');
+  assert.match(eimsAttached.current, /EIMS/, '进入功能时应把服务器类型选为 EIMS');
+  assert.equal(eimsAttached.realType, '1', '真实下拉必须已选 EIMS');
+  assert.equal(eimsAttached.serverUnchanged, true, '不得代填服务器地址');
+  assert.equal(eimsAttached.usernameUnchanged, true, '不得代填用户名');
+  assert.equal(eimsAttached.passwordUnchanged, true, '不得改密码框');
   assert.equal(eimsAttached.panelFormRemoved, true, '面板不再提供 EIMS 表单字段，全部直接在真实表单填写');
   assert.equal(eimsAttached.helpOpen, false, 'EIMS 长说明默认收起');
   assert.equal(eimsAttached.helpCompact, true, 'EIMS 收起时只占一行摘要');

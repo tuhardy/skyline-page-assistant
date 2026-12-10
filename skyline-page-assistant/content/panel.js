@@ -251,7 +251,7 @@
       etmsTabLabels: ['区块', '类型', '填写', '提交', '状态'],
       eimsSteps: [
         ['确认 EIMS 区块', '只在“基本设置”的 EIMS 注册区块操作。'],
-        ['选择 EIMS', '在真实表单把服务器类型选为 EIMS；NONE/EMDA 不是本流程。'],
+        ['选择 EIMS', '进入本功能时助手会把服务器类型选为 EIMS；NONE/EMDA 不是本流程。不代填其他字段，也不代提交。'],
         ['填写注册信息', '直接在设备真实表单填写服务器地址、UDP/TCP（如有）、用户名和密码。'],
         ['预览并提交', '核对真实表单的非密码字段后，再确认真实 Submit。'],
         ['保存并重启', 'EIMS 注册状态必须保存并重启设备后才会显示；助手只定位真实菜单，不自动重启。'],
@@ -552,7 +552,7 @@
       etmsTabLabels: ['Block', 'Type', 'Fill', 'Submit', 'Status'],
       eimsSteps: [
         ['Confirm EIMS block', 'Work only in the EIMS block under Basic Settings.'],
-        ['Select EIMS', 'Set the server type to EIMS in the real form; NONE/EMDA is not this flow.'],
+        ['Select EIMS', 'Opening this module selects EIMS as the server type. NONE/EMDA is not this flow. Other fields are never filled and Submit is never clicked.'],
         ['Fill registration', 'Fill server address, UDP/TCP (if present), username and password in the real form.'],
         ['Preview & submit', 'Check the non-password fields, then confirm the real Submit.'],
         ['Save & reboot', 'The EIMS status appears only after save & reboot; the assistant only locates the real menu, never reboots.'],

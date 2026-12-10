@@ -1,6 +1,6 @@
 {
   "name": "skyline-page-assistant",
-  "version": "0.18.3",
+  "version": "0.18.4",
   "private": true,
   "description": "Top-level MV3 global navigator and guided IMEI assistant for real SKYLINE pages.",
   "scripts": {

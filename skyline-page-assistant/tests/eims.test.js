@@ -93,6 +93,19 @@ test('reads current EIMS facts and reduces the password to a non-empty boolean',
   assert.equal(eims.snapshot(noRow).protocol, null);
 });
 
+test('selects only the EIMS type without reading the password or changing other fields', () => {
+  const none = eimsDocument({ type: 0 });
+  const selected = eims.selectEimsType(eims.readCurrent(none.doc));
+  assert.equal(selected.changed, true);
+  assert.equal(none.elements.typeSelect.value, '1');
+  assert.equal(none.elements.server.value, 'eims.example.com');
+  assert.equal(none.elements.username.value, 'eimsUser');
+  assert.equal(none.elements.password.value, 'device-rendered-pw-must-not-leak');
+  const again = eims.selectEimsType(eims.readCurrent(none.doc));
+  assert.equal(again.changed, false);
+  assert.throws(() => eims.selectEimsType(eims.readCurrent(eimsDocument({ disabled: true }).doc)), /禁用/);
+});
+
 test('creates a plan from the real form without the password ever entering it', () => {
   const current = eims.readCurrent(eimsDocument().doc);
   const plan = eims.createChangePlan(current);

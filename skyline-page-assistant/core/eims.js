@@ -100,6 +100,19 @@
       && a.disabled === b.disabled;
   }
 
+  /* 只把服务器类型改成 EIMS 选项值，不改服务器、用户名、密码，也不提交。
+     返回是否实际改了值，供控制器决定是否派发 change。 */
+  function selectEimsType(current) {
+    if (!current || !current.elements || !current.elements.typeSelect) {
+      throw new Error('未找到 EIMS 服务器类型控件。');
+    }
+    if (current.disabled) throw new Error('EIMS 注册控件当前被页面禁用，不能改类型。');
+    const typeSelect = current.elements.typeSelect;
+    const already = Number(typeSelect.value) === EIMS_TYPE;
+    if (!already) typeSelect.value = String(EIMS_TYPE);
+    return { changed: !already, typeSelect };
+  }
+
   // 用户在真实表单中直接填写；这里只校验真实表单当前值并生成提交计划，
   // 计划不包含、也不需要包含密码。
   function createChangePlan(current) {
@@ -178,6 +191,7 @@
     normalizeServerAddress,
     normalizeUsername,
     readCurrent,
+    selectEimsType,
     snapshot,
     snapshotsEqual
   };

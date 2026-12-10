@@ -830,6 +830,16 @@
     return current;
   }
 
+  function selectEimsTypeOnPage() {
+    const current = eims.readCurrent(pageDocument);
+    const result = eims.selectEimsType(current);
+    if (result.changed && pageWindow) {
+      result.typeSelect.dispatchEvent(new pageWindow.Event('input', { bubbles: true }));
+      result.typeSelect.dispatchEvent(new pageWindow.Event('change', { bubbles: true }));
+    }
+    return readEimsPage();
+  }
+
   function eimsStepTarget(step) {
     const current = eims.readCurrent(pageDocument);
     if (!current) return null;
@@ -1643,7 +1653,7 @@
     eimsSubmitting = false;
     panel.setBusy(false);
     installAssistantStyles(pageDocument);
-    readEimsPage();
+    selectEimsTypeOnPage();
     panel.toggle(true);
     if (panel.isWorkspaceVisible()) highlightEimsStep(1, false);
     verifyEimsPending(targetDocument).catch((error) => {
