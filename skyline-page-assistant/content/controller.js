@@ -19,6 +19,11 @@
   const PROFILE_KEY = 'skyline.device-profile.preferences';
   const HIGHLIGHT_CLASS = 'skyline-page-assistant-highlight';
   const BADGE_CLASS = 'skyline-page-assistant-step-badge';
+  const SPOTLIGHT_ID = 'skyline-page-assistant-spotlight';
+  const SPOTLIGHT_ROOT_CLASS = 'skyline-page-assistant-spotlight-root';
+  const SPOTLIGHT_CUTOUT_CLASS = 'skyline-page-assistant-spotlight-cutout';
+  const DANGER_RING_CLASS = 'skyline-page-assistant-danger-ring';
+  const STYLE_ID = 'skyline-page-assistant-styles';
   let pageDocument = null;
   let pageWindow = null;
   let controls = [];
@@ -28,6 +33,8 @@
   let badgeTarget = null;
   let badgeStep = null;
   let badgeLabel = null;
+  let spotlightRoot = null;
+  let spotlightCutout = null;
 
   /* 真实页面上的步骤徽标跟随面板语言；面板结果消息保持中文原文不变。
      键为各 highlight 调用点的中文原文（含模块名拼接出的「打开…」），
@@ -317,12 +324,88 @@
     control.element.dispatchEvent(new pageWindow.Event('change', { bubbles: true }));
   }
 
+  function isDangerControl(element) {
+    if (!element || element.nodeType !== 1) return false;
+    const type = (element.getAttribute('type') || '').toLowerCase();
+    const name = (element.getAttribute('name') || '').toLowerCase();
+    const id = (element.id || '').toLowerCase();
+    const value = (element.value || '').replace(/\s+/g, '').toLowerCase();
+    if (type === 'submit' || type === 'reset') return true;
+    if (id === 'id_btnsend' || name === 'goip_sms_stat_clr') return true;
+    return /^(send|clear|cleardata|submit|确定|发送|清空)$/i.test(value);
+  }
+
+  function collectDangerControls(doc, except) {
+    if (!doc) return [];
+    return Array.from(doc.querySelectorAll('input[type="submit"], input[type="reset"], input[type="button"], button'))
+      .filter((el) => el !== except && isDangerControl(el));
+  }
+
+  function ensureSpotlight(targetDocument) {
+    if (!targetDocument || !targetDocument.documentElement) return null;
+    spotlightRoot = targetDocument.getElementById(SPOTLIGHT_ID);
+    if (!spotlightRoot) {
+      spotlightRoot = targetDocument.createElement('div');
+      spotlightRoot.id = SPOTLIGHT_ID;
+      spotlightRoot.className = SPOTLIGHT_ROOT_CLASS;
+      spotlightRoot.setAttribute('aria-hidden', 'true');
+      (targetDocument.body || targetDocument.documentElement).appendChild(spotlightRoot);
+    }
+    spotlightCutout = spotlightRoot.querySelector(`.${SPOTLIGHT_CUTOUT_CLASS}`);
+    if (!spotlightCutout) {
+      spotlightCutout = targetDocument.createElement('div');
+      spotlightCutout.className = SPOTLIGHT_CUTOUT_CLASS;
+      spotlightRoot.appendChild(spotlightCutout);
+    }
+    return spotlightRoot;
+  }
+
+  function clearSpotlight() {
+    if (spotlightRoot) spotlightRoot.remove();
+    spotlightRoot = null;
+    spotlightCutout = null;
+  }
+
+  function positionSpotlight() {
+    if (!highlightedWindow) return;
+    const doc = highlightedWindow.document;
+    if (!ensureSpotlight(doc) || !spotlightCutout) return;
+    if (!badgeTarget || !badgeTarget.isConnected) {
+      spotlightRoot.style.display = 'none';
+      return;
+    }
+    spotlightRoot.style.display = 'block';
+    const pad = 8;
+    const rect = badgeTarget.getBoundingClientRect();
+    const left = Math.max(0, rect.left - pad);
+    const top = Math.max(0, rect.top - pad);
+    const width = Math.max(24, rect.width + pad * 2);
+    const height = Math.max(24, rect.height + pad * 2);
+    spotlightCutout.style.left = `${left}px`;
+    spotlightCutout.style.top = `${top}px`;
+    spotlightCutout.style.width = `${width}px`;
+    spotlightCutout.style.height = `${height}px`;
+    Array.from(spotlightRoot.querySelectorAll(`.${DANGER_RING_CLASS}`)).forEach((node) => node.remove());
+    collectDangerControls(doc, badgeTarget).forEach((control) => {
+      const box = control.getBoundingClientRect();
+      if (box.width < 4 || box.height < 4) return;
+      const ring = doc.createElement('div');
+      ring.className = DANGER_RING_CLASS;
+      ring.style.left = `${Math.max(0, box.left - 4)}px`;
+      ring.style.top = `${Math.max(0, box.top - 4)}px`;
+      ring.style.width = `${box.width + 8}px`;
+      ring.style.height = `${box.height + 8}px`;
+      spotlightRoot.appendChild(ring);
+    });
+  }
+
   function clearHighlight() {
     if (highlighted) highlighted.classList.remove(HIGHLIGHT_CLASS);
     highlighted = null;
     badgeTarget = null;
     if (badge) badge.remove();
     badge = null;
+    clearSpotlight();
     if (highlightedWindow) {
       highlightedWindow.removeEventListener('scroll', positionBadge, true);
       highlightedWindow.removeEventListener('resize', positionBadge);
@@ -341,13 +424,19 @@
       : Math.min(ownerWindow.innerHeight - 32, rect.bottom + 6);
     badge.style.left = `${left}px`;
     badge.style.top = `${Math.max(4, top)}px`;
+    positionSpotlight();
   }
 
   function installAssistantStyles(targetDocument) {
+    if (!targetDocument || targetDocument.getElementById(STYLE_ID)) return;
     const style = targetDocument.createElement('style');
+    style.id = STYLE_ID;
     style.textContent = `
       .${HIGHLIGHT_CLASS} { outline: 3px solid #ff9f1c !important; outline-offset: 3px !important; box-shadow: 0 0 0 6px rgba(255,159,28,.18) !important; }
       .${BADGE_CLASS} { position: fixed; z-index: 2147483646; max-width: 310px; padding: 5px 9px; border-radius: 5px; color: #fff; background: #d66b00; box-shadow: 0 3px 10px rgba(0,0,0,.25); font: 600 12px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; pointer-events: none; }
+      .${SPOTLIGHT_ROOT_CLASS} { position: fixed; inset: 0; z-index: 2147483644; pointer-events: none; overflow: hidden; }
+      .${SPOTLIGHT_CUTOUT_CLASS} { position: absolute; box-sizing: border-box; border-radius: 6px; box-shadow: 0 0 0 9999px rgba(8, 16, 32, .52), 0 0 0 3px rgba(255, 159, 28, .95), 0 0 22px 4px rgba(255, 159, 28, .45); }
+      .${DANGER_RING_CLASS} { position: absolute; box-sizing: border-box; border: 2px dashed #d33a2c; border-radius: 5px; box-shadow: 0 0 0 3px rgba(211, 58, 44, .22); }
     `;
     (targetDocument.head || targetDocument.documentElement).appendChild(style);
   }
@@ -360,6 +449,7 @@
     badgeTarget = element;
     badgeStep = step;
     badgeLabel = label;
+    installAssistantStyles(targetDocument);
     element.classList.add(HIGHLIGHT_CLASS);
     badge = targetDocument.createElement('div');
     badge.className = BADGE_CLASS;
@@ -368,6 +458,7 @@
       ? `Step ${step} · ${BADGE_EN[label] || label}`
       : `第 ${step} 步 · ${label}`;
     (targetDocument.body || targetDocument.documentElement).appendChild(badge);
+    ensureSpotlight(targetDocument);
     targetWindow.addEventListener('scroll', positionBadge, true);
     targetWindow.addEventListener('resize', positionBadge);
     if (scroll) element.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });

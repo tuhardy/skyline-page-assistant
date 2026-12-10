@@ -554,6 +554,8 @@ try {
   }
   const smsTestUnchanged = await evaluate(`(() => {
     const right = document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentDocument;
+    const stage = right.getElementById('skyline-page-assistant-spotlight');
+    const stageStyle = stage && right.defaultView.getComputedStyle(stage);
     return {
       sendClicks: right.defaultView.__smsTestSendClicks || 0,
       clearClicks: right.defaultView.__smsTestClearClicks || 0,
@@ -561,7 +563,11 @@ try {
       content: right.getElementById('goip_sms_send').value,
       sent: right.querySelector('[name="goip_sms_sent"]').value,
       failed: right.querySelector('[name="goip_sms_sendfail"]').value,
-      reminderCount: globalThis.__rebootReminders.length
+      reminderCount: globalThis.__rebootReminders.length,
+      spotlight: Boolean(stage),
+      cutout: Boolean(stage && stage.querySelector('.skyline-page-assistant-spotlight-cutout')),
+      dangerRings: stage ? stage.querySelectorAll('.skyline-page-assistant-danger-ring').length : 0,
+      pointerEvents: stageStyle ? stageStyle.pointerEvents : null
     };
   })()`);
   await evaluate(`${shadow}.querySelector('#guide-panel [data-workspace-tab="details"]').click()`);
@@ -1089,8 +1095,9 @@ try {
   assert.deepEqual(smsTestUnchanged, {
     sendClicks: 0, clearClicks: 0,
     recipient: 'recipient-must-not-leak', content: 'content-must-not-leak',
-    sent: '2', failed: '23', reminderCount: 0
-  }, '短信指导不得代发、清空计数、修改内容或生成重启提醒');
+    sent: '2', failed: '23', reminderCount: 0,
+    spotlight: true, cutout: true, dangerRings: 1, pointerEvents: 'none'
+  }, '短信指导不得代发、清空计数、修改内容或生成重启提醒；打光不得拦截点击');
   assert.deepEqual(smsTestDetails, { name: '测试短信', previewHidden: false, guideHidden: true });
   assert.deepEqual(smsStatsSimple, {
     path: '/goip_sms_stat_cn.html', workspaceHidden: true, guideHidden: true, previewHidden: true,
