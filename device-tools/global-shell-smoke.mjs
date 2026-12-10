@@ -655,13 +655,16 @@ try {
   })()`);
   await evaluate(`${shadow}.getElementById('spotlight-toggle').click()`);
   await waitFor(`globalThis.__uiPrefs && globalThis.__uiPrefs.spotlight === false`);
+  await evaluate(`${rightDocument}.defaultView.scrollBy(0, 1)`);
+  await new Promise((resolve) => setTimeout(resolve, 400));
   const spotlightOff = await evaluate(`(() => {
     const right = ${rightDocument};
+    const left = document.querySelector('iframe').contentDocument.querySelector('frame[name="left"]').contentDocument;
     return {
       saved: globalThis.__uiPrefs.spotlight,
       highlight: Boolean(right.querySelector('.skyline-page-assistant-highlight')),
       badge: Boolean(right.querySelector('.skyline-page-assistant-step-badge')),
-      spotlight: Boolean(right.getElementById('skyline-page-assistant-spotlight'))
+      spotlight: Boolean(right.getElementById('skyline-page-assistant-spotlight') || left.getElementById('skyline-page-assistant-spotlight'))
     };
   })()`);
   await evaluate(`${shadow}.getElementById('spotlight-toggle').click()`);

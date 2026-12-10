@@ -1741,6 +1741,7 @@
         delete this.uiPrefs.panelPositions.preview;
         this.autoGuideToggle.checked = this.uiPrefs.autoGuide !== false;
         this.spotlightToggle.checked = this.uiPrefs.spotlight !== false;
+        this.emit('onSpotlightChange');
         const nextLang = this.uiPrefs.lang === 'auto' ? this.detectPageLang() : this.uiPrefs.lang;
         if (nextLang !== this.lang) {
           this.lang = nextLang;

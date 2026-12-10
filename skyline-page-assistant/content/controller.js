@@ -341,8 +341,22 @@
       .filter((el) => el !== except && isDangerControl(el));
   }
 
+  function eachAssistantDocument(callback) {
+    const seen = new Set();
+    const visit = (doc) => {
+      if (!doc || seen.has(doc)) return;
+      seen.add(doc);
+      callback(doc);
+    };
+    visit(document);
+    visit(pageDocument);
+    if (highlightedWindow) visit(highlightedWindow.document);
+    try { visit(findFrame('left') && findFrame('left').contentDocument); } catch (_) {}
+    try { visit(findFrame('right') && findFrame('right').contentDocument); } catch (_) {}
+  }
+
   function ensureSpotlight(targetDocument) {
-    if (!targetDocument || !targetDocument.documentElement) return null;
+    if (!panel.isSpotlightEnabled() || !targetDocument || !targetDocument.documentElement) return null;
     spotlightRoot = targetDocument.getElementById(SPOTLIGHT_ID);
     if (!spotlightRoot) {
       spotlightRoot = targetDocument.createElement('div');
@@ -360,13 +374,23 @@
     return spotlightRoot;
   }
 
+  function removeSpotlightNodes(doc) {
+    if (!doc) return;
+    doc.querySelectorAll(`#${SPOTLIGHT_ID}, .${SPOTLIGHT_ROOT_CLASS}`).forEach((node) => node.remove());
+  }
+
   function clearSpotlight() {
-    if (spotlightRoot) spotlightRoot.remove();
+    eachAssistantDocument(removeSpotlightNodes);
+    if (spotlightRoot && spotlightRoot.isConnected) spotlightRoot.remove();
     spotlightRoot = null;
     spotlightCutout = null;
   }
 
   function positionSpotlight() {
+    if (!panel.isSpotlightEnabled()) {
+      clearSpotlight();
+      return;
+    }
     if (!highlightedWindow) return;
     const doc = highlightedWindow.document;
     if (!ensureSpotlight(doc) || !spotlightCutout) return;
@@ -428,6 +452,7 @@
   }
 
   function installAssistantStyles(targetDocument) {
+    if (targetDocument && !panel.isSpotlightEnabled()) removeSpotlightNodes(targetDocument);
     if (!targetDocument || targetDocument.getElementById(STYLE_ID)) return;
     const style = targetDocument.createElement('style');
     style.id = STYLE_ID;
@@ -458,7 +483,6 @@
       ? `Step ${step} · ${BADGE_EN[label] || label}`
       : `第 ${step} 步 · ${label}`;
     (targetDocument.body || targetDocument.documentElement).appendChild(badge);
-    if (panel.isSpotlightEnabled()) ensureSpotlight(targetDocument);
     targetWindow.addEventListener('scroll', positionBadge, true);
     targetWindow.addEventListener('resize', positionBadge);
     if (scroll) element.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
@@ -1790,6 +1814,7 @@
     }
   });
 
+  clearSpotlight();
   syncPage();
   if (isMainPage) {
     loadProfilePreference();
