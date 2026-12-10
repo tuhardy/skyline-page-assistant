@@ -108,7 +108,10 @@ try {
           else if (id === 'eims-settings') panel.showEims();
           else panel.showModules(id, SkylineModules.getModule(id));
         },
-        onBackModules() { panel.showModules(panel.activeModuleId, SkylineModules.getModule(panel.activeModuleId)); }
+        onBackModules() {
+          panel.leaveDocs();
+          panel.showModules(panel.activeModuleId, SkylineModules.getModule(panel.activeModuleId));
+        }
       });
       globalThis.smokePanel = panel;
       panel.setModules(SkylineModules.listModules());
@@ -265,11 +268,15 @@ try {
   await evaluate(`${shadow}.querySelector('[data-layout-choice="inspector"]').click()`);
   assert.deepEqual(await evaluate(`smokePanel.uiPrefs.panelPositions`), beforeModeSwitch, 'A/B 切换不得清空坐标');
   await evaluate(`${shadow}.querySelector('[data-module-id="eims-settings"] .d-open').click()`);
-  assert.equal(await evaluate(`${shadow}.getElementById('navigation-panel').hidden`), true, '紧凑列表进入指导后应收起导航');
+  assert.equal(await evaluate(`${shadow}.getElementById('navigation-panel').hidden`), false, '宽屏右侧列表进入指导后应保留功能表');
   assert.equal(await evaluate(`${shadow}.getElementById('module-preview').hidden`), true, '指导打开时预览不得出现');
   const inspectorGuideLeft = await evaluate(`${shadow}.getElementById('guide-panel').getBoundingClientRect().left`);
   assertNear(inspectorGuideLeft, beforeModeSwitch.guide.x, '紧凑列表沿用指导坐标');
-  await evaluate(`${shadow}.getElementById('eims-back-modules').click()`);
+  await evaluate(`${shadow}.querySelector('[data-module-id="etms-registration"] .d-open').click()`);
+  assert.equal(await evaluate(`${shadow}.getElementById('navigation-panel').hidden`), false, '宽屏右侧列表进入 ETMS 指导后应保留功能表');
+  await evaluate(`${shadow}.querySelector('[data-module-id="docs-center"] .d-open').click()`);
+  assert.equal(await evaluate(`${shadow}.getElementById('navigation-panel').hidden`), false, '宽屏右侧列表打开文档中心后应保留功能表');
+  await evaluate(`${shadow}.getElementById('docs-back-modules').click()`);
   await evaluate(`${shadow}.querySelector('[data-layout-choice="drawer"]').click()`);
   await evaluate(`${shadow}.querySelector('[data-module-id="eims-settings"] .d-open').click()`);
 

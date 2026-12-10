@@ -323,7 +323,7 @@
       emptyValue: '（空）',
       notFound: '未找到',
       imeiFormTitle: '修改 IMEI',
-      newImeiLabel: '新 IMEI（14/15 位）',
+      newImeiLabel: '新 IMEI（15 位）',
       imeiPh: '输入完整 IMEI',
       previewBtn: '预览',
       batchFormTitle: '批量生成',
@@ -624,7 +624,7 @@
       emptyValue: '(empty)',
       notFound: 'Not found',
       imeiFormTitle: 'Change IMEI',
-      newImeiLabel: 'New IMEI (14/15 digits)',
+      newImeiLabel: 'New IMEI (15 digits)',
       imeiPh: 'Full IMEI',
       previewBtn: 'Preview',
       batchFormTitle: 'Batch generate',
@@ -2169,7 +2169,7 @@
 
       // 说明与指导共用一块可切换表面；仅导航的固定说明不会收起功能列表。
       const unifiedVisible = this.guideVisible || this.previewVisible;
-      const navAllowed = this.isMainPage && (!unifiedVisible || this.previewVisible || (drawer && (docked || this.navForceOpen)));
+      const navAllowed = this.isMainPage && (!unifiedVisible || this.previewVisible || this.canUseCustomPositions() || (drawer && (docked || this.navForceOpen)));
       this.navigationPanel.hidden = !navAllowed;
       this.moduleHome.hidden = !navAllowed;
       this.guidePanel.hidden = !this.guideVisible;
