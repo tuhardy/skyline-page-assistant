@@ -185,6 +185,7 @@ test('UI preferences sanitize fan pins, language, guidance, layout and three pan
     pinned: ['imei', 'eims-settings', 'a', 'b'],
     lang: 'en',
     autoGuide: false,
+    spotlight: false,
     layout: 'inspector',
     panelPositions: {
       navigation: { x: 120, y: 81 },
@@ -198,6 +199,7 @@ test('UI preferences sanitize fan pins, language, guidance, layout and three pan
       pinned: ['imei', 'eims-settings', 'imei', 'bad id!', 'a', 'b', 'c'],
       lang: 'en',
       autoGuide: false,
+      spotlight: false,
       layout: 'inspector',
       navPinned: false,
       panelPositions: {
@@ -222,12 +224,12 @@ test('UI preferences sanitize fan pins, language, guidance, layout and three pan
   }, secondOrigin);
   assert.equal(oddLang.ok, true);
   assert.deepEqual(JSON.parse(JSON.stringify(oddLang.value)), {
-    pinned: [], lang: 'auto', autoGuide: true, layout: 'drawer', panelPositions: {}
+    pinned: [], lang: 'auto', autoGuide: true, spotlight: true, layout: 'drawer', panelPositions: {}
   });
   const invalid = await background.dispatch({ type: 'skyline.ui.set', key, value: 'nope' }, firstOrigin);
   assert.equal(invalid.ok, false);
   assert.deepEqual(JSON.parse(JSON.stringify(background.data[key])), {
     'http://192.0.2.1': expectedFirst,
-    'http://192.0.2.2': { pinned: [], lang: 'auto', autoGuide: true, layout: 'drawer', panelPositions: {} }
+    'http://192.0.2.2': { pinned: [], lang: 'auto', autoGuide: true, spotlight: true, layout: 'drawer', panelPositions: {} }
   });
 });

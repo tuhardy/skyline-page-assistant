@@ -570,6 +570,7 @@ try {
       pointerEvents: stageStyle ? stageStyle.pointerEvents : null
     };
   })()`);
+  const cancelGuideVisible = await evaluate(`${shadow}.getElementById('cancel-guide').hidden === false`);
   await evaluate(`${shadow}.querySelector('#guide-panel [data-workspace-tab="details"]').click()`);
   const smsTestDetails = await evaluate(`({
     name: ${shadow}.getElementById('preview-name').textContent,
@@ -650,6 +651,31 @@ try {
       account: right.querySelector('#ID_smppTableBox input').value,
       password: right.querySelector('#ID_smppTableBox input[type="password"]').value,
       reminderCount: globalThis.__rebootReminders.length
+    };
+  })()`);
+  await evaluate(`${shadow}.getElementById('spotlight-toggle').click()`);
+  await waitFor(`globalThis.__uiPrefs && globalThis.__uiPrefs.spotlight === false`);
+  const spotlightOff = await evaluate(`(() => {
+    const right = ${rightDocument};
+    return {
+      saved: globalThis.__uiPrefs.spotlight,
+      highlight: Boolean(right.querySelector('.skyline-page-assistant-highlight')),
+      badge: Boolean(right.querySelector('.skyline-page-assistant-step-badge')),
+      spotlight: Boolean(right.getElementById('skyline-page-assistant-spotlight'))
+    };
+  })()`);
+  await evaluate(`${shadow}.getElementById('spotlight-toggle').click()`);
+  await waitFor(`globalThis.__uiPrefs && globalThis.__uiPrefs.spotlight === true && ${rightDocument}.getElementById('skyline-page-assistant-spotlight')`);
+  await evaluate(`${shadow}.getElementById('cancel-guide').click()`);
+  const guideCancelled = await evaluate(`(() => {
+    const right = ${rightDocument};
+    return {
+      wsHidden: ${shadow}.getElementById('ws').hidden,
+      guideHidden: ${shadow}.getElementById('guide-panel').hidden,
+      highlight: Boolean(right.querySelector('.skyline-page-assistant-highlight')),
+      badge: Boolean(right.querySelector('.skyline-page-assistant-step-badge')),
+      spotlight: Boolean(right.getElementById('skyline-page-assistant-spotlight')),
+      submits: (right.defaultView.__smppBasicSubmits || 0) + (right.defaultView.__smppAdvancedSubmits || 0)
     };
   })()`);
   await evaluate(`document.querySelector('iframe').contentDocument.querySelector('frame[name="right"]').contentWindow.location.href = 'initial_config_cn.html'`);
@@ -1123,6 +1149,11 @@ try {
     basicSubmits: 0, advancedSubmits: 0, addClicks: 0, deleteClicks: 0,
     account: 'smpp-account-must-not-leak', password: 'smpp-secret-must-not-leak', reminderCount: 0
   }, 'SMPP 指导不得读取到面板、改值、代点提交/新增/删除或生成保存重启提醒');
+  assert.equal(cancelGuideVisible, true, '指导打开时应显示取消指导');
+  assert.deepEqual(spotlightOff, { saved: false, highlight: true, badge: true, spotlight: false }, '关闭剧场打光后应只保留高亮框和步骤徽标');
+  assert.deepEqual(guideCancelled, {
+    wsHidden: true, guideHidden: true, highlight: false, badge: false, spotlight: false, submits: 0
+  }, '取消指导应收起工作区并清除页面打光，不得点击 Submit');
   assert.equal(initial.viewportWidth, 1600);
   assert.ok(initial.panelRight <= initial.viewportWidth && initial.panelRight >= initial.viewportWidth - 40, '面板必须位于顶层视口右侧空白边缘');
   assert.deepEqual(imeiAttached, { path: '/goip_imei_cn.html', ports: 1, homeHidden: false }, '默认固定时进入指导仍保留左侧功能导航');
@@ -1210,7 +1241,7 @@ try {
   assert.deepEqual(autoGuideRestored, { wsVisible: true, imeiVisible: true, saved: true, rebootCardHidden: true, reminderCount: 0 }, '重新开启后被动进入功能页应恢复自动展开；仅打开页面不得重新生成已清除提醒');
   assert.equal(enBadge, 'Step 1 · Confirm "Specified IMEI prefix" mode', '切英文后页面步骤徽标应立即显示英文');
   assert.match(zhBadge, /^第 1 步 · 确认/, '切回中文后页面步骤徽标应立即恢复中文');
-  console.log(JSON.stringify({ initial, automaticVoice, fixedAfterNavigation, softwareFallback, unknownFallback, sipAttached, sipSharedTargets, sipP2pState, sipP2pTargets, sipPhoneBookGuide, sipP2pRebootGuide, sipPerPortState, sipPerPortTargets, sipRebootGuide, manualVoice, manualSms, restoredAuto, smsTestInitialForm, smsTestAttached, smsTestTargets, smsStatsSimple, smsTestDetails, smsTestReturned, smsTestEnglish, imeiAttached, guarded, attemptedNavigation, imeiRebootCard, imeiRebootLater, imeiReminderCenter, etmsNavigation, etmsAttached, etmsHelpCollapsed, etmsHelpExpanded, etmsHelpEnglish, etmsHelpReclosed, etmsAsyncStatus, etmsEmptyPassword, etmsPreview, etmsResult, etmsReminderDedup, eimsNavigation, eimsAttached, eimsWrongType, eimsEmptyPassword, eimsPreview, eimsAwaitingReboot, eimsRebootGuide, eimsResult, rebootCenterZh, rebootCenterEn, rebootCleared, reboot, autoGuideOff, explicitOpen, autoGuideRestored, enBadge, zhBadge, screenshot: screenshotPath, voiceHelpScreenshot: voiceHelpScreenshotPath }, null, 2));
+  console.log(JSON.stringify({ initial, automaticVoice, fixedAfterNavigation, softwareFallback, unknownFallback, sipAttached, sipSharedTargets, sipP2pState, sipP2pTargets, sipPhoneBookGuide, sipP2pRebootGuide, sipPerPortState, sipPerPortTargets, sipRebootGuide, manualVoice, manualSms, restoredAuto, smsTestInitialForm, smsTestAttached, smsTestTargets, smsStatsSimple, smsTestDetails, smsTestReturned, smsTestEnglish, spotlightOff, guideCancelled, imeiAttached, guarded, attemptedNavigation, imeiRebootCard, imeiRebootLater, imeiReminderCenter, etmsNavigation, etmsAttached, etmsHelpCollapsed, etmsHelpExpanded, etmsHelpEnglish, etmsHelpReclosed, etmsAsyncStatus, etmsEmptyPassword, etmsPreview, etmsResult, etmsReminderDedup, eimsNavigation, eimsAttached, eimsWrongType, eimsEmptyPassword, eimsPreview, eimsAwaitingReboot, eimsRebootGuide, eimsResult, rebootCenterZh, rebootCenterEn, rebootCleared, reboot, autoGuideOff, explicitOpen, autoGuideRestored, enBadge, zhBadge, screenshot: screenshotPath, voiceHelpScreenshot: voiceHelpScreenshotPath }, null, 2));
   console.log('PASS: 设备识别与手动切换、测试短信首屏定位、短信统计核对与不代发、SIP 注册/多端口/点对点、Ready 与 Phone Book 仅定位指导、语音次数限制短句与手册规则共享说明、仅导航固定说明与说明/指导标签、ETMS/EIMS 真实表单直填注册指导/确认后代操作、EIMS 保存重启等待与回读、全局操作、预览保护、保存重启仅定位、提交后统一完成卡、全局待保存重启提醒中心、稍后处理、模块去重、双语、手动确认清除、自动弹出指导开关、页面徽标双语和表单说明按需展开均符合预期。');
 } finally {
   socket.close();

@@ -25,7 +25,7 @@ chrome.action.onClicked.addListener((tab) => {
 // Keep preferences behind a fixed-key broker. The only accepted values are
 // auto/sms/voice; device credentials, menus and configuration are never stored.
 // UI preferences are equally narrow: fan pin ids, language, auto-open guidance,
-// the navigation layout and three sets of numeric panel coordinates.
+// theater spotlight, the navigation layout and three sets of numeric panel coordinates.
 function sanitizePanelPositions(value) {
   const positions = {};
   if (!value || typeof value !== 'object' || Array.isArray(value)) return positions;
@@ -48,9 +48,10 @@ function sanitizeUiPrefs(value) {
     : [];
   const lang = UI_LANGS.includes(value.lang) ? value.lang : 'auto';
   const autoGuide = typeof value.autoGuide === 'boolean' ? value.autoGuide : true;
+  const spotlight = typeof value.spotlight === 'boolean' ? value.spotlight : true;
   const layout = UI_LAYOUTS.includes(value.layout) ? value.layout : 'drawer';
   const panelPositions = sanitizePanelPositions(value.panelPositions);
-  return { pinned, lang, autoGuide, layout, panelPositions };
+  return { pinned, lang, autoGuide, spotlight, layout, panelPositions };
 }
 
 // 保存重启提醒只记录由真实 Submit 触发过的模块 id；来源取自真实 sender，

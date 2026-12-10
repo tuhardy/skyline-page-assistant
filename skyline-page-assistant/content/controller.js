@@ -458,7 +458,7 @@
       ? `Step ${step} · ${BADGE_EN[label] || label}`
       : `第 ${step} 步 · ${label}`;
     (targetDocument.body || targetDocument.documentElement).appendChild(badge);
-    ensureSpotlight(targetDocument);
+    if (panel.isSpotlightEnabled()) ensureSpotlight(targetDocument);
     targetWindow.addEventListener('scroll', positionBadge, true);
     targetWindow.addEventListener('resize', positionBadge);
     if (scroll) element.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
@@ -1429,6 +1429,13 @@
     onModuleOpen: openModule,
     onGuidanceHidden() {
       clearHighlight();
+    },
+    onSpotlightChange() {
+      if (!panel.isSpotlightEnabled()) {
+        clearSpotlight();
+        return;
+      }
+      if (badge && badgeTarget && badgeTarget.isConnected && highlightedWindow) positionSpotlight();
     },
     onLangChange() {
       // 语言切换后，真实页面上现有的步骤徽标按新语言立即重绘，不滚动页面。

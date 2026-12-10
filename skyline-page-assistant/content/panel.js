@@ -178,6 +178,9 @@
       homeNote: '悬停查看说明，点击进入功能；行尾 ＋ 固定到扇形。',
       autoGuideLabel: '自动弹出指导',
       autoGuideDesc: '进入功能页时自动展开指导面板；关闭后点右下角圆形手动打开。',
+      spotlightLabel: '剧场打光',
+      spotlightDesc: '指导时压暗其余区域并给 Submit/Send 画危险圈；关闭后只保留高亮框和步骤徽标。',
+      cancelGuide: '取消指导',
       layoutLabel: '导航布局',
       layoutDrawer: '左侧抽屉',
       layoutInspector: '右侧列表',
@@ -476,6 +479,9 @@
       homeNote: 'Hover for details, click to open; ＋ pins a module to the fan.',
       autoGuideLabel: 'Auto-open guidance',
       autoGuideDesc: 'Open the guide panel when entering a function page; when off, open it from the round button.',
+      spotlightLabel: 'Theater lighting',
+      spotlightDesc: 'Dim the rest of the page and ring Submit/Send during guidance; when off, only the outline and step badge remain.',
+      cancelGuide: 'Cancel guide',
       layoutLabel: 'Navigation layout',
       layoutDrawer: 'Left drawer',
       layoutInspector: 'Right list',
@@ -762,7 +768,7 @@
       this.viewName = 'home';
       this.pageModule = null;
       this.lastProfile = null;
-      this.uiPrefs = { pinned: [...DEFAULT_PINNED], lang: 'auto', autoGuide: true, layout: 'drawer', panelPositions: {} };
+      this.uiPrefs = { pinned: [...DEFAULT_PINNED], lang: 'auto', autoGuide: true, spotlight: true, layout: 'drawer', panelPositions: {} };
       this.previewModuleId = null;
       this.fixedModuleId = null;
       this.previewTemporary = false;
@@ -845,6 +851,7 @@
           .position-reset { flex: none; padding: 2px 3px; border: 0; background: transparent; color: #2b579a; font-size: 10px; white-space: nowrap; }
           .position-reset:hover { text-decoration: underline; }
           .move-toggle { width: auto; min-width: 34px; padding: 0 5px; border: 1px solid rgba(255,255,255,.7); font-size: 10px; }
+          .cancel-guide { width: auto; min-width: 52px; padding: 0 6px; font-size: 10px; }
           .ws-hdr[data-drag-handle] { touch-action: none; }
           :host(.move-mode) .ws-hdr[data-drag-handle] { cursor: move; outline: 1px dashed rgba(255,255,255,.85); outline-offset: -3px; }
           :host(.move-mode) .ws-hdr[data-drag-handle]:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
@@ -1059,6 +1066,7 @@
               <div class="d-nomatch" id="module-nomatch" data-i18n="noMatch" hidden>没有匹配的功能</div>
               <p class="module-note" data-i18n="homeNote">悬停查看说明，点击进入功能；行尾 ＋ 固定到扇形。</p>
               <div class="d-set"><label class="d-switch"><input id="auto-guide" type="checkbox" checked><span class="sl"></span></label><span class="tx"><strong data-i18n="autoGuideLabel">自动弹出指导</strong><small data-i18n="autoGuideDesc">进入功能页时自动展开指导面板；关闭后点右下角圆形手动打开。</small></span></div>
+              <div class="d-set"><label class="d-switch"><input id="spotlight-toggle" type="checkbox" checked><span class="sl"></span></label><span class="tx"><strong data-i18n="spotlightLabel">剧场打光</strong><small data-i18n="spotlightDesc">指导时压暗其余区域并给 Submit/Send 画危险圈；关闭后只保留高亮框和步骤徽标。</small></span></div>
             </section>
             <div class="footer" id="navigation-footer"><p class="privacy" data-i18n="privacy">仅本机处理</p><button class="link-button" id="nav-reboot-guide" type="button" data-i18n="rebootGuide">保存 / 重启</button></div>
           </div>
@@ -1087,6 +1095,7 @@
             <span class="ttl" id="view-title">功能导航</span>
             <span class="sr-only" id="shell-subtitle">全局助手 · 顶层页面模式</span>
             <span class="ws-hright">
+              <button class="hbtn cancel-guide" id="cancel-guide" type="button" data-i18n="cancelGuide" hidden>取消指导</button>
               <button class="hbtn move-toggle" id="guide-move" type="button" data-i18n="finishMove" hidden>完成</button>
               <span class="ws-lang"><a id="lang-zh" class="on" tabindex="0" role="button">中</a><i>|</i><a id="lang-en" tabindex="0" role="button">EN</a></span>
               <button class="hbtn" id="minimize" type="button" data-i18n-title="minimizeTitle" title="收起为圆形">－</button>
@@ -1348,6 +1357,7 @@
       this.moduleSearch = this.shadow.getElementById('module-search');
       this.profilePreference = this.shadow.getElementById('profile-preference');
       this.autoGuideToggle = this.shadow.getElementById('auto-guide');
+      this.spotlightToggle = this.shadow.getElementById('spotlight-toggle');
 
       this.shadow.getElementById('minimize').addEventListener('click', () => this.setWsVisible(false));
       this.shadow.getElementById('nav-minimize').addEventListener('click', () => this.setWsVisible(false));
@@ -1445,6 +1455,8 @@
       this.shadow.getElementById('smpp-next-step').addEventListener('click', () => this.emit('onSmppStep', Math.min(this.currentSmppSteps().length, this.smppStep + 1)));
       this.profilePreference.addEventListener('change', () => this.emit('onProfileChange', this.profilePreference.value));
       this.autoGuideToggle.addEventListener('change', () => this.setAutoGuidePref(this.autoGuideToggle.checked));
+      this.spotlightToggle.addEventListener('change', () => this.setSpotlightPref(this.spotlightToggle.checked));
+      this.shadow.getElementById('cancel-guide').addEventListener('click', () => this.cancelGuide());
       this.moduleList.addEventListener('click', (event) => {
         const pin = event.target.closest('[data-pin]');
         if (pin) {
@@ -1722,11 +1734,13 @@
           this.uiPrefs.lang = value.lang;
         }
         if (typeof value.autoGuide === 'boolean') this.uiPrefs.autoGuide = value.autoGuide;
+        if (typeof value.spotlight === 'boolean') this.uiPrefs.spotlight = value.spotlight;
         if (value.layout === 'drawer' || value.layout === 'inspector') this.uiPrefs.layout = value.layout;
         this.uiPrefs.panelPositions = this.sanitizePanelPositions(value.panelPositions);
         // 说明/指导已合并为标签视图，共用 guide 坐标；旧 preview 坐标只读迁移后丢弃。
         delete this.uiPrefs.panelPositions.preview;
         this.autoGuideToggle.checked = this.uiPrefs.autoGuide !== false;
+        this.spotlightToggle.checked = this.uiPrefs.spotlight !== false;
         const nextLang = this.uiPrefs.lang === 'auto' ? this.detectPageLang() : this.uiPrefs.lang;
         if (nextLang !== this.lang) {
           this.lang = nextLang;
@@ -1745,6 +1759,7 @@
         pinned: [...this.uiPrefs.pinned],
         lang: this.uiPrefs.lang,
         autoGuide: this.uiPrefs.autoGuide !== false,
+        spotlight: this.uiPrefs.spotlight !== false,
         layout: this.uiPrefs.layout,
         panelPositions: this.sanitizePanelPositions(this.uiPrefs.panelPositions)
       }).catch(() => {});
@@ -1876,6 +1891,22 @@
     setAutoGuidePref(on) {
       this.uiPrefs.autoGuide = Boolean(on);
       this.saveUiPrefs();
+    }
+
+    setSpotlightPref(on) {
+      this.uiPrefs.spotlight = Boolean(on);
+      this.saveUiPrefs();
+      this.emit('onSpotlightChange');
+    }
+
+    isSpotlightEnabled() {
+      return this.uiPrefs.spotlight !== false;
+    }
+
+    cancelGuide() {
+      this.guideVisible = false;
+      this.workspaceTab = 'details';
+      this.setWsVisible(false);
     }
 
     setLayoutPref(layout) {
@@ -2163,6 +2194,7 @@
       this.navMoveButton.title = this.canUseCustomPositions() ? T.movePanelsTitle : T.movePanelsNarrow;
       this.resetPositionsButton.hidden = !moveActive;
       this.guideMoveButton.hidden = !moveActive;
+      writeHidden(this.shadow.getElementById('cancel-guide'), !this.guideVisible);
       const dragLabels = { navigation: T.dragNavigation, preview: T.dragPreview, guide: T.dragGuide };
       Object.entries(this.dragHandles).forEach(([id, handle]) => {
         handle.tabIndex = moveActive ? 0 : -1;
