@@ -1,8 +1,10 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
 
 const port = process.argv[2] || '9334';
-const project = 'C:\\Users\\EDY\\Desktop\\sk基本操作\\skyline-page-assistant';
+const project = fileURLToPath(new URL('../skyline-page-assistant', import.meta.url));
+const artifacts = fileURLToPath(new URL('.', import.meta.url));
 const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
 const socket = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise((resolve, reject) => {
@@ -104,7 +106,7 @@ try {
     })()
   `);
   const screenshot = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-  const screenshotPath = 'C:\\Users\\EDY\\Desktop\\sk基本操作\\device-tools\\panel-batch-smoke.png';
+  const screenshotPath = `${artifacts}panel-batch-smoke.png`;
   await writeFile(screenshotPath, Buffer.from(screenshot.data, 'base64'));
   const cancellation = await evaluate(`
     (() => {

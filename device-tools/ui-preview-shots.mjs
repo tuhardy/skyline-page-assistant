@@ -1,9 +1,10 @@
 import http from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 
 const port = process.argv[2] || '9334';
-const project = 'C:\\Users\\EDY\\Desktop\\sk基本操作\\skyline-page-assistant';
-const outDir = 'C:\\Users\\EDY\\Desktop\\sk基本操作\\device-tools';
+const project = fileURLToPath(new URL('../skyline-page-assistant', import.meta.url));
+const outDir = fileURLToPath(new URL('.', import.meta.url));
 const menuPages = [
   'goip_imei', 'user_management', 'eims_settings', 'goip_sms_ctl', 'call_dur_ctl',
   'goip_calls_ctl', 'goip_talks_ctl', 'call_ctrl_setting', 'save_reboot'

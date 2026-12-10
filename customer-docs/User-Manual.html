@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SKYLINE 页面助手 0.19.0 使用手册</title>
+<style>
+@page{size:A4;margin:16mm 17mm}*{box-sizing:border-box}body{margin:0;color:#172033;background:#fff;font:13.5px/1.72 "Segoe UI","Microsoft YaHei UI",sans-serif}main{max-width:850px;margin:auto}h1{margin:0;color:#173d70;font-size:29px;line-height:1.25}h2{margin:28px 0 9px;padding:6px 10px;border-left:5px solid #3061ac;background:#edf3fa;color:#204b83;font-size:19px}h3{margin:19px 0 5px;color:#24538e;font-size:15.5px}.cover{padding:48px 0 30px;border-bottom:5px solid #3061ac}.cover .version{margin-top:12px;color:#536176;font-size:17px}.cover p{max-width:670px;color:#44546a;font-size:15px}ol,ul{padding-left:23px}li{margin:5px 0}code{padding:1px 4px;border-radius:3px;background:#eef2f7;font-family:Consolas,monospace;font-size:12px}.notice{margin:12px 0;padding:10px 13px;border-left:4px solid #d18a16;background:#fff8e8}.safe{border-left-color:#2f8051;background:#eef8f1}.danger{border-left-color:#c64b3c;background:#fff1ef}.muted{color:#5d6b7a}.tag{display:inline-block;padding:1px 7px;border:1px solid #9db6d4;border-radius:3px;background:#eef4fb;color:#24538e;font-size:11px;font-weight:600}table{width:100%;border-collapse:collapse;margin:9px 0 14px}th,td{padding:6px 8px;border:1px solid #c8d5e5;text-align:left;vertical-align:top}th{background:#eaf1f9;color:#1f477b}.steps{counter-reset:item;padding:0;list-style:none}.steps li{position:relative;margin:8px 0;padding-left:31px;counter-increment:item}.steps li:before{content:counter(item);position:absolute;left:0;top:1px;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#3061ac;color:#fff;font-size:11px;font-weight:700}.page-break{page-break-before:always}.toc a{color:#24538e;text-decoration:none}.small{font-size:11.5px;color:#657488}footer{margin-top:30px;padding-top:9px;border-top:1px solid #d8e0ea;color:#68778a;font-size:11px}@media print{h2,h3{page-break-after:avoid}.notice,table,.steps li{page-break-inside:avoid}.cover{padding-top:20px}}
+</style>
+</head><body><main>
+<section class="cover"><h1>SKYLINE 页面助手</h1><div class="version">客户使用手册 · 版本 0.19.0</div><p>本手册面向需要安装、配置和验收 SKYLINE 设备页面的用户。扩展只在设备真实页面上提供导航、说明、指导和经过确认的代操作，不建立另一套设备配置中心。</p></section>
+<h2>目录</h2>
+<ol class="toc">
+<li><a href="#start">安装、更新与界面</a></li><li><a href="#navigation">功能导航、布局与文档中心</a></li><li><a href="#eims">EIMS 注册</a></li><li><a href="#etms">ETMS 注册</a></li><li><a href="#sip">SIP 三模式指导</a></li><li><a href="#smpp">SMPP 设置</a></li><li><a href="#sms">测试短信与统计</a></li><li><a href="#imei">IMEI 修改</a></li><li><a href="#visual">剧场打光与取消指导</a></li><li><a href="#security">隐私、安全与故障排查</a></li>
+</ol>
+
+<h2 id="start">1. 安装、更新与界面</h2>
+<h3>安装</h3>
+<ol class="steps"><li>解压扩展 ZIP，保留其中的 <code>skyline-page-assistant</code> 文件夹。</li><li>打开 <code>edge://extensions</code>，启用「开发人员模式」。</li><li>点击「加载解压缩的扩展」，选择包含 <code>manifest.json</code> 的扩展文件夹。</li><li>登录设备并打开顶层 <code>main_en.html</code>，点击右下角 SKYLINE 圆形按钮。</li></ol>
+<div class="notice safe">客户使用扩展不需要 Node.js。PDF 手册随扩展离线打包，阅读手册不访问外部网站。</div>
+<h3>更新</h3>
+<p>更新文件后，必须先在扩展管理页点击「重新加载」，再整页刷新设备顶层主页。只刷新右侧功能框可能留下 <code>Extension context invalidated</code> 和旧打光层。</p>
+<h3>语言能力标签</h3>
+<p>头部「中 | EN」切换面板和步骤徽标语言。功能行标签区分：<span class="tag">代操作</span>、<span class="tag">指导</span>、<span class="tag">仅导航</span>、<span class="tag">仅定位</span>、<span class="tag">文档</span>。</p>
+
+<h2 id="navigation">2. 功能导航、布局与文档中心</h2>
+<h3>功能表与扇形启动器</h3>
+<ul><li>点击右下角圆形按钮打开扇形；点击「更多」显示完整功能表。</li><li>功能按移动设置、短信设置、语音设置、系统设置和文档中心分组，可搜索。</li><li>行尾「＋」用于把功能固定到扇形，最多 4 项。固定只影响界面，不改变设备。</li><li>「自动 / 短信 / 语音」用于选择功能包；真实菜单不可用时仍会停止导航。</li></ul>
+<h3>固定说明与临时预览</h3>
+<ul><li>点击功能后，功能说明固定。悬停其他功能只临时替换说明，移走后恢复。</li><li>指导激活时，悬停不会抢占指导。</li><li>「功能说明 / 操作指导」标签只切换内容，不重新导航、不丢步骤。</li></ul>
+<h3>两种布局</h3>
+<p>「左侧抽屉」和「右侧列表」可切换。宽屏下进入 ETMS、EIMS、SIP、SMPP 或文档中心时，两种布局都保留功能表；窄屏时为指导让位，功能表收起。面板可通过「移动」拖拽，坐标按设备来源保存。</p>
+<h3>文档中心</h3>
+<p>支持目录浏览和多关键词全文检索。点击章节或搜索结果，会在浏览器标签页打开扩展内置 PDF 的对应页。手册为离线文件；图片中的文字不一定能检索，应打开原件查看。</p>
+
+<h2 id="eims" class="page-break">3. EIMS 注册</h2>
+<ol class="steps">
+<li><strong>进入功能：</strong>助手打开真实 EIMS 设置页，并定位「基本设置」区块。</li>
+<li><strong>服务器类型：</strong>进入时自动选为 EIMS，只修改这一项并触发页面 change。不会代填服务器、用户名或密码，也不会点击 Submit。</li>
+<li><strong>填写信息：</strong>你在真实表单填写服务器地址、UDP/TCP（如果页面提供）、用户名和密码。</li>
+<li><strong>预览：</strong>点击「读取真实表单并预览」。如果类型不是 EIMS、字段不完整或密码为空，会停止。</li>
+<li><strong>确认提交：</strong>核对非密码字段后，只有你点击确认，助手才调用真实 Submit。</li>
+<li><strong>保存重启：</strong>注册状态需要保存并重启后才会显示。助手只定位菜单，不自动执行。</li>
+<li><strong>验收：</strong>设备恢复后回到本页，以真实状态 OK 为准。</li>
+</ol>
+<div class="notice danger">EIMS 的自动选择只限服务器类型，不代表注册成功，也不会自动填写账号或提交。密码只检查是否非空，不进入预览或保存记录。</div>
+
+<h2 id="etms">4. ETMS 注册</h2>
+<ol class="steps"><li>进入 ETMS 注册，确认真实设备网管区块。</li><li>在真实表单选择 ETMS，填写服务器、端口、账号和密码。</li><li>点击读取并预览；类型、地址或密码不符合要求时停止。</li><li>核对后明确确认，助手才调用真实 Submit。</li><li>以真实状态 OK 验收；保存和重启按页面要求人工完成。</li></ol>
+<p>没有 ETMS 账号时，需要先向服务商申请。助手不会打开外部注册链接，也不会保存密码。</p>
+
+<h2 id="sip">5. SIP 三模式指导</h2>
+<p>第 1 步选择真实协议模式，随后显示对应工作流。助手只读取协议模式并定位，不读取账号、密码、服务器或端口值，不代提交。</p>
+<table><tr><th>模式</th><th>适用与配置</th><th>验收</th></tr>
+<tr><td>Registration / 注册</td><td>所有端口共享同一套 SIP 账号和服务器；可配置 Security + Primary Proxy IP/Port 中继</td><td>目标端口必须显示 Ready</td></tr>
+<tr><td>Multiple Port Support / 多端口</td><td>按线路或群组填写；相同账号、密码和服务器构成群组</td><td>逐一检查本次所有目标端口均为 Ready</td></tr>
+<tr><td>Point-to-Point / 点对点</td><td>通常只填服务器 IP 和端口，不需要账号密码；同一 LAN 或双方公网 IP 可互通</td><td>不显示 Ready，通过实际双向呼叫和服务器记录验收</td></tr></table>
+<h3>Phone Book</h3>
+<p>仅用于点对点。多个送量 IP 时可定位 Phone Book，由你手动 Add New/Submit；助手不点击新增、删除或提交。</p>
+<div class="notice">互 ping 只是基础检查，还需确认 SIP 端口、路由和服务器配置。第一个端口 Ready 不代表多端口全部成功。</div>
+
+<h2 id="smpp" class="page-break">6. SMPP 设置</h2>
+<ol class="steps"><li><strong>模式：</strong>内网设备通常作为 Client 主动连接对端；Server 则监听并等待对端连接。</li><li><strong>网络：</strong>Client 不需要设备公网 IP，但必须能访问对端 IP/端口；Server 需要公网可达地址和防火墙/NAT 放行。</li><li><strong>账号来源：</strong>Client 账号在对端平台创建；Server 账号在设备上创建。</li><li><strong>IP/端口：</strong>在真实 Data List 或监听端口处按对端要求填写。</li><li><strong>高级设置：</strong>响应、超时、路由、重试和号码转换无明确要求时保持原值。</li><li><strong>提交：</strong>基本设置、高级设置及 Data List 操作全部由你手动完成。</li><li><strong>验收：</strong>结合真实 Status、对端会话/日志、测试短信和 Submit/Deliver Report 核对。Idle 不等于已连接。</li></ol>
+<div class="notice safe">可选中转服务器建议：Ubuntu 22.04+、2 核 CPU、8 GB 内存（推荐 16 GB）、60 GB 可用硬盘和 1 个公网 IPv4。这是部署建议，不是“租用后由我方安装平台”的承诺。</div>
+<div class="notice danger">SMPP 全程只定位，不读取或修改真实配置值，不点击 Submit/Add New/Delete。</div>
+
+<h2 id="sms">7. 测试短信与统计</h2>
+<ol class="steps"><li>选择测试端口，建议先用一个状态正常的 SIM 端口。</li><li>填写收件人；号码不带 + 号，多个号码按真实页面提示分隔。</li><li>填写短信内容，注意编码和长短信差异。</li><li>核对后由你点击真实 Send，可能产生运营商费用。</li><li>最后一步打开真实「短信统计」页面，只显示一句提示：选择时间范围并核对各端口成功、失败及成功率。</li></ol>
+<p>助手不读取端口选择、号码、内容或统计数值，不点击 Send/Clear/ClearData，也不生成第二套统计大表单。设备计数不等于对方已阅读，应与实收和对端记录共同核对。</p>
+
+<h2 id="imei">8. IMEI 修改</h2>
+<h3>单个修改</h3>
+<p>选择真实端口和槽位，输入 14 或 15 位 IMEI，预览原值与新值后明确确认。设备生成第 15 位时按真实页面规则处理。</p>
+<h3>批量修改</h3>
+<p>选择起始端口、结束端口和每端口数量，输入 8 位前缀，选择「仅填空白」或「清空后重建」。助手在预览前检查精确范围和目标数量；任何范围外变化都会停止。</p>
+<div class="notice danger">IMEI Submit 会保存整张表。预览和确认前必须核对其他未保存编辑。保存/重启只定位，不自动执行。未提交预览可取消恢复；已经尝试 Submit 后，取消不代表撤销设备修改。</div>
+
+<h2 id="visual">9. 剧场打光与取消指导</h2>
+<ul><li><strong>剧场打光：</strong>当前步骤挖孔高亮，其余区域压暗，Submit/Send/ClearData 画危险圈。遮罩不拦截点击。</li><li><strong>关闭打光：</strong>在功能表底部关闭「剧场打光」。压暗和危险圈立即消失，滚动或左侧菜单定位也不会重建；橙色高亮和步骤徽标仍保留。</li><li><strong>取消指导：</strong>点击指导标题栏「取消指导」，收起指导并清除高亮、徽标和打光，不改变设备页面。</li><li><strong>重新打开：</strong>从扇形或功能表重新进入功能即可。</li></ul>
+
+<h2 id="security" class="page-break">10. 隐私、安全与故障排查</h2>
+<h3>数据处理边界</h3>
+<ul><li>ETMS/EIMS 密码只检查是否非空，不读取、显示或保存密码内容。</li><li>SIP 只读取协议模式；SMPP 不读取配置值；测试短信不读取号码、内容和统计值。</li><li>设备配置不会发送到外部服务。文档中心使用扩展内置 PDF。</li><li>界面偏好仅保存固定功能、语言、布局、坐标、自动指导和打光开关，不保存设备配置。</li></ul>
+<h3>导出诊断</h3>
+<p>功能表或指导页底部的「导出诊断」会下载 JSON 报告，记录版本、当前页面路径、模块和最近的诊断事件，便于售后定位问题。报告不包含账号、密码、配置值、Cookie 或完整设备 URL；发送前仍可自行打开检查。</p>
+<h3>定位不等于成功</h3>
+<p>高亮只说明找到了真实控件。配置结果必须以真实回读、Ready/OK、对端日志、实际呼叫或短信验收为准。</p>
+<h3>常见问题</h3>
+<table><tr><th>现象</th><th>处理</th></tr>
+<tr><td>没有面板</td><td>确认扩展启用，打开顶层 main_en.html 并刷新；点击扩展图标重新打开</td></tr>
+<tr><td>Extension context invalidated</td><td>重新加载扩展，再整页刷新顶层主页，不只刷新右侧功能框</td></tr>
+<tr><td>main_cn.html 返回 404</td><td>部分固件没有中文主页，使用 main_en.html；面板可单独切换中文</td></tr>
+<tr><td>打光关闭后又出现</td><td>更新到 0.19.0，重新加载扩展并刷新顶层主页，清除旧内容脚本留下的层</td></tr>
+<tr><td>PDF 无法打开</td><td>确认完整 manuals 文件夹随扩展一起解压，重新加载扩展</td></tr>
+<tr><td>状态长期未 OK/Ready</td><td>核对真实配置、网络、对端账号和日志；不要把按钮点击当作成功</td></tr></table>
+<div class="notice danger">真实 Submit、短信发送、保存重启和记录删除均可能改变业务。交付验收请优先使用测试设备和小范围测试，不要在未核对真实页面时批量操作。</div>
+<footer>SKYLINE 页面助手 0.19.0 · 客户使用手册 · 与快速安装指南、验收清单配套</footer>
+</main></body></html>

@@ -65,7 +65,7 @@ try {
   `);
   await sleep(4000);
 
-  const etmsSource = await readFile('C:\\Users\\EDY\\Desktop\\sk基本操作\\skyline-page-assistant\\core\\etms.js', 'utf8');
+  const etmsSource = await readFile(new URL('../skyline-page-assistant/core/etms.js', import.meta.url), 'utf8');
   await evaluate(etmsSource);
 
   const probe = await evaluate(`(() => {

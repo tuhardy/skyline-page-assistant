@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 
 const port = process.argv[2] || '9334';
-const project = 'C:\\Users\\EDY\\Desktop\\sk基本操作\\skyline-page-assistant';
+const project = fileURLToPath(new URL('../skyline-page-assistant', import.meta.url));
 const original = '867383058252281';
 const prefix = '86738305';
 const fixture = `<!doctype html>
@@ -80,6 +81,9 @@ async function runMode(scope, initialValues = [original, '', '', '']) {
     await evaluate(await readFile(`${project}\\core\\imei.js`, 'utf8'));
     await evaluate(await readFile(`${project}\\core\\etms.js`, 'utf8'));
     await evaluate(await readFile(`${project}\\core\\eims.js`, 'utf8'));
+    await evaluate(await readFile(`${project}\\core\\sip.js`, 'utf8'));
+    await evaluate(await readFile(`${project}\\core\\sms-test.js`, 'utf8'));
+    await evaluate(await readFile(`${project}\\core\\smpp.js`, 'utf8'));
     await evaluate(await readFile(`${project}\\core\\modules.js`, 'utf8'));
     await evaluate(await readFile(`${project}\\content\\panel.js`, 'utf8'));
     await evaluate(`

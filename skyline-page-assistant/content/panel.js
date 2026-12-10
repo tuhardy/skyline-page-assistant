@@ -181,6 +181,8 @@
       spotlightLabel: '剧场打光',
       spotlightDesc: '指导时压暗其余区域并给 Submit/Send 画危险圈；关闭后只保留高亮框和步骤徽标。',
       cancelGuide: '取消指导',
+      diagnostics: '导出诊断',
+      diagnosticsTitle: '导出不含账号、密码、配置值、Cookie 或完整设备 URL 的诊断报告',
       layoutLabel: '导航布局',
       layoutDrawer: '左侧抽屉',
       layoutInspector: '右侧列表',
@@ -482,6 +484,8 @@
       spotlightLabel: 'Theater lighting',
       spotlightDesc: 'Dim the rest of the page and ring Submit/Send during guidance; when off, only the outline and step badge remain.',
       cancelGuide: 'Cancel guide',
+      diagnostics: 'Diagnostics',
+      diagnosticsTitle: 'Export diagnostics without accounts, passwords, configuration values, cookies or the full device URL',
       layoutLabel: 'Navigation layout',
       layoutDrawer: 'Left drawer',
       layoutInspector: 'Right list',
@@ -1068,7 +1072,7 @@
               <div class="d-set"><label class="d-switch"><input id="auto-guide" type="checkbox" checked><span class="sl"></span></label><span class="tx"><strong data-i18n="autoGuideLabel">自动弹出指导</strong><small data-i18n="autoGuideDesc">进入功能页时自动展开指导面板；关闭后点右下角圆形手动打开。</small></span></div>
               <div class="d-set"><label class="d-switch"><input id="spotlight-toggle" type="checkbox" checked><span class="sl"></span></label><span class="tx"><strong data-i18n="spotlightLabel">剧场打光</strong><small data-i18n="spotlightDesc">指导时压暗其余区域并给 Submit/Send 画危险圈；关闭后只保留高亮框和步骤徽标。</small></span></div>
             </section>
-            <div class="footer" id="navigation-footer"><p class="privacy" data-i18n="privacy">仅本机处理</p><button class="link-button" id="nav-reboot-guide" type="button" data-i18n="rebootGuide">保存 / 重启</button></div>
+            <div class="footer" id="navigation-footer"><p class="privacy" data-i18n="privacy">仅本机处理</p><span><button class="link-button" id="diagnostics-export" type="button" data-i18n="diagnostics" data-i18n-title="diagnosticsTitle">导出诊断</button><button class="link-button" id="nav-reboot-guide" type="button" data-i18n="rebootGuide">保存 / 重启</button></span></div>
           </div>
         </section>
         <aside class="assistant-panel preview-panel" id="module-preview" aria-label="功能说明" hidden>
@@ -1282,7 +1286,7 @@
               <p class="reboot-storage-note" id="reboot-card-storage-note" data-i18n="rebootStorageNote" hidden></p>
             </section>
             <div class="result" id="result" role="status" aria-live="polite" hidden></div>
-            <div class="footer" id="guide-footer"><p class="privacy" data-i18n="privacy">仅本机处理</p><button class="link-button" id="reboot-guide" type="button" data-i18n="rebootGuide">保存 / 重启</button></div>
+            <div class="footer" id="guide-footer"><p class="privacy" data-i18n="privacy">仅本机处理</p><span><button class="link-button" id="guide-diagnostics-export" type="button" data-i18n="diagnostics" data-i18n-title="diagnosticsTitle">导出诊断</button><button class="link-button" id="reboot-guide" type="button" data-i18n="rebootGuide">保存 / 重启</button></span></div>
           </div>
         </section>
         </div>
@@ -1420,6 +1424,8 @@
       this.shadow.getElementById('locate').addEventListener('click', () => this.emit('onStep', this.step));
       this.shadow.getElementById('next-step').addEventListener('click', () => this.emit('onStep', Math.min(this.T().workflows[this.workflow].length, this.step + 1)));
       this.shadow.getElementById('reboot-guide').addEventListener('click', () => this.emit('onRebootGuide'));
+      this.shadow.getElementById('diagnostics-export').addEventListener('click', () => this.emit('onDiagnosticsExport'));
+      this.shadow.getElementById('guide-diagnostics-export').addEventListener('click', () => this.emit('onDiagnosticsExport'));
       this.shadow.getElementById('nav-reboot-guide').addEventListener('click', () => this.emit('onRebootGuide'));
       this.shadow.getElementById('reboot-card-locate').addEventListener('click', () => {
         if (this.viewName === 'eims-settings') this.emit('onEimsStep', 5);
@@ -3237,6 +3243,55 @@
       });
     }
 
+    guideStepConfig(id) {
+      return {
+        'sms-test': { prefix: 'sms-test', stepKey: 'smsTestStep', stepsKey: 'smsTestSteps', labelsKey: 'smsTestTabLabels', datasetKey: 'smsTestStep', event: 'onSmsTestStep' },
+        'smpp-settings': { prefix: 'smpp', stepKey: 'smppStep', stepsKey: 'smppSteps', labelsKey: 'smppTabLabels', datasetKey: 'smppStep', event: 'onSmppStep' }
+      }[id] || null;
+    }
+
+    currentGuideSteps(id) {
+      const config = this.guideStepConfig(id);
+      return config ? this.T()[config.stepsKey] : [];
+    }
+
+    renderGuideStepTabs(id) {
+      const config = this.guideStepConfig(id);
+      if (!config) return;
+      const T = this.T();
+      const container = this.shadow.getElementById(`${config.prefix}-steps`);
+      const steps = this.currentGuideSteps(id);
+      container.replaceChildren();
+      steps.forEach((_, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'step-tab';
+        button.dataset[config.datasetKey] = String(index + 1);
+        button.textContent = `${index + 1} ${T[config.labelsKey][index]}`;
+        button.addEventListener('click', () => this.emit(config.event, index + 1));
+        container.appendChild(button);
+      });
+    }
+
+    setGuideStep(id, step) {
+      const config = this.guideStepConfig(id);
+      if (!config) return;
+      const T = this.T();
+      const steps = this.currentGuideSteps(id);
+      this[config.stepKey] = Math.max(1, Math.min(steps.length, Number(step) || 1));
+      const currentStep = this[config.stepKey];
+      const content = steps[currentStep - 1];
+      writeText(this.shadow.getElementById(`${config.prefix}-step-count`), T.stepCount(currentStep, steps.length));
+      writeText(this.shadow.getElementById(`${config.prefix}-step-title`), content[0]);
+      writeText(this.shadow.getElementById(`${config.prefix}-step-description`), content[1]);
+      writeText(this.shadow.getElementById(`${config.prefix}-next-step`), currentStep === steps.length ? T.lastStep : T.nextStep);
+      this.shadow.getElementById(`${config.prefix}-next-step`).disabled = currentStep === steps.length;
+      this.shadow.querySelectorAll(`[data-${config.prefix}-step]`).forEach((button) => {
+        if (Number(button.dataset[config.datasetKey]) === currentStep) button.setAttribute('aria-current', 'step');
+        else button.removeAttribute('aria-current');
+      });
+    }
+
     currentSmsTestSteps() {
       return this.T().smsTestSteps;
     }
@@ -3255,35 +3310,11 @@
     }
 
     renderSmsTestStepTabs() {
-      const T = this.T();
-      const container = this.shadow.getElementById('sms-test-steps');
-      const steps = this.currentSmsTestSteps();
-      container.replaceChildren();
-      steps.forEach((_, index) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'step-tab';
-        button.dataset.smsTestStep = String(index + 1);
-        button.textContent = `${index + 1} ${T.smsTestTabLabels[index]}`;
-        button.addEventListener('click', () => this.emit('onSmsTestStep', index + 1));
-        container.appendChild(button);
-      });
+      this.renderGuideStepTabs('sms-test');
     }
 
     setSmsTestStep(step) {
-      const T = this.T();
-      const steps = this.currentSmsTestSteps();
-      this.smsTestStep = Math.max(1, Math.min(steps.length, Number(step) || 1));
-      const content = steps[this.smsTestStep - 1];
-      writeText(this.shadow.getElementById('sms-test-step-count'), T.stepCount(this.smsTestStep, steps.length));
-      writeText(this.shadow.getElementById('sms-test-step-title'), content[0]);
-      writeText(this.shadow.getElementById('sms-test-step-description'), content[1]);
-      writeText(this.shadow.getElementById('sms-test-next-step'), this.smsTestStep === steps.length ? T.lastStep : T.nextStep);
-      this.shadow.getElementById('sms-test-next-step').disabled = this.smsTestStep === steps.length;
-      this.shadow.querySelectorAll('[data-sms-test-step]').forEach((button) => {
-        if (Number(button.dataset.smsTestStep) === this.smsTestStep) button.setAttribute('aria-current', 'step');
-        else button.removeAttribute('aria-current');
-      });
+      this.setGuideStep('sms-test', step);
     }
 
     currentSmppSteps() {
@@ -3304,35 +3335,11 @@
     }
 
     renderSmppStepTabs() {
-      const T = this.T();
-      const container = this.shadow.getElementById('smpp-steps');
-      const steps = this.currentSmppSteps();
-      container.replaceChildren();
-      steps.forEach((_, index) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'step-tab';
-        button.dataset.smppStep = String(index + 1);
-        button.textContent = `${index + 1} ${T.smppTabLabels[index]}`;
-        button.addEventListener('click', () => this.emit('onSmppStep', index + 1));
-        container.appendChild(button);
-      });
+      this.renderGuideStepTabs('smpp-settings');
     }
 
     setSmppStep(step) {
-      const T = this.T();
-      const steps = this.currentSmppSteps();
-      this.smppStep = Math.max(1, Math.min(steps.length, Number(step) || 1));
-      const content = steps[this.smppStep - 1];
-      writeText(this.shadow.getElementById('smpp-step-count'), T.stepCount(this.smppStep, steps.length));
-      writeText(this.shadow.getElementById('smpp-step-title'), content[0]);
-      writeText(this.shadow.getElementById('smpp-step-description'), content[1]);
-      writeText(this.shadow.getElementById('smpp-next-step'), this.smppStep === steps.length ? T.lastStep : T.nextStep);
-      this.shadow.getElementById('smpp-next-step').disabled = this.smppStep === steps.length;
-      this.shadow.querySelectorAll('[data-smpp-step]').forEach((button) => {
-        if (Number(button.dataset.smppStep) === this.smppStep) button.setAttribute('aria-current', 'step');
-        else button.removeAttribute('aria-current');
-      });
+      this.setGuideStep('smpp-settings', step);
     }
 
     replaceOptions(select, values, preferred, label) {

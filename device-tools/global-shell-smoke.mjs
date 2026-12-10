@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 
 const port = process.argv[2] || '9334';
-const project = 'C:\\Users\\EDY\\Desktop\\sk基本操作\\skyline-page-assistant';
+const project = fileURLToPath(new URL('../skyline-page-assistant', import.meta.url));
+const artifacts = fileURLToPath(new URL('.', import.meta.url));
 let topModelText = 'MP 664 eSIM V8.5';
 let softwareVersion = '';
 const menuPages = [
@@ -260,7 +262,7 @@ try {
     viewportWidth: innerWidth
   }))()`);
   const screenshot = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-  const screenshotPath = 'C:\\Users\\EDY\\Desktop\\sk基本操作\\device-tools\\global-shell-home.png';
+  const screenshotPath = `${artifacts}global-shell-home.png`;
   await writeFile(screenshotPath, Buffer.from(screenshot.data, 'base64'));
 
   await evaluate(`(() => {
@@ -311,7 +313,7 @@ try {
     path: ${rightPath}
   }))()`);
   const voiceHelpScreenshot = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-  const voiceHelpScreenshotPath = 'C:\\Users\\EDY\\Desktop\\sk基本操作\\device-tools\\voice-limit-help.png';
+  const voiceHelpScreenshotPath = `${artifacts}voice-limit-help.png`;
   await writeFile(voiceHelpScreenshotPath, Buffer.from(voiceHelpScreenshot.data, 'base64'));
   await evaluate(`${shadow}.getElementById('lang-en').click()`);
   await evaluate(`${shadow}.querySelector('[data-module-id="call-count"]').dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))`);
@@ -669,6 +671,15 @@ try {
   })()`);
   await evaluate(`${shadow}.getElementById('spotlight-toggle').click()`);
   await waitFor(`globalThis.__uiPrefs && globalThis.__uiPrefs.spotlight === true && ${rightDocument}.getElementById('skyline-page-assistant-spotlight')`);
+  const diagnosticsReport = await evaluate(`(async () => {
+    const original = URL.createObjectURL;
+    let captured = null;
+    URL.createObjectURL = (blob) => { captured = blob; return original(blob); };
+    ${shadow}.getElementById('guide-diagnostics-export').click();
+    const text = captured ? await captured.text() : '';
+    URL.createObjectURL = original;
+    return { text, result: ${shadow}.getElementById('result').textContent };
+  })()`);
   await evaluate(`${shadow}.getElementById('cancel-guide').click()`);
   const guideCancelled = await evaluate(`(() => {
     const right = ${rightDocument};
@@ -1165,6 +1176,10 @@ try {
   assert.deepEqual(guideCancelled, {
     wsHidden: true, guideHidden: true, highlight: false, badge: false, spotlight: false, submits: 0
   }, '取消指导应收起工作区并清除页面打光，不得点击 Submit');
+  assert.match(diagnosticsReport.text, /controller-started/);
+  assert.match(diagnosticsReport.text, /diagnostics-exported/);
+  assert.doesNotMatch(diagnosticsReport.text, /smpp-account-must-not-leak|smpp-secret-must-not-leak|192\.168\.90\.246/);
+  assert.match(diagnosticsReport.result, /不包含账号、密码、配置值/);
   assert.equal(initial.viewportWidth, 1600);
   assert.ok(initial.panelRight <= initial.viewportWidth && initial.panelRight >= initial.viewportWidth - 40, '面板必须位于顶层视口右侧空白边缘');
   assert.deepEqual(imeiAttached, { path: '/goip_imei_cn.html', ports: 1, homeHidden: false }, '默认固定时进入指导仍保留左侧功能导航');

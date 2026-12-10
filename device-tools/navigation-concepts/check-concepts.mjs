@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const port = process.argv[2] || '9445';
-const root = 'C:\\Users\\EDY\\Desktop\\sk基本操作\\device-tools\\navigation-concepts';
+const root = fileURLToPath(new URL('.', import.meta.url));
 const urlFor = (name) => pathToFileURL(`${root}\\${name}`).href;
 const target = await (await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent('about:blank')}`, { method: 'PUT' })).json();
 const socket = new WebSocket(target.webSocketDebuggerUrl);

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SKYLINE 页面助手 0.19.0 快速安装指南</title>
+<style>
+@page{size:A4;margin:17mm 18mm}*{box-sizing:border-box}body{margin:0;color:#172033;background:#fff;font:14px/1.75 "Segoe UI","Microsoft YaHei UI",sans-serif}main{max-width:820px;margin:auto}h1{margin:0;color:#173d70;font-size:30px;line-height:1.25}h2{margin:30px 0 10px;padding-bottom:6px;border-bottom:2px solid #3061ac;color:#24538e;font-size:20px}h3{margin:20px 0 6px;color:#24538e;font-size:16px}.cover{padding:54px 0 36px;border-bottom:5px solid #3061ac}.cover .version{margin-top:14px;color:#536176;font-size:18px}.cover p{max-width:620px;color:#44546a;font-size:16px}.tag{display:inline-block;margin:4px 5px 4px 0;padding:2px 9px;border:1px solid #9db6d4;border-radius:4px;background:#eef4fb;color:#24538e}.notice{margin:14px 0;padding:11px 14px;border-left:4px solid #d18a16;background:#fff8e8}.safe{border-left-color:#2f8051;background:#eef8f1}.danger{border-left-color:#c64b3c;background:#fff1ef}ol,ul{padding-left:24px}li{margin:6px 0}code{padding:1px 4px;border-radius:3px;background:#eef2f7;font-family:Consolas,monospace;font-size:12.5px}.step{display:flex;gap:12px;margin:13px 0}.num{display:flex;flex:none;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#3061ac;color:#fff;font-weight:700}.step>div{flex:1}.small{color:#5d6b7a;font-size:12px}.check li{list-style:none}.check li:before{content:"□";margin-right:8px;color:#3061ac;font-weight:700}table{width:100%;border-collapse:collapse;margin:10px 0}th,td{padding:7px 9px;border:1px solid #c8d5e5;text-align:left;vertical-align:top}th{background:#eaf1f9;color:#1f477b}.page-break{page-break-before:always}footer{margin-top:35px;padding-top:10px;border-top:1px solid #d8e0ea;color:#68778a;font-size:11px}@media print{a{color:inherit;text-decoration:none}.cover{padding-top:25px}h2,h3{page-break-after:avoid}.notice,table,.step{page-break-inside:avoid}}
+</style>
+</head>
+<body><main>
+<section class="cover">
+  <h1>SKYLINE 页面助手</h1>
+  <div class="version">快速安装指南 · 版本 0.19.0</div>
+  <p>在 SKYLINE 设备真实页面旁提供功能导航、分步指导、手册检索与操作定位。安装后不需要 Node.js，也不需要联网下载运行组件。</p>
+  <span class="tag">Edge / Chrome</span><span class="tag">MV3 扩展</span><span class="tag">离线手册</span><span class="tag">真实页面指导</span>
+</section>
+
+<h2>1. 安装前准备</h2>
+<ul>
+  <li>一台可访问 SKYLINE 设备页面的电脑，推荐使用最新版 Microsoft Edge。</li>
+  <li>设备的管理地址和登录信息，由你在设备登录页自行输入。</li>
+  <li>将 <code>SKYLINE-Page-Assistant-0.19.0.zip</code> 解压到一个长期保留的位置。不要只解压到临时目录，也不要在 ZIP 内直接运行。</li>
+</ul>
+<div class="notice safe"><strong>无需开发环境：</strong>客户安装和使用扩展时，不需要安装 Node.js、Git 或文档转换工具。</div>
+
+<h2>2. 加载扩展</h2>
+<div class="step"><span class="num">1</span><div>在 Edge 地址栏输入 <code>edge://extensions</code>，按回车。Chrome 用户输入 <code>chrome://extensions</code>。</div></div>
+<div class="step"><span class="num">2</span><div>打开页面左侧或右上角的 <strong>开发人员模式</strong>。</div></div>
+<div class="step"><span class="num">3</span><div>点击 <strong>加载解压缩的扩展</strong>，选择解压后的 <code>skyline-page-assistant</code> 文件夹。该文件夹内应直接看到 <code>manifest.json</code>。</div></div>
+<div class="step"><span class="num">4</span><div>确认扩展名称为 <strong>SKYLINE 真实页面助手</strong>，版本为 <strong>0.19.0</strong>，并处于启用状态。</div></div>
+<div class="notice">选择文件夹时不要多选一层，也不要只选 <code>manifest.json</code> 文件。正确选择的是包含该文件的整个扩展目录。</div>
+
+<h2>3. 第一次打开</h2>
+<ol>
+  <li>登录设备，打开设备顶层主页 <code>main_en.html</code>。部分固件的 <code>main_cn.html</code> 不存在，这是设备页面差异，不影响扩展使用。</li>
+  <li>点击浏览器工具栏中的 SKYLINE 扩展图标，或点击设备页面右下角的 <strong>SKYLINE</strong> 圆形按钮。</li>
+  <li>点击「更多」打开完整功能表，选择需要的功能。</li>
+  <li>指导功能会显示「功能说明 / 操作指导」两个标签。切换标签不会重新导航，也不会丢失当前步骤。</li>
+</ol>
+
+<h2 class="page-break">4. 更新扩展后必须做的事</h2>
+<ol>
+  <li>回到扩展管理页，点击本扩展的 <strong>重新加载</strong>。</li>
+  <li>再<strong>整页刷新设备顶层主页</strong>，通常是 <code>main_en.html</code>。</li>
+  <li>重新进入需要的功能。</li>
+</ol>
+<div class="notice danger"><strong>不要只刷新右侧功能框。</strong>旧顶层页面可能保留失效的扩展脚本，并出现 <code>Extension context invalidated</code>。重新加载扩展并刷新顶层页面可清除旧面板和旧打光层。</div>
+
+<h2>5. 建议先验收这四项</h2>
+<ul class="check">
+  <li>点击「设备文档中心」，可以检索并打开内置 PDF 手册的对应页。</li>
+  <li>进入「EIMS 注册」，真实「服务器类型」已选为 EIMS，其他字段没有被代填。</li>
+  <li>进入任一指导后点击「取消指导」，指导面板和页面打光会关闭，设备配置不变。</li>
+  <li>关闭「剧场打光」后滚动页面，压暗层不会重新出现；高亮框和步骤徽标保留。</li>
+</ul>
+
+<h2>6. 安全边界</h2>
+<table>
+  <tr><th>功能</th><th>助手会做什么</th><th>不会做什么</th></tr>
+  <tr><td>IMEI / ETMS / EIMS</td><td>读取必要字段、生成预览，在你明确确认后调用真实 Submit</td><td>不显示或保存密码；保存/重启仍需人工操作</td></tr>
+  <tr><td>SIP / SMPP</td><td>分步说明并定位真实字段</td><td>不代填配置，不代提交，不新增或删除记录</td></tr>
+  <tr><td>测试短信</td><td>定位端口、号码、内容和 Send，并打开统计页</td><td>不读取号码/内容，不代发短信，不清空统计</td></tr>
+</table>
+<div class="notice danger">真实 Submit、发送短信、保存重启、ClearData、Add New/Delete 都可能改变设备状态或产生费用。请在操作前核对真实页面，不要把定位高亮当作操作成功。</div>
+
+<h2>7. 常见问题</h2>
+<h3>页面没有出现助手</h3>
+<p>确认扩展已启用，当前地址是设备顶层 <code>main_en.html</code>，然后刷新顶层页面。也可以点击浏览器工具栏中的扩展图标重新打开。</p>
+<h3>更新后面板异常或出现旧打光</h3>
+<p>重新加载扩展，再整页刷新设备主页。若仍异常，关闭设备旧标签页后重新打开。</p>
+<h3>PDF 手册打不开</h3>
+<p>确认加载的是完整交付包，扩展目录中存在 <code>manuals</code> 文件夹；然后在扩展管理页重新加载并刷新设备主页。</p>
+<h3>真实设备状态没有立即变化</h3>
+<p>定位或点击按钮不等于设备已经生效。请按真实状态、回读结果和设备日志验收；EIMS 状态需要保存并重启后才会显示。</p>
+
+<footer>SKYLINE 页面助手 0.19.0 · 客户快速安装指南 · 本指南与扩展版本配套使用</footer>
+</main></body></html>

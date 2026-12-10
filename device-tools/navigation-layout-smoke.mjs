@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 
 const port = process.argv[2] || '9446';
-const project = 'C:\\Users\\EDY\\Desktop\\sk基本操作\\skyline-page-assistant';
-const artifacts = 'C:\\Users\\EDY\\Desktop\\sk基本操作\\device-tools';
+const project = fileURLToPath(new URL('../skyline-page-assistant', import.meta.url));
+const artifacts = fileURLToPath(new URL('.', import.meta.url));
 const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
 const socket = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise((resolve, reject) => {
@@ -71,7 +72,7 @@ function assertNear(actual, expected, message, tolerance = 2) {
 }
 async function screenshot(name) {
   const result = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-  const path = `${artifacts}\\${name}`;
+  const path = `${artifacts}${name}`;
   await writeFile(path, Buffer.from(result.data, 'base64'));
   return path;
 }

@@ -18,6 +18,7 @@ device-tools/inspect-device-capabilities.mjs
 .claude/
 .impeccable/
 node_modules/
+release/
 *.log
 # DOCX→PDF 中间产物（export-docx-pdf.ps1 输出，convert.mjs 的输入）
 docs-tools/converted/

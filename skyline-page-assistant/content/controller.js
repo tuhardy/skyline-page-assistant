@@ -35,6 +35,23 @@
   let badgeLabel = null;
   let spotlightRoot = null;
   let spotlightCutout = null;
+  let spotlightDangerSignature = '';
+  let badgeFrame = 0;
+  const dangerControlsByDocument = new WeakMap();
+  const diagnostics = [];
+  const MAX_DIAGNOSTICS = 40;
+
+  function recordDiagnostic(code, detail = '') {
+    const safeDetail = String(detail).replace(/https?:\/\/\S+/gi, '[url]').replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, '[ip]').replace(/\s+/g, ' ').trim().slice(0, 160);
+    diagnostics.push({
+      at: new Date().toISOString(),
+      code: String(code).slice(0, 60),
+      path: pageWindow ? pageWindow.location.pathname : location.pathname,
+      module: activeModule ? activeModule.id : null,
+      detail: safeDetail
+    });
+    if (diagnostics.length > MAX_DIAGNOSTICS) diagnostics.splice(0, diagnostics.length - MAX_DIAGNOSTICS);
+  }
 
   /* 真实页面上的步骤徽标跟随面板语言；面板结果消息保持中文原文不变。
      键为各 highlight 调用点的中文原文（含模块名拼接出的「打开…」），
@@ -337,8 +354,13 @@
 
   function collectDangerControls(doc, except) {
     if (!doc) return [];
-    return Array.from(doc.querySelectorAll('input[type="submit"], input[type="reset"], input[type="button"], button'))
-      .filter((el) => el !== except && isDangerControl(el));
+    let controlsForDocument = dangerControlsByDocument.get(doc);
+    if (!controlsForDocument) {
+      controlsForDocument = Array.from(doc.querySelectorAll('input[type="submit"], input[type="reset"], input[type="button"], button'))
+        .filter((el) => isDangerControl(el));
+      dangerControlsByDocument.set(doc, controlsForDocument);
+    }
+    return except ? controlsForDocument.filter((el) => el !== except) : controlsForDocument;
   }
 
   function eachAssistantDocument(callback) {
@@ -384,11 +406,25 @@
     if (spotlightRoot && spotlightRoot.isConnected) spotlightRoot.remove();
     spotlightRoot = null;
     spotlightCutout = null;
+    spotlightDangerSignature = '';
+  }
+
+  function clearLegacyGuideMarkers() {
+    eachAssistantDocument((doc) => {
+      removeSpotlightNodes(doc);
+      doc.querySelectorAll(`.${BADGE_CLASS}`).forEach((node) => node.remove());
+      doc.querySelectorAll(`.${HIGHLIGHT_CLASS}`).forEach((node) => node.classList.remove(HIGHLIGHT_CLASS));
+    });
+    spotlightRoot = null;
+    spotlightCutout = null;
+    spotlightDangerSignature = '';
   }
 
   function positionSpotlight() {
     if (!panel.isSpotlightEnabled()) {
-      clearSpotlight();
+      spotlightRoot = null;
+      spotlightCutout = null;
+      spotlightDangerSignature = '';
       return;
     }
     if (!highlightedWindow) return;
@@ -409,16 +445,23 @@
     spotlightCutout.style.top = `${top}px`;
     spotlightCutout.style.width = `${width}px`;
     spotlightCutout.style.height = `${height}px`;
-    Array.from(spotlightRoot.querySelectorAll(`.${DANGER_RING_CLASS}`)).forEach((node) => node.remove());
-    collectDangerControls(doc, badgeTarget).forEach((control) => {
+    const positions = collectDangerControls(doc, badgeTarget).map((control) => {
       const box = control.getBoundingClientRect();
-      if (box.width < 4 || box.height < 4) return;
+      return box.width >= 4 && box.height >= 4
+        ? { left: Math.max(0, box.left - 4), top: Math.max(0, box.top - 4), width: box.width + 8, height: box.height + 8 }
+        : null;
+    }).filter(Boolean);
+    const signature = positions.map((box) => [box.left, box.top, box.width, box.height].join(',')).join('|');
+    if (signature === spotlightDangerSignature) return;
+    spotlightDangerSignature = signature;
+    spotlightRoot.querySelectorAll(`.${DANGER_RING_CLASS}`).forEach((node) => node.remove());
+    positions.forEach((box) => {
       const ring = doc.createElement('div');
       ring.className = DANGER_RING_CLASS;
-      ring.style.left = `${Math.max(0, box.left - 4)}px`;
-      ring.style.top = `${Math.max(0, box.top - 4)}px`;
-      ring.style.width = `${box.width + 8}px`;
-      ring.style.height = `${box.height + 8}px`;
+      ring.style.left = `${box.left}px`;
+      ring.style.top = `${box.top}px`;
+      ring.style.width = `${box.width}px`;
+      ring.style.height = `${box.height}px`;
       spotlightRoot.appendChild(ring);
     });
   }
@@ -431,10 +474,20 @@
     badge = null;
     clearSpotlight();
     if (highlightedWindow) {
-      highlightedWindow.removeEventListener('scroll', positionBadge, true);
-      highlightedWindow.removeEventListener('resize', positionBadge);
+      if (badgeFrame) highlightedWindow.cancelAnimationFrame(badgeFrame);
+      badgeFrame = 0;
+      highlightedWindow.removeEventListener('scroll', scheduleBadgePosition, true);
+      highlightedWindow.removeEventListener('resize', scheduleBadgePosition);
     }
     highlightedWindow = null;
+  }
+
+  function scheduleBadgePosition() {
+    if (badgeFrame || !highlightedWindow) return;
+    badgeFrame = highlightedWindow.requestAnimationFrame(() => {
+      badgeFrame = 0;
+      positionBadge();
+    });
   }
 
   function positionBadge() {
@@ -483,11 +536,12 @@
       ? `Step ${step} · ${BADGE_EN[label] || label}`
       : `第 ${step} 步 · ${label}`;
     (targetDocument.body || targetDocument.documentElement).appendChild(badge);
-    targetWindow.addEventListener('scroll', positionBadge, true);
-    targetWindow.addEventListener('resize', positionBadge);
+    spotlightDangerSignature = '';
+    targetWindow.addEventListener('scroll', scheduleBadgePosition, true);
+    targetWindow.addEventListener('resize', scheduleBadgePosition);
     if (scroll) element.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
     positionBadge();
-    targetWindow.setTimeout(positionBadge, 350);
+    targetWindow.setTimeout(scheduleBadgePosition, 350);
   }
 
   function highlight(element, step, label, scroll = true) {
@@ -1157,6 +1211,35 @@
     scheduleEimsVerification(submittedDocument, 1000);
   }
 
+  function exportDiagnostics() {
+    recordDiagnostic('diagnostics-exported');
+    const manifest = typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest
+      ? chrome.runtime.getManifest()
+      : { version: 'dev' };
+    const report = {
+      product: 'SKYLINE 页面助手',
+      version: manifest.version,
+      generatedAt: new Date().toISOString(),
+      path: pageWindow ? pageWindow.location.pathname : location.pathname,
+      module: activeModule ? activeModule.id : null,
+      spotlightEnabled: panel.isSpotlightEnabled(),
+      note: '仅包含路径、模块和诊断事件；不包含账号、密码、配置值、Cookie 或完整设备 URL。',
+      events: diagnostics
+    };
+    const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `skyline-diagnostics-${manifest.version}-${Date.now()}.json`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    panel.setResult('info', '诊断报告已导出；不包含账号、密码、配置值、Cookie 或完整设备 URL。');
+  }
+
+  // 扩展重载不会移除旧内容脚本插入的宿主；新面板创建前先移除，避免双面板。
+  document.querySelectorAll('#skyline-page-assistant-host').forEach((host) => host.remove());
   const panel = new globalThis.SkylinePanel({
     onWorkflowChange(workflow) {
       if (panel.plan && panel.plan.kind === 'batch') {
@@ -1465,12 +1548,14 @@
       clearHighlight();
     },
     onSpotlightChange() {
+      recordDiagnostic('spotlight-preference', panel.isSpotlightEnabled() ? 'on' : 'off');
       if (!panel.isSpotlightEnabled()) {
         clearSpotlight();
         return;
       }
       if (badge && badgeTarget && badgeTarget.isConnected && highlightedWindow) positionSpotlight();
     },
+    onDiagnosticsExport: exportDiagnostics,
     onLangChange() {
       // 语言切换后，真实页面上现有的步骤徽标按新语言立即重绘，不滚动页面。
       if (badge && badgeTarget && badgeTarget.isConnected && highlightedWindow) {
@@ -1797,6 +1882,7 @@
           else if (isSmpp) attachSmppPage(targetDocument, targetWindow);
           else if (isSmsTest) attachSmsTestPage(targetDocument, targetWindow);
           else attachSmsStatsPage(targetDocument, targetWindow);
+          recordDiagnostic('page-attached', nextModuleId);
         } else if (isEtms) {
           refreshEtmsStatus();
         } else if (isEims) {
@@ -1812,7 +1898,8 @@
           panel.toggle(true);
         }
       }
-    } catch (_) {
+    } catch (error) {
+      recordDiagnostic('page-sync-error', error && error.name ? error.name : 'Error');
       if (pageDocument) detachPage();
     }
   }
@@ -1824,7 +1911,8 @@
     }
   });
 
-  clearSpotlight();
+  clearLegacyGuideMarkers();
+  recordDiagnostic('controller-started');
   syncPage();
   if (isMainPage) {
     loadProfilePreference();
